@@ -1,0 +1,3 @@
+RoseByte archive test vector.
+Literal tilde: ~ stays ~ after a round trip.
+Plain English prose with no code tokens at all.

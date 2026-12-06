@@ -1,0 +1,11 @@
+{
+  "rule": "A conforming reader must refuse each archive (sealed one: use the passphrase in sealed/expected.json) without writing outside the destination or leaving any unverified file. Also: decode/tree-external-dict.rba2 must be refused when no dictionary, or the wrong one, is supplied.",
+  "vectors": {
+    "traversal.rba2": "path escapes destination ('..')",
+    "absolute-path.rba2": "absolute path",
+    "sealed-index-swapped.rba2": "sealed index altered (two names swapped): index MAC must fail",
+    "body-bitflip.rba2": "one body byte flipped: chunk checksum must fail",
+    "truncated.rba2": "file cut short",
+    "bad-magic.rba2": "wrong magic"
+  }
+}

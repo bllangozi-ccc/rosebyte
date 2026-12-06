@@ -5,6 +5,7 @@ Experimental bounded language and hosted translation service. **0.12.0a1 set-ext
 - [Symbol-and-number RoseByte syntax, dictionary and measured comparisons](docs/SHORTHAND.md)
 - [Rebuilt shorthand Audit Lens](https://jacknrose.co.uk/tools/audit-lens-shorthand)
 - [Audit Lens: a real RoseByte dependency-report tool](https://jacknrose.co.uk/tools/audit-lens)
+- [RBA2 archive format: spec, reference tool, C#-ready reader and test vectors](examples/rba2-archive/README.md)
 - [Try the hosted translator](https://jacknrose.co.uk/rosebyte)
 - [Public guide](https://jacknrose.co.uk/guide)
 - [Private review-file delivery](docs/PRIVATE-REVIEW-FILES.md)

@@ -1,0 +1,39 @@
+{
+  "dictionary": "rbsd_demo.json",
+  "dict_sha256": "3f010e6ccff87cfb58002a1a957dd0eb66fd41c8b46a334d118edc4c23a251fe",
+  "note": "shorthand = exact output of rbsd3.shorten() with the demo dictionary; expand(shorthand) == input.",
+  "cases": [
+    {
+      "input": "if err != nil {",
+      "shorthand": "~QQa"
+    },
+    {
+      "input": "    return nil",
+      "shorthand": "~9a~QQb"
+    },
+    {
+      "input": "def get_color(element_id):",
+      "shorthand": "def get_~Qh(~Qf_id):"
+    },
+    {
+      "input": "class Widget:",
+      "shorthand": "~Qd Widget:"
+    },
+    {
+      "input": "    self.value = 0",
+      "shorthand": "~9a~9e~Qe~9c0"
+    },
+    {
+      "input": "Literal tilde: ~ stays ~.",
+      "shorthand": "Literal tilde: ~~ stays ~~."
+    },
+    {
+      "input": "Plain English prose with no code at all.",
+      "shorthand": "~QQd with no code at all."
+    },
+    {
+      "input": "import json",
+      "shorthand": "~Qc json"
+    }
+  ]
+}

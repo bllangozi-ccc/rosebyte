@@ -1,0 +1,1 @@
+Unicode: café, façade, 日本語, Ωμέγα, 🜚 — long enough to cross several 64-byte chunk edges ✓ ✓ ✓ end

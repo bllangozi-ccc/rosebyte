@@ -1,0 +1,143 @@
+{
+ "name": "RBSD-demo",
+ "version": "demo-1",
+ "about": "Public demo dictionary for RBA2 test vectors. Hand-written, tiny, and unrelated to the licensed RoseByte dictionary. Free to copy.",
+ "words": [
+  {
+   "w": "function",
+   "c": "Qa"
+  },
+  {
+   "w": "return",
+   "c": "Qb"
+  },
+  {
+   "w": "import",
+   "c": "Qc"
+  },
+  {
+   "w": "class",
+   "c": "Qd"
+  },
+  {
+   "w": "value",
+   "c": "Qe"
+  },
+  {
+   "w": "element",
+   "c": "Qf"
+  },
+  {
+   "w": "colour",
+   "c": "Qg"
+  },
+  {
+   "w": "color",
+   "c": "Qh"
+  },
+  {
+   "w": "widget",
+   "c": "Qi"
+  },
+  {
+   "w": "error",
+   "c": "Qj"
+  },
+  {
+   "w": "print",
+   "c": "Qk"
+  },
+  {
+   "w": "string",
+   "c": "Ql"
+  },
+  {
+   "w": "number",
+   "c": "Qm"
+  },
+  {
+   "w": "default",
+   "c": "Qn"
+  },
+  {
+   "w": "include",
+   "c": "Qo"
+  },
+  {
+   "w": "public",
+   "c": "Qp"
+  },
+  {
+   "w": "private",
+   "c": "Qq"
+  },
+  {
+   "w": "static",
+   "c": "Qr"
+  },
+  {
+   "w": "const",
+   "c": "Qs"
+  },
+  {
+   "w": "document",
+   "c": "Qt"
+  },
+  {
+   "w": "window",
+   "c": "Qu"
+  },
+  {
+   "w": "archive",
+   "c": "Qv"
+  },
+  {
+   "w": "example",
+   "c": "Qw"
+  },
+  {
+   "w": "notes",
+   "c": "Qx"
+  }
+ ],
+ "snippets": [
+  {
+   "s": "    ",
+   "c": "9a"
+  },
+  {
+   "s": "():",
+   "c": "9b"
+  },
+  {
+   "s": " = ",
+   "c": "9c"
+  },
+  {
+   "s": "\n\n",
+   "c": "9d"
+  },
+  {
+   "s": "self.",
+   "c": "9e"
+  }
+ ],
+ "phrases": [
+  {
+   "p": "if err != nil {",
+   "c": "QQa"
+  },
+  {
+   "p": "return nil",
+   "c": "QQb"
+  },
+  {
+   "p": "def __init__(self):",
+   "c": "QQc"
+  },
+  {
+   "p": "Plain English prose",
+   "c": "QQd"
+  }
+ ]
+}

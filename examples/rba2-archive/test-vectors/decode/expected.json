@@ -1,0 +1,235 @@
+[
+  {
+    "archive_file": "tree.rba2",
+    "archive_sha256": "d17a3be690c358ef069e5eb9657c2dd459b8e0165c80ad730440df7874dcf7c8",
+    "spec": "2.2",
+    "chunk_size": 8388608,
+    "dict": "none",
+    "sealed": false,
+    "files": [
+      {
+        "path": "data/blob.bin",
+        "size": 15,
+        "sha256": "b6bd28fb0b1e572af3e624aa6ed2e1db5bca6f13ad05fb287dd4252bf6999be8",
+        "chunks": 1
+      },
+      {
+        "path": "data/empty.txt",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "chunks": 1
+      },
+      {
+        "path": "data/notes.txt",
+        "size": 123,
+        "sha256": "389039b2064f59fc9ad58d4d024adfab9384772cf42cbfe211c66add20eec02c",
+        "chunks": 1
+      },
+      {
+        "path": "data/utf8.txt",
+        "size": 122,
+        "sha256": "f7c99b805bfac5c137991642b77de415f72879ff3111842a38d79de2bbd11919",
+        "chunks": 1
+      },
+      {
+        "path": "src/app.go",
+        "size": 128,
+        "sha256": "5b5bd5be70d0ffc45b1fc09eab4a6d0c8e741645094538b61ff543349bc5a05e",
+        "chunks": 1
+      },
+      {
+        "path": "src/long.py",
+        "size": 1898,
+        "sha256": "a1df5910754798b52f0f878aa6454bf7b95eaac288dacf5705395bfd7c409977",
+        "chunks": 1
+      },
+      {
+        "path": "src/util.py",
+        "size": 111,
+        "sha256": "ff97c4235ad18b36a293c4c8514fa3f686b92bfa24c5a6103b5965e9a7099737",
+        "chunks": 1
+      },
+      {
+        "path": "src/util_copy.py",
+        "size": 111,
+        "sha256": "ff97c4235ad18b36a293c4c8514fa3f686b92bfa24c5a6103b5965e9a7099737",
+        "chunks": 1
+      }
+    ]
+  },
+  {
+    "archive_file": "tree-chunked.rba2",
+    "archive_sha256": "e1610ab68ae3012e9dd90a648b9a74683cdc551e6e8e51ab33cc4ed2ea40cba9",
+    "spec": "2.2",
+    "chunk_size": 64,
+    "dict": "none",
+    "sealed": false,
+    "files": [
+      {
+        "path": "data/blob.bin",
+        "size": 15,
+        "sha256": "b6bd28fb0b1e572af3e624aa6ed2e1db5bca6f13ad05fb287dd4252bf6999be8",
+        "chunks": 1
+      },
+      {
+        "path": "data/empty.txt",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "chunks": 1
+      },
+      {
+        "path": "data/notes.txt",
+        "size": 123,
+        "sha256": "389039b2064f59fc9ad58d4d024adfab9384772cf42cbfe211c66add20eec02c",
+        "chunks": 2
+      },
+      {
+        "path": "data/utf8.txt",
+        "size": 122,
+        "sha256": "f7c99b805bfac5c137991642b77de415f72879ff3111842a38d79de2bbd11919",
+        "chunks": 2
+      },
+      {
+        "path": "src/app.go",
+        "size": 128,
+        "sha256": "5b5bd5be70d0ffc45b1fc09eab4a6d0c8e741645094538b61ff543349bc5a05e",
+        "chunks": 2
+      },
+      {
+        "path": "src/long.py",
+        "size": 1898,
+        "sha256": "a1df5910754798b52f0f878aa6454bf7b95eaac288dacf5705395bfd7c409977",
+        "chunks": 30
+      },
+      {
+        "path": "src/util.py",
+        "size": 111,
+        "sha256": "ff97c4235ad18b36a293c4c8514fa3f686b92bfa24c5a6103b5965e9a7099737",
+        "chunks": 2
+      },
+      {
+        "path": "src/util_copy.py",
+        "size": 111,
+        "sha256": "ff97c4235ad18b36a293c4c8514fa3f686b92bfa24c5a6103b5965e9a7099737",
+        "chunks": 2
+      }
+    ]
+  },
+  {
+    "archive_file": "tree-demo-dict.rba2",
+    "archive_sha256": "28f345f08f6f162711248105d9cdd9ca5391525163bf0502afb3cc3a37cf4a9b",
+    "spec": "2.2",
+    "chunk_size": 64,
+    "dict": "deflate-raw",
+    "sealed": false,
+    "files": [
+      {
+        "path": "data/blob.bin",
+        "size": 15,
+        "sha256": "b6bd28fb0b1e572af3e624aa6ed2e1db5bca6f13ad05fb287dd4252bf6999be8",
+        "chunks": 1
+      },
+      {
+        "path": "data/empty.txt",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "chunks": 1
+      },
+      {
+        "path": "data/notes.txt",
+        "size": 123,
+        "sha256": "389039b2064f59fc9ad58d4d024adfab9384772cf42cbfe211c66add20eec02c",
+        "chunks": 2
+      },
+      {
+        "path": "data/utf8.txt",
+        "size": 122,
+        "sha256": "f7c99b805bfac5c137991642b77de415f72879ff3111842a38d79de2bbd11919",
+        "chunks": 2
+      },
+      {
+        "path": "src/app.go",
+        "size": 128,
+        "sha256": "5b5bd5be70d0ffc45b1fc09eab4a6d0c8e741645094538b61ff543349bc5a05e",
+        "chunks": 2
+      },
+      {
+        "path": "src/long.py",
+        "size": 1898,
+        "sha256": "a1df5910754798b52f0f878aa6454bf7b95eaac288dacf5705395bfd7c409977",
+        "chunks": 30
+      },
+      {
+        "path": "src/util.py",
+        "size": 111,
+        "sha256": "ff97c4235ad18b36a293c4c8514fa3f686b92bfa24c5a6103b5965e9a7099737",
+        "chunks": 2
+      },
+      {
+        "path": "src/util_copy.py",
+        "size": 111,
+        "sha256": "ff97c4235ad18b36a293c4c8514fa3f686b92bfa24c5a6103b5965e9a7099737",
+        "chunks": 2
+      }
+    ]
+  },
+  {
+    "archive_file": "tree-external-dict.rba2",
+    "archive_sha256": "3af129884917ccfc1c86c82ac4371e6705c9202252db1229e43305aa8da0064b",
+    "spec": "2.2",
+    "chunk_size": 64,
+    "dict": "external",
+    "sealed": false,
+    "needs_dict": "rbsd_demo.json",
+    "files": [
+      {
+        "path": "data/blob.bin",
+        "size": 15,
+        "sha256": "b6bd28fb0b1e572af3e624aa6ed2e1db5bca6f13ad05fb287dd4252bf6999be8",
+        "chunks": 1
+      },
+      {
+        "path": "data/empty.txt",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "chunks": 1
+      },
+      {
+        "path": "data/notes.txt",
+        "size": 123,
+        "sha256": "389039b2064f59fc9ad58d4d024adfab9384772cf42cbfe211c66add20eec02c",
+        "chunks": 2
+      },
+      {
+        "path": "data/utf8.txt",
+        "size": 122,
+        "sha256": "f7c99b805bfac5c137991642b77de415f72879ff3111842a38d79de2bbd11919",
+        "chunks": 2
+      },
+      {
+        "path": "src/app.go",
+        "size": 128,
+        "sha256": "5b5bd5be70d0ffc45b1fc09eab4a6d0c8e741645094538b61ff543349bc5a05e",
+        "chunks": 2
+      },
+      {
+        "path": "src/long.py",
+        "size": 1898,
+        "sha256": "a1df5910754798b52f0f878aa6454bf7b95eaac288dacf5705395bfd7c409977",
+        "chunks": 30
+      },
+      {
+        "path": "src/util.py",
+        "size": 111,
+        "sha256": "ff97c4235ad18b36a293c4c8514fa3f686b92bfa24c5a6103b5965e9a7099737",
+        "chunks": 2
+      },
+      {
+        "path": "src/util_copy.py",
+        "size": 111,
+        "sha256": "ff97c4235ad18b36a293c4c8514fa3f686b92bfa24c5a6103b5965e9a7099737",
+        "chunks": 2
+      }
+    ]
+  }
+]
