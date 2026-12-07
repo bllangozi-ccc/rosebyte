@@ -2,6 +2,8 @@
 import fs from 'fs'; import os from 'os'; import path from 'path'; import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
+if (!globalThis.crypto) globalThis.crypto = (await import('node:crypto')).webcrypto;   // Node 18
+if (+process.versions.node.split('.')[0] < 20) { console.log('Node 20+ needed (X25519 in WebCrypto); skipped'); process.exit(0); }
 await import(path.join(here, 'rba2core.js')); await import(path.join(here, 'rba2seal.js'));
 const { RBA2, RBA2W } = globalThis, te = new TextEncoder(); let n = 0;
 const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exit(1); } n++; };
