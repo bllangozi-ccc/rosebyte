@@ -1,0 +1,45 @@
+{
+ "note": "Throwaway TEST key (its private key is derived from a public phrase). Never use it for real data. Fixed ephemeral key, salt and nonce only so the archive is reproducible.",
+ "key": "5c278f0eb6532422",
+ "need": 2,
+ "sections": [
+  "section-1.json",
+  "section-2.json",
+  "section-3.json"
+ ],
+ "open_with": [
+  "section-1.json",
+  "section-3.json"
+ ],
+ "answers": {
+  "3": "rose"
+ },
+ "archive": "tree.keysealed.rba2",
+ "archive_sha256": "dd2a8d4c2e8b662a92aece826b42a40221edfd0083413d36df573bd3ee83a922",
+ "files": {
+  "src/util_copy.py": "ff97c4235ad18b36a293c4c8514fa3f686b92bfa24c5a6103b5965e9a7099737",
+  "src/app.go": "5b5bd5be70d0ffc45b1fc09eab4a6d0c8e741645094538b61ff543349bc5a05e",
+  "src/util.py": "ff97c4235ad18b36a293c4c8514fa3f686b92bfa24c5a6103b5965e9a7099737",
+  "src/long.py": "a1df5910754798b52f0f878aa6454bf7b95eaac288dacf5705395bfd7c409977",
+  "data/empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "data/notes.txt": "389039b2064f59fc9ad58d4d024adfab9384772cf42cbfe211c66add20eec02c",
+  "data/utf8.txt": "f7c99b805bfac5c137991642b77de415f72879ff3111842a38d79de2bbd11919",
+  "data/blob.bin": "b6bd28fb0b1e572af3e624aa6ed2e1db5bca6f13ad05fb287dd4252bf6999be8"
+ },
+ "must_refuse": {
+  "one section only": [
+   "section-2.json"
+  ],
+  "forged section": [
+   "section-1.json",
+   "negative-forged-section.json"
+  ],
+  "locked section with wrong answer": {
+   "sections": [
+    "section-2.json",
+    "section-3.json"
+   ],
+   "answer": "tulip"
+  }
+ }
+}

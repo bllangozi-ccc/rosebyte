@@ -1,6 +1,6 @@
 # RoseByte Archive v2 (RBA2) — format specification
 
-Revision 2.2 · 2026‑12‑06 · status: draft for implementation review
+Revision 2.3 · 2026‑12‑07 · status: draft for implementation review
 
 This document is the **source of truth** for the RBA2 on‑disk format. `rba2.py` is the
 reference implementation; `rba2_reader_min.py` is a second, independent reader written from
@@ -31,6 +31,10 @@ built independently and checked against fixed vectors without trusting anything.
 
 **Licence:** this specification and the RBA2 tools and tests are Apache‑2.0. The licensed RoseByte
 dictionary is not covered (see NOTICE).
+
+**RoseByte + ChloHen.** RoseByte is the *language*: it makes text and code small. ChloHen is the
+*seal*: a key split into sections that only fit when genuine. RBA2 uses both — RoseByte to pack,
+ChloHen to decide who can open (§8b, §8c).
 
 **Good at:** text and code (source trees, logs, config, notes, chat history).
 **Doesn't try to shrink:** already‑compressed or binary data (JPEG, MP4, ZIP, PDF, Office…),
@@ -235,6 +239,58 @@ literal "~"                  -> "~~"
 
 ---
 
+## 8b. Sealing to a ChloHen key (rev 2.3)
+
+Instead of a passphrase, an archive can be sealed **to a public key**. Anyone holding the public
+key file can seal; only the matching private key can open. With §8c the private key exists only
+as **sections**, so opening needs `need` of `total` sections (for example any 2 of 3 people).
+
+`seal` for a key seal:
+```json
+{ "alg": "AES-256-GCM", "kdf": "x25519-hkdf-sha256", "mac": "HMAC-SHA256",
+  "key": "<16 hex: key fingerprint>", "public": "<32 bytes hex: Y>",
+  "eph": "<32 bytes hex: ephemeral public key>", "salt": "<16 bytes hex>", "nonce8": "<8 bytes hex>" }
+```
+
+1. **Writer:** make a fresh X25519 key pair (e, E). `shared = X25519(e, Y)`.
+   `km = HKDF‑SHA256(ikm = shared, salt = salt, info = "RBA2 seal x25519 v1|" ‖ E ‖ Y, length = 64)`.
+   `enc_key = km[0:32]`, `mac_key = km[32:64]`. The ephemeral private key is discarded.
+2. **Reader:** with private key k, check `X25519(k, basepoint) == Y` (else: "sealed to a different
+   key"), compute `shared = X25519(k, E)` and the same HKDF. Everything after that — INDEX_MAC,
+   per‑chunk AES‑256‑GCM, nonces, AAD, dedup — is exactly §8 steps 2–4.
+3. `header.spec` is `"2.3"` for key‑sealed archives. A reader that does not know this `kdf` MUST
+   refuse ("unknown seal type"), never guess.
+
+## 8c. ChloHen key sections (rev 2.3)
+
+A ChloHen key is an X25519 private key k hidden as the start of a secret curve: k = f(0) for a
+random polynomial over GF(256) (one polynomial per byte, field polynomial 0x11b, generator 3).
+Each **section** is a point (x, f(x)) for x = 1…total. Any `need` sections rebuild k by Lagrange
+interpolation at 0; fewer than `need` reveal nothing about k. The full key is never written to disk.
+
+`key.public.json` (share freely):
+```json
+{ "format": "chlohen-public-1", "key": "<fingerprint>", "public": "<Y hex>", "need": 2, "total": 3, "created": 0 }
+```
+`section-<x>.json` (keep secret, keep apart):
+```json
+{ "format": "chlohen-section-1", "key": "<fingerprint>", "public": "<Y hex>", "x": 1, "need": 2, "total": 3,
+  "locked": false, "y": "<32 bytes hex>" }
+```
+A **locked** section has `"locked": true`, an optional clear‑text `hint`, and instead of `y`:
+`salt` (16 B), `nonce` (12 B) and `ct` = AES‑256‑GCM(key = scrypt(answer, salt, N=2^15, r=8, p=1,
+dkLen=32), nonce, y, aad = "chlohen-section-1|<key>|<x>|<need>|<total>").
+
+- **Fingerprint:** `key = first 16 hex of SHA‑256("chlohen-key-1|" ‖ Y)`.
+- **Rebuilding (MUST):** all sections share `key`, `public`, `need`, `total`; at least `need`
+  *distinct* x; unlock locked sections; interpolate; then **check that the derived public key
+  equals Y**. Pieces only fit when genuine: a forged, altered or mismatched section fails this
+  check and MUST be refused.
+- **Why ChloHen:** this is the same construction as the ChloHen challenge (a secret split into
+  sections, each won or held separately, bound so that only genuine pieces fit) and as the split
+  master key that signs the RoseByte dictionary. RBA2 makes it usable for your own files: escrow
+  (any 2 of 3 people), recovery (sections kept in different places), or a puzzle‑locked section.
+
 ## 9. Random access to one file
 
 1. Read the prelude and HEADER_JSON; if sealed, read INDEX_MAC, derive keys, verify. Read DLEN
@@ -267,6 +323,10 @@ stored as base64 (`.rba2.b64`); `run_tests.py` decodes them automatically.
 - `negative/` — six archives a reader MUST refuse: path traversal, absolute path, sealed index
   with two names swapped (caught by INDEX_MAC), one flipped body byte, truncated file, wrong magic.
 - `shorthand/vectors.json` — text → exact shorthand with the demo dictionary.
+- `chlohen/` (rev 2.3) — a throwaway **test** ChloHen key, 2 of 3, section 3 locked with the answer
+  `rose` (hint "a flower"); `tree.keysealed.rba2` sealed to it with a fixed ephemeral key, salt and
+  nonce; `expected.json` (open with sections 1 + 3, file hashes, refusal cases); and
+  `negative-forged-section.json`, which MUST be refused. `test_chlohen.py` runs them (31 checks).
 
 Run everything: `python3 run_tests.py` (reference reader and spec‑only reader, 45 checks).
 
@@ -280,6 +340,10 @@ Run everything: `python3 run_tests.py` (reference reader and spec‑only reader,
 - AES‑GCM: `AesGcm` (12‑byte nonce, 16‑byte tag at the end of the stored bytes).
 - scrypt is not in the .NET class library: use a vetted implementation (a maintained scrypt
   package, or libsodium's low‑level scrypt) and check it against the sealed vector.
+- X25519 and HKDF (§8b): .NET 8 has `HKDF` but no X25519 in the class library; use a vetted
+  library (e.g. libsodium `crypto_scalarmult`, or BouncyCastle `X25519Agreement`) and check it
+  against `test-vectors/chlohen/`. GF(256) interpolation (§8c) is ~20 lines; port it from
+  `chlohen_key.py`.
 - Paths: map `/` to the platform separator only after the §4 checks. Windows also forbids
   names like `CON`/`NUL` and trailing dots/spaces, so a Windows reader should reject those too.
 
@@ -299,6 +363,11 @@ Run everything: `python3 run_tests.py` (reference reader and spec‑only reader,
 ---
 
 ## 13. Changelog
+
+- **2.3**: sealing to a public key (X25519 + HKDF‑SHA256, §8b); ChloHen key sections — a private
+  key split into `need`‑of‑`total` sections, optionally answer‑locked, with a genuineness check
+  (§8c); `rba2 key new/check`, `--seal-to`, `--key`; MCP tools; browser viewer support; vectors.
+  Passphrase seals and every 2.2 archive are unchanged.
 
 - **2.2**: dictionary modes — none (default), embedded, external; `dict` may be `null`; DLEN may be
   0; the licensed RoseByte dictionary can only be external (writer refuses to embed it). Public

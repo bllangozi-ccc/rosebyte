@@ -1,0 +1,13 @@
+{
+ "format": "chlohen-section-1",
+ "key": "5c278f0eb6532422",
+ "public": "8dcfafbb72246b5ceab23aa8699f2dd5276faf0c25090dbc1fef939818567049",
+ "x": 3,
+ "need": 2,
+ "total": 3,
+ "locked": true,
+ "salt": "80a520923fbd5f2d53f6a76962ccff07",
+ "nonce": "eb21e91053dc62937fd93bf1",
+ "ct": "832ee6daafe5ff074c19310767063aed4f609a4893b6e8a6243a4d0cc2052c670e90572d947f1ef34536d2ebfa86877c",
+ "hint": "a flower"
+}

@@ -1,4 +1,4 @@
-# RBA2 — RoseByte archive format (spec rev 2.2, tools 2.2.2)
+# RBA2 — RoseByte archive format (spec rev 2.3, tools 2.3.0)
 
 A self-contained archive for text and code: open one file without unpacking the rest, big files
 in chunks, a SHA-256 fingerprint on every file and chunk, duplicates stored once, and optional
@@ -12,17 +12,33 @@ python3 rba2.py list    my.rba2                       # what's inside
 python3 rba2.py get     my.rba2  notes/todo.txt todo.txt   # one file, without unpacking the rest
 python3 rba2.py unpack  my.rba2  restored/            # everything, checked byte for byte
 python3 rba2.py verify  my.rba2                       # check without writing
-python3 run_tests.py                                  # 45 conformance checks
+python3 run_tests.py && python3 test_chlohen.py      # 45 + 31 checks
 ```
 
 Python 3.9+. Sealing (`--seal`, prompts for a passphrase) also needs `pip install cryptography`.
+
+## RoseByte packs, ChloHen seals
+
+RoseByte is the language that makes text and code small; **ChloHen** is the seal. A ChloHen key is
+split into sections — any `need` of them rebuild it, fewer reveal nothing, and a forged or
+mismatched section is refused. Seal an archive to the key's *public* file; only enough sections open it.
+
+```bash
+python3 rba2.py key new --sections 3 --need 2 --out team-key        # add --lock 3 to answer-lock section 3
+python3 rba2.py pack  project/ project.rba2 --seal-to team-key/key.public.json
+python3 rba2.py unpack project.rba2 restored/ --key team-key/section-1.json team-key/section-3.json
+python3 rba2.py key check team-key/section-2.json team-key/section-3.json   # do these sections fit?
+```
+
+Uses: escrow (any 2 of 3 people), recovery (sections kept in different places), handing over an
+archive that the sender can seal but not open, or a section locked behind a ChloHen puzzle answer.
 
 ## Install, browser and AI agents
 
 - **pip:** `pip install rosebyte-rba2` (add `[seal]` for passphrase sealing) gives the `rba2` and `rba2-mcp` commands.
 - **Browser:** open archives at https://jacknrose.co.uk/rba2 — nothing is uploaded.
-- **MCP server for AI agents:** `rba2_mcp.py` (or `rba2-mcp` after pip install). Tools: `rba2_info`, `rba2_pack`,
-  `rba2_list`, `rba2_verify`, `rba2_unpack`, `rba2_get`. It only touches files inside `RBA2_ROOT`, and never takes
+- **MCP server for AI agents:** `rba2_mcp.py` (or `rba2-mcp` after pip install). Tools: `rba2_info`, `rba2_pack` (incl. `seal_to`),
+  `rba2_list`, `rba2_verify`, `rba2_unpack`, `rba2_get` (incl. `key_sections`), `rba2_key_new`. It only touches files inside `RBA2_ROOT`, and never takes
   passphrases as arguments (use `passphrase_env` to name an environment variable).
 
 ```json
@@ -50,15 +66,17 @@ is a tiny hand-written demo dictionary that is free to copy.
 | `rba2_reader_min.py` | ~100-line reader written only from the spec — the model to port (e.g. to C#). |
 | `rba2.py` | Reference reader/writer. |
 | `rbsd3.py` | Shorthand codec used for dictionary modes. |
+| `chlohen_key.py` | ChloHen keys: split a key into sections, rebuild and check it. |
 | `rba2_mcp.py` | MCP server (stdio) so AI agents can use RBA2 archives. |
 | `run_tests.py` | Conformance suite: both readers, every vector, every refusal case. |
+| `test_chlohen.py`, `test_mcp.py` | ChloHen key sealing (31 checks) and MCP server (17 checks). |
 | `test-vectors/` | Fixed inputs and expected results, including archives a reader must refuse. On GitHub the binary archives are stored as `.rba2.b64`; the test suite decodes them. |
 
 ## Honest limits
 
 - It shrinks text and code. Photos, video, ZIP, PDF and Office files are stored as they are.
 - With no dictionary it is about as small as a good ZIP; the gain from a dictionary is modest.
-- Sealed archives hide file contents, not file names or sizes.
+- Sealed archives (passphrase or ChloHen key) hide file contents, not file names or sizes.
 - Lossless and tested, including hostile inputs, but not independently audited.
 
 **Licence:** the RBA2 tools, spec and tests in this folder are Apache-2.0 (see `LICENSE` and `NOTICE`).

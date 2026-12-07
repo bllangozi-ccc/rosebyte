@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 the RoseByte authors. See NOTICE: the licensed RoseByte dictionary is not covered.
-"""Minimal RBA2 reader written ONLY from RBA2-format-spec.md (rev 2.2).
+"""Minimal RBA2 reader written ONLY from RBA2-format-spec.md (rev 2.3).
 
 It deliberately imports neither rba2.py nor rbsd3.py. If it agrees with the reference on every
 test vector, the spec is complete enough to build a reader from - which is the point of this
@@ -36,7 +36,7 @@ def expand(s, snip, codes):                                       # spec §7.2
     return "".join(out)
 
 
-def read(path, passphrase=None, dict_path=None):
+def read(path, passphrase=None, dict_path=None, key=None):
     f = open(path, "rb")
     pre = f.read(12)                                              # spec §3
     assert pre[:4] == b"RBA2" and pre[4] == 2 and pre[5] in (0, 1) and pre[6:8] == b"\0\0"
@@ -46,8 +46,17 @@ def read(path, passphrase=None, dict_path=None):
     if pre[5] & 1:                                                # spec §8
         tag = f.read(32)
         s = h["seal"]
-        km = hashlib.scrypt(passphrase.encode(), salt=bytes.fromhex(s["salt"]), n=s["N"], r=s["r"],
-                            p=s["p"], dklen=64, maxmem=1 << 26)
+        if s["kdf"] == "x25519-hkdf-sha256":                     # spec §8b: sealed to a ChloHen key
+            from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
+            from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+            from cryptography.hazmat.primitives import hashes
+            eph, Y = bytes.fromhex(s["eph"]), bytes.fromhex(s["public"])
+            shared = X25519PrivateKey.from_private_bytes(key).exchange(X25519PublicKey.from_public_bytes(eph))
+            km = HKDF(algorithm=hashes.SHA256(), length=64, salt=bytes.fromhex(s["salt"]),
+                      info=b"RBA2 seal x25519 v1|" + eph + Y).derive(shared)
+        else:
+            km = hashlib.scrypt(passphrase.encode(), salt=bytes.fromhex(s["salt"]), n=s["N"], r=s["r"],
+                                p=s["p"], dklen=64, maxmem=1 << 26)
         if not hmac.compare_digest(tag, hmac.new(km[32:], pre + hjson, hashlib.sha256).digest()):
             raise SystemExit("index authentication failed")
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
