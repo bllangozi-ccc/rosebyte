@@ -1,0 +1,13 @@
+RBA2 archive tools
+Copyright 2026 the RoseByte authors (https://jacknrose.co.uk)
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Scope: this licence covers only the RBA2 archive tools and their specification and tests —
+the files distributed in this folder (rba2.py, rba2_mcp.py, rba2_reader_min.py, rbsd3.py,
+run_tests.py, test_mcp.py, RBA2-format-spec.md, README.md and test-vectors/, including the
+demo dictionary test-vectors/rbsd_demo.json) and the rosebyte-rba2 Python package built from them.
+
+Not covered: the licensed RoseByte dictionary, the RoseByte core, the hosted services, and every
+other part of the RoseByte repository, which remain under the terms in COPYRIGHT.md. The licensed
+dictionary is obtained only with a RoseByte licence (https://jacknrose.co.uk/licence).

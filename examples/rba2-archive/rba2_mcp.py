@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 the RoseByte authors. See NOTICE: the licensed RoseByte dictionary is not covered.
 """RoseByte RBA2 MCP server (stdio, JSON-RPC 2.0). No dependencies beyond rba2.py.
 
 Lets AI agents pack, list, check and unpack RBA2 archives.
@@ -107,7 +109,7 @@ def handle(msg):
     if method == "initialize":
         return {"protocolVersion": params.get("protocolVersion") or PROTOCOL,
                 "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": "rba2", "title": "RoseByte RBA2 archives", "version": "2.2.1"},
+                "serverInfo": {"name": "rba2", "title": "RoseByte RBA2 archives", "version": "2.2.2"},
                 "instructions": "Pack, list, verify and unpack RBA2 archives inside RBA2_ROOT. Never put passphrases "
                                 "in arguments; use passphrase_env."}
     if method == "ping":

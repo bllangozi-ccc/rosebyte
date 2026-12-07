@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 the RoseByte authors. See NOTICE: the licensed RoseByte dictionary is not covered.
 """RBA2 conformance suite (spec rev 2.2): every vector against the reference AND the spec-only
 reader, every negative vector refused by both, plus robustness checks. Run from the bundle folder.
 Works with binary vectors (*.rba2) or the base64 copies used on GitHub (*.rba2.b64)."""

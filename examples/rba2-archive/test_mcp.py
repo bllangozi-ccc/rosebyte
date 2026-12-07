@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 the RoseByte authors. See NOTICE: the licensed RoseByte dictionary is not covered.
 """MCP server checks: handshake, every tool, sealing via env var, and refusal to leave RBA2_ROOT."""
 import json, os, subprocess, sys, tempfile, shutil
 from pathlib import Path

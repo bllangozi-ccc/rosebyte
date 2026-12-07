@@ -1,4 +1,4 @@
-# RBA2 — RoseByte archive format (spec rev 2.2, tools 2.2.1)
+# RBA2 — RoseByte archive format (spec rev 2.2, tools 2.2.2)
 
 A self-contained archive for text and code: open one file without unpacking the rest, big files
 in chunks, a SHA-256 fingerprint on every file and chunk, duplicates stored once, and optional
@@ -61,5 +61,5 @@ is a tiny hand-written demo dictionary that is free to copy.
 - Sealed archives hide file contents, not file names or sizes.
 - Lossless and tested, including hostile inputs, but not independently audited.
 
-Rights: see `COPYRIGHT.md` at the repository root. Research preview; no redistribution licence is
-granted at this stage.
+**Licence:** the RBA2 tools, spec and tests in this folder are Apache-2.0 (see `LICENSE` and `NOTICE`).
+The licensed RoseByte dictionary and the rest of the repository are not covered; see `COPYRIGHT.md`.

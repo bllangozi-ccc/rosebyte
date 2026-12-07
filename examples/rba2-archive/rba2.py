@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 the RoseByte authors. See NOTICE: the licensed RoseByte dictionary is not covered.
 """RoseByte archive v2 (RBA2) - reference implementation, spec revision 2.2.
 
 A .rba2 file is a self-contained archive: no server, no network, no account needed to open it.

@@ -29,6 +29,9 @@ reader, Windows integration, and any measurement of savings on specific PCs belo
 separate project (Quillon)** and are not claimed here. This spec exists so that side can be
 built independently and checked against fixed vectors without trusting anything.
 
+**Licence:** this specification and the RBA2 tools and tests are Apache‑2.0. The licensed RoseByte
+dictionary is not covered (see NOTICE).
+
 **Good at:** text and code (source trees, logs, config, notes, chat history).
 **Doesn't try to shrink:** already‑compressed or binary data (JPEG, MP4, ZIP, PDF, Office…),
 which is stored verbatim because no lossless method meaningfully shrinks it.

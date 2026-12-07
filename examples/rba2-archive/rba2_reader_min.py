@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 the RoseByte authors. See NOTICE: the licensed RoseByte dictionary is not covered.
 """Minimal RBA2 reader written ONLY from RBA2-format-spec.md (rev 2.2).
 
 It deliberately imports neither rba2.py nor rbsd3.py. If it agrees with the reference on every

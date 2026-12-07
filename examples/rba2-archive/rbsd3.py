@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 the RoseByte authors. See NOTICE: the licensed RoseByte dictionary is not covered.
 """RBSD v3 shorthand: a strict decoding superset of RBSD v2 and v1.
 
 Forms (every v1 / v2 form keeps its exact meaning):
