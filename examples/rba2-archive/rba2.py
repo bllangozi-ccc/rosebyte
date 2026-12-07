@@ -172,6 +172,7 @@ def pack(src, out, dictfile=None, chunk_size=DEFAULT_CHUNK, seal_pass=None, _fix
             dz = _deflate(raw_dict)
             dict_hdr.update({"method": "deflate-raw", "zsize": len(dz)})
     src, out = Path(src), Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
 
     seal_hdr = gcm = mac_key = nonce8 = None
     if seal_pass is not None:

@@ -1,4 +1,4 @@
-# RBA2 — RoseByte archive format (spec rev 2.2)
+# RBA2 — RoseByte archive format (spec rev 2.2, tools 2.2.1)
 
 A self-contained archive for text and code: open one file without unpacking the rest, big files
 in chunks, a SHA-256 fingerprint on every file and chunk, duplicates stored once, and optional
@@ -16,6 +16,18 @@ python3 run_tests.py                                  # 45 conformance checks
 ```
 
 Python 3.9+. Sealing (`--seal`, prompts for a passphrase) also needs `pip install cryptography`.
+
+## Install, browser and AI agents
+
+- **pip:** `pip install rosebyte-rba2` (add `[seal]` for passphrase sealing) gives the `rba2` and `rba2-mcp` commands.
+- **Browser:** open archives at https://jacknrose.co.uk/rba2 — nothing is uploaded.
+- **MCP server for AI agents:** `rba2_mcp.py` (or `rba2-mcp` after pip install). Tools: `rba2_info`, `rba2_pack`,
+  `rba2_list`, `rba2_verify`, `rba2_unpack`, `rba2_get`. It only touches files inside `RBA2_ROOT`, and never takes
+  passphrases as arguments (use `passphrase_env` to name an environment variable).
+
+```json
+{"mcpServers": {"rba2": {"command": "python3", "args": ["rba2_mcp.py"], "env": {"RBA2_ROOT": "/path/to/work"}}}}
+```
 
 ## Dictionary modes
 
@@ -38,6 +50,7 @@ is a tiny hand-written demo dictionary that is free to copy.
 | `rba2_reader_min.py` | ~100-line reader written only from the spec — the model to port (e.g. to C#). |
 | `rba2.py` | Reference reader/writer. |
 | `rbsd3.py` | Shorthand codec used for dictionary modes. |
+| `rba2_mcp.py` | MCP server (stdio) so AI agents can use RBA2 archives. |
 | `run_tests.py` | Conformance suite: both readers, every vector, every refusal case. |
 | `test-vectors/` | Fixed inputs and expected results, including archives a reader must refuse. On GitHub the binary archives are stored as `.rba2.b64`; the test suite decodes them. |
 
