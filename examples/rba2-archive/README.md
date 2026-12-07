@@ -81,3 +81,7 @@ is a tiny hand-written demo dictionary that is free to copy.
 
 **Licence:** the RBA2 tools, spec and tests in this folder are Apache-2.0 (see `LICENSE` and `NOTICE`).
 The licensed RoseByte dictionary and the rest of the repository are not covered; see `COPYRIGHT.md`.
+
+## In the browser: Seal & Send
+
+[`browser/`](browser/) holds the dependency-free JavaScript behind <https://jacknrose.co.uk/seal> and <https://jacknrose.co.uk/rba2>: make ChloHen split keys, pack and seal files, share sections as short `CH1.` codes, and open archives, all in the page. Archives interoperate with the Python tools both ways (`node browser/test_browser.mjs`).

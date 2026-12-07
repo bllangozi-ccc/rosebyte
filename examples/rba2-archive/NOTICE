@@ -11,3 +11,4 @@ demo dictionary test-vectors/rbsd_demo.json) and the rosebyte-rba2 Python packag
 Not covered: the licensed RoseByte dictionary, the RoseByte core, the hosted services, and every
 other part of the RoseByte repository, which remain under the terms in COPYRIGHT.md. The licensed
 dictionary is obtained only with a RoseByte licence (https://jacknrose.co.uk/licence).
+browser/rba2core.js, browser/rba2seal.js, browser/test_browser.mjs and browser/README.md are covered by the Apache-2.0 licence in this folder.
