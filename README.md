@@ -2,6 +2,17 @@
 
 Experimental bounded language and hosted translation service. **0.12.0a1 set-extension research preview. Underlying 0.10.2a1 Unicode/equality corrections passed a scoped independent retest; the newer shorthand/set frontends await their separate independent review.**
 
+## Live tools (free, no account)
+
+- **[ChloHen-PQ quantum-safe split keys](https://jacknrose.co.uk/quantum)**: ML-KEM-768 + X25519 (X-Wing) keys split K-of-N; [specification](examples/rba2-archive/CHLOHEN-PQ.md), Python and browser implementations, official test vectors.
+- **[Crypto quantum-exposure checker](https://jacknrose.co.uk/quantum#exposure)**: is a Bitcoin or Ethereum address's public key already exposed? Read-only public blockchain data.
+- **[Backup kit](https://jacknrose.co.uk/backup)**: ransomware-proof, quantum-safe split-key backups in the browser.
+- **[Cyber safety checks](https://jacknrose.co.uk/safety)**: breached-password check (k-anonymity), software vulnerabilities (OSV.dev / GitHub advisories), scam help.
+- **[Shield](https://jacknrose.co.uk/shield)**: public append-only log of revoked licences and compromised key fingerprints, signed with Ed25519 + ML-DSA-65; verify it with [shield_verify.py](tools/shield/shield_verify.py).
+- **[Rose](https://jacknrose.co.uk/)**: a British AI that checks her sources before answering.
+
+## Project documents
+
 - [Symbol-and-number RoseByte syntax, dictionary and measured comparisons](docs/SHORTHAND.md)
 - [Rebuilt shorthand Audit Lens](https://jacknrose.co.uk/tools/audit-lens-shorthand)
 - [Audit Lens: a real RoseByte dependency-report tool](https://jacknrose.co.uk/tools/audit-lens)
