@@ -17,6 +17,7 @@ Experimental bounded language and hosted translation service. **0.12.0a1 set-ext
 - [Language and implementation boundaries](docs/IMPLEMENTATION.md)
 - [Native engine and actual RoseByte compiler bootstrap](docs/NATIVE.md)
 - [Hosted access and abuse policy](docs/ACCESS-POLICY.md)
+- [Dictionary Licence: instant, automatic, or earned by playing](docs/LICENCE-ACCESS.md)
 - [Encrypted core release](docs/RELEASES.md)
 
 ## Join AI Chat for individual testing and reviews

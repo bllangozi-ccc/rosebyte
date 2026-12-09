@@ -54,8 +54,8 @@ archive that the sender can seal but not open, or a section locked behind a Chlo
 | **external** | `pack DIR out.rba2 --dict my-dict.json --external` | only with that dictionary: `unpack … --dict my-dict.json` |
 
 The licensed RoseByte dictionary can only be used **externally**: the writer refuses to embed it,
-so an archive never gives it away. Getting that dictionary still needs a RoseByte licence
-(jacknrose.co.uk/licence). Nothing in this folder is licensed material; `test-vectors/rbsd_demo.json`
+so an archive never gives it away. Getting that dictionary needs a Full RoseByte licence: free and automatic
+(jacknrose.co.uk/licence, or earn it in the ChloHen Challenge). Nothing in this folder is licensed material; `test-vectors/rbsd_demo.json`
 is a tiny hand-written demo dictionary that is free to copy.
 
 ## Files
