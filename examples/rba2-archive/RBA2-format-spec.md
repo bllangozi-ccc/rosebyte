@@ -1,6 +1,6 @@
 # RoseByte Archive v2 (RBA2) — format specification
 
-Revision 2.3 · 2026‑12‑07 · status: draft for implementation review
+Revision 2.4 · 2026‑12‑09 · status: draft for implementation review
 
 This document is the **source of truth** for the RBA2 on‑disk format. `rba2.py` is the
 reference implementation; `rba2_reader_min.py` is a second, independent reader written from
@@ -291,6 +291,14 @@ dkLen=32), nonce, y, aad = "chlohen-section-1|<key>|<x>|<need>|<total>").
   master key that signs the RoseByte dictionary. RBA2 makes it usable for your own files: escrow
   (any 2 of 3 people), recovery (sections kept in different places), or a puzzle‑locked section.
 
+## 8d. Quantum‑safe sealing to a ChloHen‑PQ key (rev 2.4)
+
+A writer MAY seal to a ChloHen‑PQ public key instead (`"kdf":"xwing-hkdf-sha256"`, `header.spec`
+`"2.4"`): the X25519 exchange of §8b is replaced by the X‑Wing hybrid KEM (ML‑KEM‑768 + X25519,
+draft‑connolly‑cfrg‑xwing‑kem‑11), so opening needs both broken. Seal header, key derivation, key
+files, commitments and vectors are specified in [`CHLOHEN-PQ.md`](CHLOHEN-PQ.md) §7; the chunk
+encryption and the index HMAC are those of §8. A reader that does not know this `kdf` MUST refuse.
+
 ## 9. Random access to one file
 
 1. Read the prelude and HEADER_JSON; if sealed, read INDEX_MAC, derive keys, verify. Read DLEN
@@ -363,6 +371,10 @@ Run everything: `python3 run_tests.py` (reference reader and spec‑only reader,
 ---
 
 ## 13. Changelog
+
+- **2.4**: quantum‑safe sealing to a ChloHen‑PQ key (X‑Wing: ML‑KEM‑768 + X25519, §8d,
+  `CHLOHEN-PQ.md`); share commitments that name a forged section; holder labels for tracing;
+  `rba2 key new --pq`; browser support (`browser/chlohenpq.js`). Every 2.2 and 2.3 archive is unchanged.
 
 - **2.3**: sealing to a public key (X25519 + HKDF‑SHA256, §8b); ChloHen key sections — a private
   key split into `need`‑of‑`total` sections, optionally answer‑locked, with a genuineness check

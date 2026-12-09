@@ -119,7 +119,18 @@
   async function pack(files, opts = {}) {
     const sealTo = opts.sealTo || null;
     let gcm = null, macKey = null, nonce8 = null, seal = null;
-    if (sealTo) {
+    if (sealTo && sealTo.format === 'chlohen-pq-public-1') {          // spec 2.4: quantum-safe (X-Wing)
+      const PQ = root.ChloHenPQ || fail('Load chlohenpq.js to seal to a ChloHen-PQ key.');
+      const pk = await PQ.checkPublic(sealTo);
+      const { cipherText: ct, sharedSecret: ss } = PQ.encaps(pk);
+      const salt = rand(16); nonce8 = rand(8);
+      const km = await PQ.archiveKeys(ss, salt, ct, sealTo.key); ss.fill(0);
+      gcm = await crypto.subtle.importKey('raw', km.subarray(0, 32), 'AES-GCM', false, ['encrypt']);
+      macKey = await crypto.subtle.importKey('raw', km.subarray(32, 64), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+      km.fill(0);
+      seal = { alg: 'AES-256-GCM', kdf: 'xwing-hkdf-sha256', mac: 'HMAC-SHA256', key: sealTo.key, kem: 'X-Wing',
+               kem_ct: hex(ct), salt: hex(salt), nonce8: hex(nonce8) };
+    } else if (sealTo) {
       const Y = unhex(sealTo.public);
       const eph = await crypto.subtle.generateKey({ name: 'X25519' }, true, ['deriveBits']);
       const ephPub = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
@@ -162,7 +173,7 @@
       orig += f.bytes.length;
       if (opts.progress) opts.progress(entries.length, sorted.length);
     }
-    const header = { format: 'RBA2', spec: sealTo ? '2.3' : '2.2', chunk_size: CHUNK, dict: null, seal,
+    const header = { format: 'RBA2', spec: seal && seal.kdf === 'xwing-hkdf-sha256' ? '2.4' : (sealTo ? '2.3' : '2.2'), chunk_size: CHUNK, dict: null, seal,
                      created: Math.floor(Date.now() / 1000), entries };
     const hjson = te.encode(JSON.stringify(header));
     const prelude = new Uint8Array(12); prelude.set(te.encode('RBA2')); prelude[4] = 2; prelude[5] = gcm ? 1 : 0;

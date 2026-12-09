@@ -132,6 +132,15 @@ def _encode_chunk_plain(src, is_text=False):
 
 # ---- sealing ----------------------------------------------------------------------------------
 SEAL_X25519 = "x25519-hkdf-sha256"
+SEAL_XWING = "xwing-hkdf-sha256"          # ChloHen-PQ: ML-KEM-768 + X25519 hybrid (spec 2.4)
+
+
+def _xwing_keys(ss, salt, ct, fp):
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+    from cryptography.hazmat.primitives import hashes
+    km = HKDF(algorithm=hashes.SHA256(), length=64, salt=salt,
+              info=b"RBA2 seal xwing v1|" + hashlib.sha256(ct).digest() + fp.encode()).derive(ss)
+    return km[:32], km[32:]
 
 
 def _x25519_keys(shared, salt, eph, Y):
@@ -199,7 +208,16 @@ def pack(src, out, dictfile=None, chunk_size=DEFAULT_CHUNK, seal_pass=None, _fix
     seal_hdr = gcm = mac_key = nonce8 = None
     if seal_pass is not None and seal_to is not None:
         raise RBAError("choose one seal: a passphrase or a key, not both")
-    if seal_to is not None:
+    if seal_to is not None and len(bytes(seal_to)) == chlohen_key.XWING_PK:
+        pkq = bytes(seal_to); fpq = chlohen_key.pq_fingerprint(pkq)
+        salt = _fixed_seal["salt"] if _fixed_seal else os.urandom(16)
+        nonce8 = _fixed_seal["nonce8"] if _fixed_seal else os.urandom(8)
+        kct, ss = _fixed_seal["ct_ss"] if _fixed_seal else chlohen_key.xwing_encaps(pkq)
+        enc_key, mac_key = _xwing_keys(ss, salt, kct, fpq)
+        gcm = _aesgcm(enc_key)
+        seal_hdr = {"alg": "AES-256-GCM", "kdf": SEAL_XWING, "mac": "HMAC-SHA256", "key": fpq,
+                    "kem": "X-Wing", "kem_ct": kct.hex(), "salt": salt.hex(), "nonce8": nonce8.hex()}
+    elif seal_to is not None:
         from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
         Y = bytes(seal_to)
         if len(Y) != 32:
@@ -264,7 +282,7 @@ def pack(src, out, dictfile=None, chunk_size=DEFAULT_CHUNK, seal_pass=None, _fix
                     chunks.append(emit(body, b"", hashlib.sha256(b"").hexdigest(), False))
                 entries.append({"path": rel, "size": size, "sha256": whole.hexdigest(), "chunks": chunks})
 
-        header = {"format": "RBA2", "spec": "2.3" if seal_to is not None else "2.2", "chunk_size": chunk_size, "dict": dict_hdr,
+        header = {"format": "RBA2", "spec": ("2.4" if seal_hdr and seal_hdr["kdf"] == SEAL_XWING else "2.3") if seal_to is not None else "2.2", "chunk_size": chunk_size, "dict": dict_hdr,
                   "seal": seal_hdr, "created": int(time.time()) if created is None else int(created),
                   "entries": entries}
         hjson = json.dumps(header, separators=(",", ":"), sort_keys=True).encode("utf-8")
@@ -322,9 +340,18 @@ class Archive:
         if self.sealed:
             tag = self.f.read(32)
             s = h["seal"]
-            if s.get("kdf") not in ("scrypt", SEAL_X25519):
+            if s.get("kdf") not in ("scrypt", SEAL_X25519, SEAL_XWING):
                 raise RBAError("unknown seal type %r" % s.get("kdf"))
-            if s.get("kdf") == SEAL_X25519 and self.key is not None:
+            if s.get("kdf") == SEAL_XWING and self.key is not None:
+                seed = bytes(self.key)
+                if len(seed) != 32 or chlohen_key.pq_fingerprint(chlohen_key.xwing_public(seed)) != s.get("key"):
+                    raise RBAError("this archive is sealed to a different key (%s)" % s.get("key"))
+                kct = bytes.fromhex(s["kem_ct"])
+                enc_key, mac_key = _xwing_keys(chlohen_key.xwing_decaps(seed, kct), bytes.fromhex(s["salt"]), kct, s["key"])
+                if not hmac.compare_digest(tag, hmac.new(mac_key, pre + hjson, hashlib.sha256).digest()):
+                    raise RBAError("the archive index has been altered")
+                self.gcm, self.nonce8 = _aesgcm(enc_key), bytes.fromhex(s["nonce8"])
+            elif s.get("kdf") == SEAL_X25519 and self.key is not None:
                 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
                 Y, eph = bytes.fromhex(s["public"]), bytes.fromhex(s["eph"])
                 priv = X25519PrivateKey.from_private_bytes(self.key)
@@ -371,7 +398,7 @@ class Archive:
         if self.sealed and self.gcm is None:
             s = self.header["seal"]
             raise RBAError(("archive is sealed to ChloHen key %s; its key sections are required" % s.get("key"))
-                           if s.get("kdf") == SEAL_X25519 else "archive is sealed; a passphrase is required")
+                           if s.get("kdf") in (SEAL_X25519, SEAL_XWING) else "archive is sealed; a passphrase is required")
         self.f.seek(self.body_off + c["off"])
         stored = self.f.read(c["len"])
         if len(stored) != c["len"]:
@@ -458,7 +485,8 @@ def verify(archive, seal_pass=None, dict_path=None, key=None):
 def listing(archive):
     a = Archive(archive); a.close(); h = a.header; s = h.get("seal") or {}
     return {"format": h["format"], "spec": h.get("spec"), "sealed": a.sealed,
-            "seal": ("chlohen-key " + s.get("key", "")) if s.get("kdf") == SEAL_X25519 else ("passphrase" if a.sealed else None),
+            "seal": ("chlohen-pq-key " + s.get("key", "")) if s.get("kdf") == SEAL_XWING else
+                    ("chlohen-key " + s.get("key", "")) if s.get("kdf") == SEAL_X25519 else ("passphrase" if a.sealed else None),
             "dict": (h.get("dict") or {}).get("method", "none"), "chunk_size": h["chunk_size"],
             "index_authenticated": False if a.sealed else None,
             "files": [{"path": e["path"], "size": e["size"], "chunks": len(e["chunks"]),
@@ -467,12 +495,19 @@ def listing(archive):
 
 def _read_key(paths):
     """Rebuild a ChloHen key from section files, asking for the answers of locked sections."""
-    secs = [chlohen_key.load(p) for p in paths]
+    docs = [chlohen_key.load(p) for p in paths]
+    pubs = [d for d in docs if d.get("format") == chlohen_key.PQ_PUBLIC_FMT]
+    secs = [d for d in docs if d.get("format") != chlohen_key.PQ_PUBLIC_FMT]
     answers = {}
     for sec in secs:
         if sec.get("locked"):
             hint = (" (hint: %s)" % sec["hint"]) if sec.get("hint") else ""
             answers[sec["x"]] = getpass.getpass("Answer for section %d%s: " % (sec["x"], hint))
+    if secs and secs[0].get("format") == chlohen_key.PQ_SECTION_FMT:
+        if len(pubs) != 1:
+            raise RBAError("a ChloHen-PQ key also needs its key.public.json among the --key files")
+        seed, _ = chlohen_key.rebuild_pq(pubs[0], secs, answers)
+        return seed
     k, _ = chlohen_key.rebuild(secs, answers)
     return k
 
@@ -494,6 +529,8 @@ def main():
     sub.add_parser("list").add_argument("archive")
     ky = sub.add_parser("key"); ks = ky.add_subparsers(dest="keycmd", required=True)
     kn = ks.add_parser("new"); kn.add_argument("--sections", type=int, default=3); kn.add_argument("--need", type=int, default=2)
+    kn.add_argument("--pq", action="store_true", help="quantum-safe ChloHen-PQ key (ML-KEM-768 + X25519)")
+    kn.add_argument("--holder", action="append", default=[], metavar="X=NAME", help="name the holder of section X (traceability)")
     kn.add_argument("--out", required=True); kn.add_argument("--lock", type=int, nargs="*", default=[], metavar="X",
                                                              help="lock these sections with an answer (asked at a hidden prompt)")
     kc = ks.add_parser("check"); kc.add_argument("sections", nargs="+")
@@ -507,7 +544,11 @@ def main():
                     if ans != getpass.getpass("Repeat answer: "):
                         raise RBAError("answers do not match")
                     answers[x] = ans; hints[x] = input("Hint for section %d (optional, stored in clear): " % x).strip() or None
-                pub, secs = chlohen_key.new_key(a.sections, a.need, answers, hints)
+                if a.pq:
+                    holders = {int(h.split("=", 1)[0]): h.split("=", 1)[1] for h in a.holder}
+                    pub, secs = chlohen_key.new_pq_key(a.sections, a.need, holders, answers, hints)
+                else:
+                    pub, secs = chlohen_key.new_key(a.sections, a.need, answers, hints)
                 pubpath, paths = chlohen_key.write_key(a.out, pub, secs)
                 r = {"key": pub["key"], "need": a.need, "sections": a.sections, "public": pubpath, "section_files": paths,
                      "next": "Keep the sections apart (different people or places). Seal with --seal-to " + pubpath}
@@ -524,9 +565,12 @@ def main():
             Y = None
             if a.seal_to:
                 pub = chlohen_key.load(a.seal_to)
-                if pub.get("format") != chlohen_key.PUBLIC_FMT:
+                if pub.get("format") == chlohen_key.PQ_PUBLIC_FMT:
+                    Y = chlohen_key.check_pq_public(pub)
+                elif pub.get("format") == chlohen_key.PUBLIC_FMT:
+                    Y = bytes.fromhex(pub["public"])
+                else:
                     raise RBAError("--seal-to needs a ChloHen key.public.json")
-                Y = bytes.fromhex(pub["public"])
             r = pack(a.src, a.out, a.dict, a.chunk, sp, external=a.external, seal_to=Y)
         elif a.cmd == "unpack":
             r = unpack(a.archive, a.dest, sp, a.dict, k)

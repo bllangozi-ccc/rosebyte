@@ -12,7 +12,7 @@ python3 rba2.py list    my.rba2                       # what's inside
 python3 rba2.py get     my.rba2  notes/todo.txt todo.txt   # one file, without unpacking the rest
 python3 rba2.py unpack  my.rba2  restored/            # everything, checked byte for byte
 python3 rba2.py verify  my.rba2                       # check without writing
-python3 run_tests.py && python3 test_chlohen.py      # 45 + 31 checks
+python3 run_tests.py && python3 test_chlohen.py && python3 test_chlohen_pq.py   # 45 + 31 + 37 checks
 ```
 
 Python 3.9+. Sealing (`--seal`, prompts for a passphrase) also needs `pip install cryptography`.
@@ -29,6 +29,18 @@ python3 rba2.py pack  project/ project.rba2 --seal-to team-key/key.public.json
 python3 rba2.py unpack project.rba2 restored/ --key team-key/section-1.json team-key/section-3.json
 python3 rba2.py key check team-key/section-2.json team-key/section-3.json   # do these sections fit?
 ```
+
+**Quantum-safe (ChloHen-PQ, spec 2.4).** Add `--pq` and the key becomes an X-Wing hybrid key
+(ML-KEM-768 + X25519): opening needs both broken. Each section has a public commitment, so a forged
+section is named, and `--holder X=NAME` records who holds each one. Give the public file with `--key`:
+
+```bash
+python3 rba2.py key new --pq --sections 5 --need 3 --holder 1=Vault --holder 2=CFO --out treasury-key
+python3 rba2.py pack  vault/ vault.rba2 --seal-to treasury-key/key.public.json
+python3 rba2.py unpack vault.rba2 restored/ --key treasury-key/key.public.json treasury-key/section-{1,3,5}.json
+```
+
+See [`CHLOHEN-PQ.md`](CHLOHEN-PQ.md) for the specification and its limits.
 
 Uses: escrow (any 2 of 3 people), recovery (sections kept in different places), handing over an
 archive that the sender can seal but not open, or a section locked behind a ChloHen puzzle answer.
@@ -66,10 +78,11 @@ is a tiny hand-written demo dictionary that is free to copy.
 | `rba2_reader_min.py` | ~100-line reader written only from the spec — the model to port (e.g. to C#). |
 | `rba2.py` | Reference reader/writer. |
 | `rbsd3.py` | Shorthand codec used for dictionary modes. |
-| `chlohen_key.py` | ChloHen keys: split a key into sections, rebuild and check it. |
+| `chlohen_key.py` | ChloHen keys: split a key into sections, rebuild and check it; ChloHen-PQ (quantum-safe) keys and sealing. |
+| `CHLOHEN-PQ.md` | ChloHen-PQ v1 specification: X-Wing keys, commitments, sealing, RBA2 spec 2.4. |
 | `rba2_mcp.py` | MCP server (stdio) so AI agents can use RBA2 archives. |
 | `run_tests.py` | Conformance suite: both readers, every vector, every refusal case. |
-| `test_chlohen.py`, `test_mcp.py` | ChloHen key sealing (31 checks) and MCP server (17 checks). |
+| `test_chlohen.py`, `test_chlohen_pq.py`, `test_mcp.py` | ChloHen key sealing (31 checks), ChloHen-PQ (37 checks, incl. the official X-Wing vectors) and MCP server (17 checks). |
 | `test-vectors/` | Fixed inputs and expected results, including archives a reader must refuse. On GitHub the binary archives are stored as `.rba2.b64`; the test suite decodes them. |
 
 ## Honest limits

@@ -123,6 +123,16 @@
   }
   async function unlockWithKey(a, key) {
     const s = a.header.seal;
+    if (s.kdf === 'xwing-hkdf-sha256') {                            // spec 2.4: ChloHen-PQ key {seed, pk}
+      const PQ = root.ChloHenPQ || fail('Load chlohenpq.js to open a quantum-safe archive.');
+      if (!key.seed || await PQ.fingerprint(PQ.publicOf(key.seed)) !== s.key) fail('This archive is sealed to a different key (' + s.key + ').');
+      const ct = unhex(s.kem_ct), ss = PQ.decaps(ct, key.seed);
+      const km = await PQ.archiveKeys(ss, unhex(s.salt), ct, s.key); ss.fill(0);
+      const macKey = await crypto.subtle.importKey('raw', km.subarray(32, 64), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+      if (!await crypto.subtle.verify('HMAC', macKey, a.tag, a.u8.subarray(0, 12 + a.hlen))) fail('The archive index has been altered.');
+      a.keys = { aes: await crypto.subtle.importKey('raw', km.subarray(0, 32), 'AES-GCM', false, ['decrypt']), nonce8: unhex(s.nonce8) };
+      km.fill(0); return;
+    }
     if (s.kdf !== 'x25519-hkdf-sha256') fail('This archive is sealed with a passphrase, not a key.');
     if (s.public !== hex(key.Y)) fail('This archive is sealed to a different key (' + s.key + ').');
     const eph = unhex(s.eph), shared = await x25519(key.k, key.Y, eph);
@@ -179,7 +189,7 @@
     const dictBlob = u8.subarray(off, off + dlen), bodyOff = off + dlen;
     for (const e of header.entries) if (!safePath(e.path)) fail('Unsafe path in archive: ' + e.path);
     const dh = header.dict;
-    const keySealed = sealed && header.seal.kdf === 'x25519-hkdf-sha256';
+    const keySealed = sealed && (header.seal.kdf === 'x25519-hkdf-sha256' || header.seal.kdf === 'xwing-hkdf-sha256');
     if (sealed && !keySealed && header.seal.kdf !== 'scrypt') fail('Unknown seal type.');
     return { u8, header, sealed, tag, hlen, dictBlob, bodyOff, tables: null, keys: null,
              dictMode: dh ? dh.method : 'none', needsPassphrase: sealed && !keySealed, needsKey: keySealed,

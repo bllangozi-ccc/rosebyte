@@ -53,8 +53,15 @@ def split(secret, total, need):
     if not 1 <= need <= total <= 255:
         raise KeyError_("need 1 <= need <= sections <= 255")
     coeffs = [[s] + [secrets.randbelow(256) for _ in range(need - 1)] for s in secret]
+    return eval_shares(coeffs, range(1, total + 1))
+
+
+def eval_shares(coeffs, xs):
+    """coeffs[b] = [k_b, a1, ..., a_{K-1}] for byte b; returns [(x, y)] for each x (1..255)."""
     out = []
-    for x in range(1, total + 1):
+    for x in xs:
+        if not 1 <= x <= 255:
+            raise KeyError_("x must be 1..255")
         y = bytearray()
         for c in coeffs:
             acc = 0
@@ -180,3 +187,236 @@ def write_key(out_dir, pub, sections):
             f.write(json.dumps(s, indent=1) + "\n")
         paths.append(str(p))
     return str(out / "key.public.json"), paths
+
+
+# ================================================================ ChloHen-PQ (v2): quantum-safe keys
+# The secret is a 32-byte X-Wing seed (draft-connolly-cfrg-xwing-kem-11): ML-KEM-768 (FIPS 203)
+# and X25519 together, combined with SHA3-256. Opening anything sealed to the key needs BOTH to be
+# broken. The seed is split with the same GF(256) Shamir curve; each share has a public commitment
+# so a forged or altered share is pinpointed, and a leaked share can be matched to its x.
+PQ_PUBLIC_FMT, PQ_SECTION_FMT, PQ_SEALED_FMT = "chlohen-pq-public-1", "chlohen-pq-section-1", "chlohen-pq-sealed-1"
+PQ_ALG = "X-Wing (ML-KEM-768 + X25519, SHA3-256 combiner), draft-connolly-cfrg-xwing-kem-11"
+XWING_LABEL = bytes.fromhex("5c2e2f2f5e5c")            # the 6-byte X-Wing label  \.//^\
+XWING_PK, XWING_CT, MLKEM_PK, MLKEM_CT = 1216, 1120, 1184, 1088
+
+
+def _xwing_expand(seed):
+    if len(seed) != 32:
+        raise KeyError_("an X-Wing seed is 32 bytes")
+    e = hashlib.shake_256(seed).digest(96)
+    return e[:64], e[64:]                                # ML-KEM-768 (d||z), X25519 private scalar
+
+
+def xwing_keypair(seed):
+    """seed (32 bytes) -> (public key 1216 bytes, ML-KEM private key, X25519 private key)."""
+    from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey
+    Priv, _ = _x25519()
+    dz, skx = _xwing_expand(seed)
+    m = MLKEM768PrivateKey.from_seed_bytes(dz)
+    x = Priv.from_private_bytes(skx)
+    pk = m.public_key().public_bytes_raw() + public_of(skx)
+    return pk, m, x
+
+
+def xwing_public(seed):
+    return xwing_keypair(seed)[0]
+
+
+def _xwing_combine(ss_m, ss_x, ct_x, pk_x):
+    return hashlib.sha3_256(ss_m + ss_x + ct_x + pk_x + XWING_LABEL).digest()
+
+
+def xwing_encaps(pk):
+    """-> (ciphertext 1120 bytes, shared secret 32 bytes)."""
+    from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PublicKey
+    Priv, Pub = _x25519()
+    if len(pk) != XWING_PK:
+        raise KeyError_("an X-Wing public key is %d bytes" % XWING_PK)
+    pk_m, pk_x = pk[:MLKEM_PK], pk[MLKEM_PK:]
+    try:
+        ss_m, ct_m = MLKEM768PublicKey.from_public_bytes(pk_m).encapsulate()   # includes the FIPS 203 key check
+    except Exception:
+        raise KeyError_("invalid ML-KEM-768 public key")
+    e = Priv.generate()
+    ct_x = public_of_key(e)
+    ss_x = e.exchange(Pub.from_public_bytes(pk_x))
+    return ct_m + ct_x, _xwing_combine(ss_m, ss_x, ct_x, pk_x)
+
+
+def xwing_decaps(seed, ct):
+    _, Pub = _x25519()
+    if len(ct) != XWING_CT:
+        raise KeyError_("an X-Wing ciphertext is %d bytes" % XWING_CT)
+    pk, m, x = xwing_keypair(seed)
+    ct_m, ct_x = ct[:MLKEM_CT], ct[MLKEM_CT:]
+    ss_m = m.decapsulate(ct_m)                           # implicit rejection: a bad ct gives a useless secret
+    try:
+        ss_x = x.exchange(Pub.from_public_bytes(ct_x))
+    except ValueError:                                   # all-zero X25519 output (low-order point): refuse
+        raise KeyError_("invalid ciphertext")
+    return _xwing_combine(ss_m, ss_x, ct_x, pk[MLKEM_PK:])
+
+
+def public_of_key(priv):
+    from cryptography.hazmat.primitives import serialization
+    return priv.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+
+
+def pq_fingerprint(pk):
+    return hashlib.sha256(b"chlohen-pq-key-1|" + pk).hexdigest()[:32]
+
+
+def share_commitment(fp, x, y):
+    return hashlib.sha256(b"chlohen-pq-share-1|" + fp.encode() + b"|" + bytes([x]) + b"|" + y).hexdigest()
+
+
+def _pq_aad(sec):
+    return ("%s|%s|%d|%d|%d|%s" % (PQ_SECTION_FMT, sec["key"], sec["x"], sec["need"], sec["total"],
+                                   sec.get("holder") or "")).encode()
+
+
+def new_pq_key(total, need, holders=None, answers=None, hints=None, _fixed_seed=None, _fixed_coeffs=None):
+    """Make a ChloHen-PQ key. holders: {x: label} so a leaked share names its holder.
+    answers: {x: answer} for sections to lock. The seed is never returned."""
+    if not 2 <= need <= total <= 255:
+        raise KeyError_("need 2 <= need <= sections <= 255")
+    seed = _fixed_seed or os.urandom(32)
+    pk = xwing_public(seed); fp = pq_fingerprint(pk)
+    shares = eval_shares(_fixed_coeffs, range(1, total + 1)) if _fixed_coeffs else split(seed, total, need)
+    pub = {"format": PQ_PUBLIC_FMT, "alg": PQ_ALG, "key": fp, "public": pk.hex(), "need": need, "total": total,
+           "commitments": {str(x): share_commitment(fp, x, y) for x, y in shares}, "created": int(time.time())}
+    sections = []
+    for x, y in shares:
+        sec = {"format": PQ_SECTION_FMT, "key": fp, "x": x, "need": need, "total": total}
+        if holders and holders.get(x):
+            sec["holder"] = holders[x]
+        if answers and answers.get(x):
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+            salt, nonce = os.urandom(16), os.urandom(12)
+            k = hashlib.scrypt(answers[x].encode("utf-8"), salt=salt, **LOCK_SCRYPT)
+            sec.update(locked=True, salt=salt.hex(), nonce=nonce.hex(), ct=AESGCM(k).encrypt(nonce, y, _pq_aad(sec)).hex())
+            if hints and hints.get(x):
+                sec["hint"] = hints[x]
+        else:
+            sec.update(locked=False, y=y.hex())
+        sections.append(sec)
+    return pub, sections
+
+
+def unlock_pq(sec, answer=None):
+    if sec.get("format") != PQ_SECTION_FMT:
+        raise KeyError_("not a ChloHen-PQ key section")
+    if not sec.get("locked"):
+        return bytes.fromhex(sec["y"])
+    if answer is None:
+        raise KeyError_("section %d is locked: its answer is needed" % sec["x"])
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    k = hashlib.scrypt(answer.encode("utf-8"), salt=bytes.fromhex(sec["salt"]), **LOCK_SCRYPT)
+    try:
+        return AESGCM(k).decrypt(bytes.fromhex(sec["nonce"]), bytes.fromhex(sec["ct"]), _pq_aad(sec))
+    except Exception:
+        raise KeyError_("wrong answer for section %d (or the section was altered)" % sec["x"])
+
+
+def check_pq_public(pub):
+    if pub.get("format") != PQ_PUBLIC_FMT:
+        raise KeyError_("not a ChloHen-PQ public key file")
+    pk = bytes.fromhex(pub["public"])
+    if len(pk) != XWING_PK or pq_fingerprint(pk) != pub["key"]:
+        raise KeyError_("public key file is damaged: fingerprint does not match")
+    return pk
+
+
+def rebuild_pq(pub, sections, answers=None):
+    """Rebuild the seed. Each share is checked against its public commitment first, so a forged or
+    altered share is named; the rebuilt seed must then reproduce the published public key."""
+    pk = check_pq_public(pub); fp = pub["key"]
+    good = {}
+    for s in sections:
+        if s.get("format") != PQ_SECTION_FMT:
+            raise KeyError_("not a ChloHen-PQ key section")
+        if s["key"] != fp or (s["need"], s["total"]) != (pub["need"], pub["total"]):
+            raise KeyError_("section %s belongs to a different key" % s.get("x"))
+        y = unlock_pq(s, (answers or {}).get(s["x"]))
+        want = pub["commitments"].get(str(s["x"]))
+        if want is None or not hmac_eq(share_commitment(fp, s["x"], y), want):
+            raise KeyError_("section %d is forged or altered: it does not match its public commitment" % s["x"])
+        good[s["x"]] = y
+    if len(good) < pub["need"]:
+        raise KeyError_("this key needs %d different sections; %d given" % (pub["need"], len(good)))
+    use = sorted(good.items())[:pub["need"]]
+    seed = combine(use)
+    if xwing_public(seed) != pk:
+        raise KeyError_("the sections do not fit the public key")
+    return seed, pk
+
+
+def hmac_eq(a, b):
+    import hmac as _h
+    return _h.compare_digest(a, b)
+
+
+def trace_share(pub, x, y):
+    """Which section is this leaked share? Returns x (and the caller maps x to its holder register)."""
+    want = pub["commitments"].get(str(x))
+    return want is not None and hmac_eq(share_commitment(pub["key"], x, bytes(y)), want)
+
+
+# ---------------------------------------------------------------- hybrid sealing of any small secret
+def _seal_key(ss, ct, to_fp):
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+    from cryptography.hazmat.primitives import hashes
+    return HKDF(algorithm=hashes.SHA256(), length=32, salt=hashlib.sha256(ct).digest(),
+                info=b"ChloHen-PQ seal v1|" + to_fp.encode()).derive(ss)
+
+
+def _sealed_aad(env):
+    return ("%s|%s|%s" % (PQ_SEALED_FMT, env["to"], env.get("label") or "")).encode()
+
+
+def seal(pk, plaintext, label=None, _fixed=None):
+    """Seal bytes to an X-Wing public key (a ChloHen-PQ key or a holder's own key)."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    pk = bytes(pk)
+    ct, ss = _fixed["ct_ss"] if _fixed else xwing_encaps(pk)
+    nonce = _fixed["nonce"] if _fixed else os.urandom(12)
+    env = {"format": PQ_SEALED_FMT, "alg": "X-Wing + HKDF-SHA256 + AES-256-GCM", "to": pq_fingerprint(pk),
+           "kem_ct": ct.hex(), "nonce": nonce.hex()}
+    if label:
+        env["label"] = label
+    env["body"] = AESGCM(_seal_key(ss, ct, env["to"])).encrypt(nonce, bytes(plaintext), _sealed_aad(env)).hex()
+    return env
+
+
+def open_sealed(seed, env):
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    if env.get("format") != PQ_SEALED_FMT:
+        raise KeyError_("not a ChloHen-PQ sealed file")
+    if pq_fingerprint(xwing_public(seed)) != env["to"]:
+        raise KeyError_("this was sealed to a different key (%s)" % env["to"])
+    ct = bytes.fromhex(env["kem_ct"])
+    try:
+        return AESGCM(_seal_key(xwing_decaps(seed, ct), ct, env["to"])).decrypt(
+            bytes.fromhex(env["nonce"]), bytes.fromhex(env["body"]), _sealed_aad(env))
+    except KeyError_:
+        raise
+    except Exception:
+        raise KeyError_("cannot open: wrong key, or the sealed file was altered")
+
+
+def seal_section(sec, holder_pk):
+    """Layer 2: seal one section to its holder's own X-Wing public key."""
+    return seal(holder_pk, json.dumps(sec, sort_keys=True).encode(), label="section %d of %s" % (sec["x"], sec["key"]))
+
+
+def open_section(holder_seed, env):
+    sec = json.loads(open_sealed(holder_seed, env))
+    if sec.get("format") != PQ_SECTION_FMT:
+        raise KeyError_("sealed file does not hold a ChloHen-PQ section")
+    return sec
+
+
+def new_holder_key():
+    """A holder's own X-Wing key: returns (seed, public key). The seed is the holder's secret."""
+    seed = os.urandom(32)
+    return seed, xwing_public(seed)
