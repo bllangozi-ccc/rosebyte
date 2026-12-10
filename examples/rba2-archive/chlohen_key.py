@@ -207,9 +207,17 @@ def _xwing_expand(seed):
     return e[:64], e[64:]                                # ML-KEM-768 (d||z), X25519 private scalar
 
 
+def _mlkem():
+    try:
+        from cryptography.hazmat.primitives.asymmetric import mlkem
+        return mlkem
+    except ImportError:
+        raise KeyError_('Quantum-safe keys need a newer cryptography library: pip install "cryptography>=47"')
+
+
 def xwing_keypair(seed):
     """seed (32 bytes) -> (public key 1216 bytes, ML-KEM private key, X25519 private key)."""
-    from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey
+    MLKEM768PrivateKey = _mlkem().MLKEM768PrivateKey
     Priv, _ = _x25519()
     dz, skx = _xwing_expand(seed)
     m = MLKEM768PrivateKey.from_seed_bytes(dz)
@@ -228,7 +236,7 @@ def _xwing_combine(ss_m, ss_x, ct_x, pk_x):
 
 def xwing_encaps(pk):
     """-> (ciphertext 1120 bytes, shared secret 32 bytes)."""
-    from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PublicKey
+    MLKEM768PublicKey = _mlkem().MLKEM768PublicKey
     Priv, Pub = _x25519()
     if len(pk) != XWING_PK:
         raise KeyError_("an X-Wing public key is %d bytes" % XWING_PK)
