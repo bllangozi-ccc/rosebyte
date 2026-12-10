@@ -5,6 +5,7 @@ Experimental bounded language and hosted translation service. **0.12.0a1 set-ext
 ## Live tools (free, no account)
 
 - **[ChloHen-PQ quantum-safe split keys](https://jacknrose.co.uk/quantum)**: ML-KEM-768 + X25519 (X-Wing) keys split K-of-N; [specification](examples/rba2-archive/CHLOHEN-PQ.md), Python and browser implementations, official test vectors.
+- **ChloHen-PQ Sign**: quantum-safe signatures (ML-DSA-65, FIPS 204) with split-key backup of the signing key and K-of-N approval; [specification](examples/rba2-archive/CHLOHEN-PQ-SIGN.md), Python and browser code, checked against NIST ACVP vectors. Used by the [Backup kit](https://jacknrose.co.uk/backup) to sign backups.
 - **[Crypto quantum-exposure checker](https://jacknrose.co.uk/quantum#exposure)**: is a Bitcoin or Ethereum address's public key already exposed? Read-only public blockchain data.
 - **[Backup kit](https://jacknrose.co.uk/backup)**: ransomware-proof, quantum-safe split-key backups in the browser.
 - **[Cyber safety checks](https://jacknrose.co.uk/safety)**: breached-password check (k-anonymity), software vulnerabilities (OSV.dev / GitHub advisories), scam help.

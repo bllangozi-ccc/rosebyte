@@ -42,6 +42,19 @@ python3 rba2.py unpack vault.rba2 restored/ --key treasury-key/key.public.json t
 
 See [`CHLOHEN-PQ.md`](CHLOHEN-PQ.md) for the specification and its limits.
 
+**Quantum-safe signatures (ChloHen-PQ Sign).** Sign any file (an archive, a release, a backup) with
+ML-DSA-65, keep the signing key backed up K-of-N, and require K of N people to approve:
+
+```
+python rba2.py key new --sign --sections 3 --need 2 --out mykey
+python rba2.py sign release.tar.gz --key mykey/key.public.json mykey/section-1.json mykey/section-2.json
+python rba2.py checksig release.tar.gz release.tar.gz.sig --signer mykey/key.public.json
+python rba2.py policy a/key.public.json b/key.public.json c/key.public.json --need 2 --out policy.json
+python rba2.py checksig release.tar.gz a.sig c.sig --policy policy.json
+```
+
+See [`CHLOHEN-PQ-SIGN.md`](CHLOHEN-PQ-SIGN.md). It is not a blockchain signature scheme; the `suite` field leaves room for SLH-DSA and Zcash's Bonsai.
+
 Uses: escrow (any 2 of 3 people), recovery (sections kept in different places), handing over an
 archive that the sender can seal but not open, or a section locked behind a ChloHen puzzle answer.
 
@@ -80,9 +93,10 @@ is a tiny hand-written demo dictionary that is free to copy.
 | `rbsd3.py` | Shorthand codec used for dictionary modes. |
 | `chlohen_key.py` | ChloHen keys: split a key into sections, rebuild and check it; ChloHen-PQ (quantum-safe) keys and sealing. |
 | `CHLOHEN-PQ.md` | ChloHen-PQ v1 specification: X-Wing keys, commitments, sealing, RBA2 spec 2.4. |
+| `chlohen_sign.py`, `CHLOHEN-PQ-SIGN.md` | ChloHen-PQ Sign: ML-DSA-65 signatures, split signing keys, K-of-N approval policies and bundles. |
 | `rba2_mcp.py` | MCP server (stdio) so AI agents can use RBA2 archives. |
 | `run_tests.py` | Conformance suite: both readers, every vector, every refusal case. |
-| `test_chlohen.py`, `test_chlohen_pq.py`, `test_mcp.py` | ChloHen key sealing (31 checks), ChloHen-PQ (37 checks, incl. the official X-Wing vectors) and MCP server (17 checks). |
+| `test_chlohen.py`, `test_chlohen_pq.py`, `test_mcp.py` | ChloHen key sealing (31 checks), ChloHen-PQ (37 checks, incl. the official X-Wing vectors) and MCP server (17 checks). `test_chlohen_sign.py`: ChloHen-PQ Sign (42 checks, incl. NIST ACVP ML-DSA-65 keyGen and sigVer). Browser: `browser/test_sign_browser.mjs` (33 checks, both directions against Python), `browser/test_backup_sign_e2e.mjs` (6). |
 | `test-vectors/` | Fixed inputs and expected results, including archives a reader must refuse. On GitHub the binary archives are stored as `.rba2.b64`; the test suite decodes them. |
 
 ## Honest limits

@@ -35,6 +35,7 @@ from pathlib import Path, PurePosixPath
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rbsd3
 import chlohen_key
+import chlohen_sign
 
 MAGIC, VERSION = b"RBA2", 2
 FLAG_SEALED = 0x01
@@ -533,7 +534,17 @@ def main():
     kn.add_argument("--holder", action="append", default=[], metavar="X=NAME", help="name the holder of section X (traceability)")
     kn.add_argument("--out", required=True); kn.add_argument("--lock", type=int, nargs="*", default=[], metavar="X",
                                                              help="lock these sections with an answer (asked at a hidden prompt)")
+    kn.add_argument("--sign", action="store_true", help="a quantum-safe SIGNING key (ML-DSA-65) instead of a sealing key")
     kc = ks.add_parser("check"); kc.add_argument("sections", nargs="+")
+    sg = sub.add_parser("sign", help="sign a file (writes FILE.sig)"); sg.add_argument("file")
+    sg.add_argument("--key", nargs="+", required=True, metavar="FILE", help="the signing key's public file and enough sections")
+    sg.add_argument("--label", default=None); sg.add_argument("--purpose", default="sign"); sg.add_argument("--out", default=None)
+    cs = sub.add_parser("checksig", help="check one signature, or K-of-N approval with --policy"); cs.add_argument("file")
+    cs.add_argument("sig", nargs="+"); cs.add_argument("--signer", default=None, metavar="KEY.public.json")
+    cs.add_argument("--policy", default=None, metavar="POLICY.json")
+    po = sub.add_parser("policy", help="make a K-of-N approval policy from signing-key public files")
+    po.add_argument("signers", nargs="+"); po.add_argument("--need", type=int, required=True)
+    po.add_argument("--name", default="approval"); po.add_argument("--out", required=True)
     a = ap.parse_args()
     try:
         if a.cmd == "key":
@@ -544,17 +555,52 @@ def main():
                     if ans != getpass.getpass("Repeat answer: "):
                         raise RBAError("answers do not match")
                     answers[x] = ans; hints[x] = input("Hint for section %d (optional, stored in clear): " % x).strip() or None
-                if a.pq:
-                    holders = {int(h.split("=", 1)[0]): h.split("=", 1)[1] for h in a.holder}
+                holders = {int(h.split("=", 1)[0]): h.split("=", 1)[1] for h in a.holder}
+                if a.sign:
+                    if a.lock:
+                        raise RBAError("--lock is not available for signing keys yet")
+                    pub, secs = chlohen_sign.new_sign_key(a.sections, a.need, holders)
+                elif a.pq:
                     pub, secs = chlohen_key.new_pq_key(a.sections, a.need, holders, answers, hints)
                 else:
                     pub, secs = chlohen_key.new_key(a.sections, a.need, answers, hints)
                 pubpath, paths = chlohen_key.write_key(a.out, pub, secs)
                 r = {"key": pub["key"], "need": a.need, "sections": a.sections, "public": pubpath, "section_files": paths,
-                     "next": "Keep the sections apart (different people or places). Seal with --seal-to " + pubpath}
+                     "next": ("Keep the sections apart. Sign with: rba2 sign FILE --key " + pubpath + " SECTIONS..." if a.sign else
+                              "Keep the sections apart (different people or places). Seal with --seal-to " + pubpath)}
             else:
                 _read_key(a.sections); r = {"ok": True, "note": "these sections rebuild the key and fit its public key"}
             print(json.dumps(r, indent=1)); return
+        if a.cmd == "sign":
+            docs = [json.loads(Path(p).read_text()) for p in a.key]
+            pubs = [d for d in docs if d.get("format") == chlohen_sign.PUB_FMT]
+            if len(pubs) != 1:
+                raise RBAError("give the signing key's public file (key.public.json) among the --key files")
+            secs = [d for d in docs if d.get("format") == chlohen_sign.SEC_FMT]
+            answers = {s["x"]: getpass.getpass("Answer for section %d: " % s["x"]) for s in secs if s.get("locked")}
+            seed = chlohen_sign.rebuild_seed(pubs[0], secs, answers)
+            data = Path(a.file).read_bytes()
+            st = chlohen_sign.statement(data, label=a.label if a.label is not None else Path(a.file).name, purpose=a.purpose)
+            out = Path(a.out or (a.file + ".sig"))
+            out.write_text(json.dumps(chlohen_sign.sign(seed, st), indent=1) + "\n")
+            print(json.dumps({"signed": a.file, "sha256": st["sha256"], "signer": pubs[0]["key"], "signature": str(out)}, indent=1)); return
+        if a.cmd == "checksig":
+            data = Path(a.file).read_bytes()
+            sigs = [json.loads(Path(p).read_text()) for p in a.sig]
+            if a.policy:
+                pol = json.loads(Path(a.policy).read_text())
+                ok = chlohen_sign.verify_bundle(chlohen_sign.bundle(pol, sigs), pol, content=data)
+                print(json.dumps({"valid": True, "approved_by": ok["signed_by"], "need": ok["need"], "statement": ok["statement"]}, indent=1)); return
+            if len(sigs) != 1:
+                raise RBAError("give one signature, or several with --policy")
+            trusted = json.loads(Path(a.signer).read_text()) if a.signer else None
+            st = chlohen_sign.verify(sigs[0], trusted=trusted, content=data)
+            print(json.dumps({"valid": True, "signer": sigs[0]["signer"], "trusted_key_checked": bool(trusted), "statement": st,
+                              **({} if trusted else {"warning": "no --signer given: this only proves the holder of key %s signed" % sigs[0]["signer"]})}, indent=1)); return
+        if a.cmd == "policy":
+            pol = chlohen_sign.new_policy(a.name, a.need, [json.loads(Path(p).read_text()) for p in a.signers])
+            Path(a.out).write_text(json.dumps(pol, indent=1))
+            print(json.dumps({"policy": a.out, "id": pol["id"], "need": pol["need"], "signers": len(pol["signers"])}, indent=1)); return
         sp = None
         if getattr(a, "seal", False):
             sp = getpass.getpass("Seal passphrase: ")
@@ -582,7 +628,7 @@ def main():
         else:
             r = listing(a.archive)
         print(json.dumps(r, indent=1))
-    except (RBAError, chlohen_key.KeyError_) as e:
+    except (RBAError, chlohen_key.KeyError_, chlohen_sign.SignError) as e:
         raise SystemExit("rba2: " + str(e))
 
 
