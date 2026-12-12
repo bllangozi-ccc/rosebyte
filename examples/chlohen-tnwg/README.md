@@ -20,3 +20,5 @@ python3 tnwg.py phrase WALLET/tnwg.public.json SECTION SECTION      # only on a 
 **Not yet included.** Bonsai post-quantum transparent receivers (draft ZIPs, typecode 0x04). The official library has them only in its 0.18 pre-release (`pq-transparent`). We'll add them as an experimental option once the drafts and their test vectors settle.
 
 Testnet only. Never send real ZEC to these addresses, and never reuse a TNWG seed for real funds.
+
+Licensed under the Apache License 2.0 (see `LICENSE` and `NOTICE`), so anyone can read, test and audit it freely.

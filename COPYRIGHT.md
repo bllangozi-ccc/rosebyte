@@ -11,3 +11,9 @@ Python package built from them) are licensed under the Apache License 2.0 — se
 `examples/rba2-archive/LICENSE` and `NOTICE`. This exception covers only that folder. The licensed
 RoseByte dictionary, the RoseByte core, the hosted services and the rest of this repository remain
 under the terms above.
+
+## Exception: ChloHen TNWG (Apache-2.0)
+
+ChloHen TNWG, the Zcash Testnet wallet generator in `examples/chlohen-tnwg/`, is licensed under the
+Apache License 2.0 so anyone can read, test and audit it freely — see `examples/chlohen-tnwg/LICENSE`
+and `NOTICE`. This exception covers only that folder.

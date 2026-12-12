@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 the RoseByte authors. See NOTICE.
 //! Check the derivation against the official zcash-test-vectors (see tests/vectors/SOURCE.txt).
 use chlohen_tnwg::raw_receivers;
 use serde_json::Value;

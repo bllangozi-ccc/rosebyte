@@ -1,0 +1,7 @@
+ChloHen TNWG (Zcash Testnet wallet generator)
+Copyright 2026 the RoseByte authors.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE), so anyone can read, test and audit it freely.
+Keys and addresses are derived by the official Zcash libraries (zcash_keys and its dependencies), which keep
+their own MIT/Apache-2.0 licences. Test vectors in tests/vectors/ come from zcash/zcash-test-vectors.
+The licensed RoseByte dictionary is not part of this tool and is not covered by this licence.

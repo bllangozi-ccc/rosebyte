@@ -3,7 +3,7 @@ name = "chlohen-tnwg"
 version = "0.1.0"
 edition = "2021"
 description = "ChloHen TNWG: Testnet-only Zcash wallet key and address generator with ChloHen seed handling"
-license = "MIT"
+license = "Apache-2.0"
 
 [dependencies]
 zcash_keys = { version = "=0.17.0", features = ["orchard", "sapling", "transparent-inputs"] }

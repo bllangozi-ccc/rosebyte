@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 the RoseByte authors. See NOTICE.
 //! ChloHen TNWG command line. Testnet only: the network is fixed in this file.
 use chlohen_tnwg::{derive, Error, Seed};
 use serde_json::json;

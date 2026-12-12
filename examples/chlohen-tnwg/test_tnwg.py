@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 the RoseByte authors. See NOTICE.
 """Tests for ChloHen TNWG. Run: python3 test_tnwg.py (needs cargo build --release first)."""
 import itertools, json, os, subprocess, sys, tempfile
 from pathlib import Path

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 the RoseByte authors. See NOTICE.
 //! ChloHen TNWG core: derive Zcash keys and addresses from a BIP 39 seed.
 //!
 //! The derivation is generic over the network so the test suite can check it against the

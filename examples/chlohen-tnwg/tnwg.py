@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 the RoseByte authors. See NOTICE.
 """ChloHen TNWG: Zcash TESTNET wallet keys whose seed exists only as ChloHen sections.
 
   python3 tnwg.py new --out DIR [--sections 3] [--need 2] [--holder X=NAME ...]
