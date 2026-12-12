@@ -1,0 +1,24 @@
+name: ChloHen TNWG
+on:
+  push:
+    paths: ['examples/chlohen-tnwg/**', 'examples/rba2-archive/chlohen_key.py', '.github/workflows/chlohen-tnwg.yml']
+  pull_request:
+    paths: ['examples/chlohen-tnwg/**', 'examples/rba2-archive/chlohen_key.py', '.github/workflows/chlohen-tnwg.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/chlohen-tnwg
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable && rustc --version
+      - name: Build (exact dependency versions from Cargo.lock)
+        run: cargo build --release --locked
+      - name: Derivation matches the official zcash-test-vectors
+        run: cargo test --release --locked -- --nocapture
+      - name: ChloHen sections, refusals and Testnet-only checks
+        run: python3 test_tnwg.py
