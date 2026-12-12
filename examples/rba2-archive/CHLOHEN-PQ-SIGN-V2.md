@@ -96,6 +96,7 @@ implementations give the same error code for the same input.
     - a chain view was given → `anchor-unchecked`
     - `anchor.height` ≤ tip → `anchor-in-future`
     - tip − `anchor.height` ≤ `anchor.window` → `anchor-too-old`
+    - the chain view knows that height → `anchor-unchecked`
     - `hash_at(anchor.height)` = `anchor.hash` → `anchor-mismatch`
 
 **C. Signatures (in bundle order)**
@@ -108,8 +109,18 @@ implementations give the same error code for the same input.
 16. At least `need` different policy signers are valid → `below-threshold`
 17. `policy id : nonce` is not in the ledger → `replay`; on success it is added to the ledger
 
-A lone signature (no bundle) runs steps 4 and 7 to 11, then step 14. Steps 5, 6, 12, 13 and 15 to 17 apply
-to bundles only.
+**A lone signature (no bundle)** is checked in this order:
+
+1. the format checks of step 14 (`not-a-signature`, `unsupported-suite`, `damaged`, `signer-mismatch`);
+2. if the verifier names the keys it trusts, the signer must be one of them → `untrusted-key`;
+3. the statement (step 4). v1 is accepted here, because a lone v1 signature still proves who signed what;
+4. ML-DSA → `bad-signature`;
+5. the content, when the verifier gives it (step 7);
+6. for v2, steps 8 to 11.
+
+All approvers in a bundle sign one statement, byte for byte. The first approver creates it, and the others
+co-sign that exact statement (`rba2 sign --cosign FIRST.sig`), after checking that it is for the same content
+and policy.
 
 ## 6. Error codes
 
@@ -133,11 +144,12 @@ to bundles only.
 | `mixed-statements` | the signatures sign different statements |
 | `key-substitution` | a policy signer's id with a different public key |
 | `not-a-signature`, `unsupported-suite`, `damaged`, `signer-mismatch` | malformed signature |
+| `untrusted-key` | lone signature by a key the verifier does not trust |
 | `bad-signature` | the ML-DSA check fails |
 | `below-threshold` | fewer than `need` valid policy signers |
 | `replay` | this approval was already accepted |
 
-## 7. Test vectors (planned)
+## 7. Test vectors
 
 The vectors will use the recorded fixtures in `test-vectors/chlohen-pq/chain/`. These are real Zcash
 blocks from the Zebra repository's own test vectors, checked by `check_chain.py`: every hash is recomputed
@@ -168,9 +180,14 @@ tip is 280001, at a fixed `now`. It must verify. The same approval, with a ledge
 | one signature over a different nonce | none | `mixed-statements` |
 | a flipped signature bit | none | `bad-signature` |
 
-**Format.** Each case is `{inputs: {bundle, policy, expect, network, now, chain: {fixture, tip}}, expected:
-{ok, code}}`. ML-DSA signing is randomised, so signatures are recorded once (verify-only). The Python and
-browser verifiers must both return the expected code for every case.
+**Format.** The vectors are in `test-vectors/chlohen-pq/chlohen-pq-sign-v2.json`: 25 cases, each
+`{inputs: {kind, bundle or signature, policy, expect_sha256, network, now, chain: {fixture, tip}, repeat},
+expected: [{ok, code or signed_by}]}`. A `repeat` case runs twice against one ledger. ML-DSA signing is
+randomised, so signatures are recorded once (verify-only). Besides the cases above, they cover a policy
+altered without changing its id, a statement with an extra field, a valid signature from a key outside the
+policy (ignored, not counted), and a valid and an untrusted lone signature. The draft Python and browser
+verifiers both return the expected result for every case (`make_sign_v2_vectors.py`,
+`browser/test_sign_v2_vectors.mjs`).
 
 Fresh NU8-era Testnet blocks (NU8 activated on Testnet at height 4,726,000) can be added with the same
 checker before the vectors are frozen, recorded from a Testnet node.

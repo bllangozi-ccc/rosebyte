@@ -3,7 +3,7 @@
 """Check the chain fixtures used by the ChloHen-PQ Sign v2 test vectors. Standard library only.
 
   python3 check_chain.py                       # recompute every block hash and link from the raw headers
-  python3 check_chain.py --rpc http://127.0.0.1:18232 --fixture zcash-testnet.json
+  python3 check_chain.py --rpc http://127.0.0.1:18232 --rpc-cookie ~/.cache/zebra/.cookie --fixture zcash-testnet.json
                                                # also compare each recorded hash with your own Zebra node
 
 The fixtures are real Zcash blocks taken from the Zebra repository's test vectors. Nothing here is trusted
@@ -73,7 +73,10 @@ def main():
     ap.add_argument('--fixture', action='append', help='fixture file(s); default: all *.json here')
     ap.add_argument('--rpc', help='your own Zebra (or zcashd) JSON-RPC URL, to compare recorded hashes')
     ap.add_argument('--rpc-auth', help='user:password, if your node needs it')
+    ap.add_argument('--rpc-cookie', help="path to the node's .cookie file (Zebra: <state dir>/.cookie); read, never printed")
     a = ap.parse_args()
+    if a.rpc_cookie:
+        a.rpc_auth = Path(a.rpc_cookie).read_text().strip()
     files = [Path(f) for f in a.fixture] if a.fixture else sorted(HERE.glob('zcash-*.json'))
     bad = 0
     for f in files:
