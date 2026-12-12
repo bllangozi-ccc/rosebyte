@@ -1,0 +1,22 @@
+# ChloHen TNWG — Zcash Testnet wallet generator
+
+ChloHen TNWG makes Zcash **Testnet** wallet keys whose seed only ever exists as ChloHen sections. Any `need` of the sections rebuild the seed in memory. The whole seed is never written to disk or shown, unless you ask for the 24 words to import into a Testnet wallet.
+
+The keys and addresses come from the official Zcash key library (`zcash_keys` 0.17.0): unified addresses with Orchard, Sapling and transparent receivers, plus the unified full and incoming viewing keys, using ZIP 32 / BIP 44 coin type 1. ChloHen only splits the 32-byte seed (Shamir over GF(2⁸), the same code as every ChloHen key). There is no Mainnet mode, and the command-line tool refuses any argument that asks for one.
+
+```
+cargo build --release
+python3 tnwg.py new --out WALLET --sections 3 --need 2 --holder 1=Rose --holder 2=PointSix
+python3 tnwg.py derive WALLET/tnwg.public.json SECTION SECTION --count 5
+python3 tnwg.py phrase WALLET/tnwg.public.json SECTION SECTION      # only on a machine you trust
+```
+
+`tnwg.public.json` holds the viewing keys, the addresses, the seed fingerprint (ZIP 32) and a check for each section. It contains no secret. A section that is altered or renumbered, comes from another seed, or doesn't rebuild the keys in the public file is refused, with a stable error code.
+
+**With RoseByte.** Each section can be sent to its holder sealed to their quantum-safe ChloHen-PQ key (`rba2 pack DIR out.rba2 --seal-to KEY.public.json`). The public file can be signed with a ChloHen-PQ signing key (`rba2 sign`), so a holder who runs `rba2 checksig` can tell that no address in it has been swapped.
+
+**Checks.** `cargo test --release` compares the derivation with the official zcash-test-vectors: all 60 unified-address rows, 36 viewing-key parts and 6 complete address strings match. The vectors are Mainnet, so the test runs the same code with Mainnet parameters. `python3 test_tnwg.py` runs 26 checks on the ChloHen side. The generated Testnet addresses were validated by a Zebra 8.0.0-rc.1 Testnet node (`validateaddress` / `z_validateaddress`), which also rejected a Mainnet address and a unified address with one character changed.
+
+**Not yet included.** Bonsai post-quantum transparent receivers (draft ZIPs, typecode 0x04). The official library has them only in its 0.18 pre-release (`pq-transparent`). We'll add them as an experimental option once the drafts and their test vectors settle.
+
+Testnet only. Never send real ZEC to these addresses, and never reuse a TNWG seed for real funds.

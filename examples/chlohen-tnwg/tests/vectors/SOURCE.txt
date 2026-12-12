@@ -1,0 +1,1 @@
+Copied from https://github.com/zcash/zcash-test-vectors at commit 6fe718fb64a26cfb78fd13324bcca545dec26fd9 (11 Dec 2026). Mainnet vectors: the tests run the same derivation code with Mainnet parameters.

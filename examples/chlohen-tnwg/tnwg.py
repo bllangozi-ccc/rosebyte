@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""ChloHen TNWG: Zcash TESTNET wallet keys whose seed exists only as ChloHen sections.
+
+  python3 tnwg.py new --out DIR [--sections 3] [--need 2] [--holder X=NAME ...]
+      Makes a new seed, splits it into sections (any NEED of them rebuild it), writes
+      DIR/tnwg.public.json (viewing keys, addresses, section checks) and one file per section.
+      The whole seed is never written to disk or shown.
+  python3 tnwg.py derive PUBLIC SECTION SECTION ... [--account N] [--count K]
+      Rebuilds the seed in memory, checks it against the public file, prints viewing keys + addresses.
+  python3 tnwg.py phrase PUBLIC SECTION SECTION ...
+      Shows the 24 words, to import into a Testnet wallet. Only do this on a machine you trust.
+
+Testnet only (the Rust tool has no Mainnet mode). Never send real ZEC to these addresses.
+The cryptography is the official Zcash key library (zcash_keys); ChloHen only splits the seed.
+"""
+import argparse, hashlib, json, os, subprocess, sys, tempfile, time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "rba2-archive"))
+from chlohen_key import split, combine  # noqa: E402  (GF(256) Shamir, as used by every ChloHen key)
+
+PUBLIC_FMT, SECTION_FMT = "chlohen-tnwg-public-1", "chlohen-tnwg-section-1"
+
+
+class TnwgError(Exception):
+    def __init__(self, code, msg):
+        super().__init__(msg); self.code = code
+
+
+def _bin():
+    b = os.environ.get("TNWG_BIN") or str(HERE / "target" / "release" / "chlohen-tnwg")
+    if not os.access(b, os.X_OK):
+        raise TnwgError("no-tool", "build the generator first: cargo build --release (in %s)" % HERE)
+    return b
+
+
+def _run(args, stdin=None):
+    p = subprocess.run([_bin()] + args, input=stdin, capture_output=True, text=True)
+    if p.returncode:
+        msg = p.stderr.strip()
+        code = msg[msg.find("[") + 1:msg.find("]")] if msg.startswith("error [") else "tool"
+        raise TnwgError(code, msg)
+    return p.stdout
+
+
+def commitment(fp, x, y):
+    return hashlib.sha256(b"chlohen-tnwg-share-1|" + fp.encode() + b"|" + bytes([x]) + b"|" + y).hexdigest()
+
+
+def new(out, total=3, need=2, holders=None):
+    out = Path(out); out.mkdir(parents=True, exist_ok=True)
+    pub_path = out / "tnwg.public.json"
+    if pub_path.exists():
+        raise TnwgError("exists", "%s already exists; use a new folder" % pub_path)
+    if not 2 <= need <= total <= 255:
+        raise TnwgError("bad-arg", "need 2 <= need <= sections <= 255")
+    # The Rust tool writes the fresh entropy to a private temp file; we read it, split it, wipe it.
+    fd, tmp = tempfile.mkstemp(prefix=".tnwg-", dir=str(out)); os.close(fd); os.unlink(tmp)
+    try:
+        info = json.loads(_run(["new", "--out", tmp]))
+        with open(tmp) as f:
+            ent = bytes.fromhex(f.read().strip().split(":", 1)[1])
+    finally:
+        if os.path.exists(tmp):
+            with open(tmp, "r+b") as f:
+                f.write(b"\0" * os.path.getsize(tmp)); f.flush(); os.fsync(f.fileno())
+            os.unlink(tmp)
+    fp = info["seed_fingerprint"]
+    shares = split(ent, total, need)
+    del ent
+    holders = holders or {}
+    files = []
+    for x, y in shares:
+        sec = {"format": SECTION_FMT, "network": "testnet", "seed_fingerprint": fp, "x": x,
+               "need": need, "total": total, "holder": holders.get(x, ""), "y": y.hex()}
+        p = out / ("tnwg.section-%d.json" % x)
+        fd = os.open(str(p), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump(sec, f, indent=1)
+        files.append(str(p))
+    pub = {"format": PUBLIC_FMT, "network": "testnet", "coin_type": info["coin_type"],
+           "seed_fingerprint": fp, "need": need, "total": total,
+           "sections": {str(x): commitment(fp, x, y) for x, y in shares},
+           "holders": {str(k): v for k, v in holders.items()},
+           "account": 0, "ufvk": info["ufvk"], "uivk": info["uivk"], "addresses": info["addresses"],
+           "created": int(time.time()), "tool": "chlohen-tnwg 0.1.0 (zcash_keys 0.17.0)"}
+    with open(pub_path, "x") as f:
+        json.dump(pub, f, indent=1)
+    return str(pub_path), files, pub
+
+
+def _load(path):
+    with open(path) as f:
+        return json.load(f)
+
+
+def rebuild(pub_path, section_paths):
+    pub = _load(pub_path)
+    if pub.get("format") != PUBLIC_FMT or pub.get("network") != "testnet":
+        raise TnwgError("bad-public", "not a TNWG Testnet public file")
+    fp, pts = pub["seed_fingerprint"], {}
+    for sp in section_paths:
+        s = _load(sp)
+        if s.get("format") != SECTION_FMT:
+            raise TnwgError("bad-section", "%s is not a TNWG section" % sp)
+        if s.get("seed_fingerprint") != fp:
+            raise TnwgError("wrong-seed", "%s belongs to a different seed" % sp)
+        x, y = int(s["x"]), bytes.fromhex(s["y"])
+        if pub["sections"].get(str(x)) != commitment(fp, x, y):
+            raise TnwgError("damaged", "section %d does not match its check in the public file" % x)
+        pts[x] = y
+    if len(pts) < pub["need"]:
+        raise TnwgError("not-enough", "need %d different sections, got %d" % (pub["need"], len(pts)))
+    ent = combine(sorted(pts.items())[:pub["need"]])
+    stdin = "entropy:" + ent.hex()
+    del ent
+    got = json.loads(_run(["derive"], stdin))
+    if got["seed_fingerprint"] != fp or got["ufvk"] != pub["ufvk"]:
+        raise TnwgError("mismatch", "rebuilt seed does not give this public file's keys")
+    return pub, stdin
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="tnwg", description="ChloHen TNWG (Zcash Testnet only)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    n = sub.add_parser("new"); n.add_argument("--out", required=True)
+    n.add_argument("--sections", type=int, default=3); n.add_argument("--need", type=int, default=2)
+    n.add_argument("--holder", action="append", default=[], metavar="X=NAME")
+    for name in ("derive", "phrase"):
+        d = sub.add_parser(name); d.add_argument("public"); d.add_argument("sections", nargs="+")
+        if name == "derive":
+            d.add_argument("--account", type=int, default=0); d.add_argument("--count", type=int, default=1)
+    a = ap.parse_args(argv)
+    try:
+        if a.cmd == "new":
+            holders = {}
+            for h in a.holder:
+                x, _, nm = h.partition("="); holders[int(x)] = nm
+            pub_path, files, pub = new(a.out, a.sections, a.need, holders)
+            print(json.dumps({"public": pub_path, "sections": files, "need": pub["need"],
+                              "seed_fingerprint": pub["seed_fingerprint"], "addresses": pub["addresses"],
+                              "next": "Give each section to a different holder. Any %d rebuild the seed." % pub["need"]},
+                             indent=1))
+        elif a.cmd == "derive":
+            _, stdin = rebuild(a.public, a.sections)
+            out = _run(["derive", "--account", str(a.account), "--count", str(a.count)], stdin)
+            print(out, end="")
+        else:
+            _, stdin = rebuild(a.public, a.sections)
+            print(_run(["phrase"], stdin), end="")
+            print("(Testnet only. Anyone who sees these words controls these Testnet keys.)", file=sys.stderr)
+    except TnwgError as e:
+        print("error [%s]: %s" % (e.code, e), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

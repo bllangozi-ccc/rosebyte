@@ -1,0 +1,23 @@
+[package]
+name = "chlohen-tnwg"
+version = "0.1.0"
+edition = "2021"
+description = "ChloHen TNWG: Testnet-only Zcash wallet key and address generator with ChloHen seed handling"
+license = "MIT"
+
+[dependencies]
+zcash_keys = { version = "=0.17.0", features = ["orchard", "sapling", "transparent-inputs"] }
+zcash_protocol = "*"
+zcash_address = "*"
+zcash_transparent = "*"
+zip32 = "*"
+bip0039 = { version = "0.12", features = ["std"] }
+serde_json = "1"
+hex = "0.4"
+zeroize = "1"
+getrandom = "0.2"
+
+[profile.release]
+opt-level = 2
+
+
