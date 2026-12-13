@@ -335,3 +335,9 @@ How the reference implementations are checked against the vectors and each other
 | Differential fuzzing (`fuzz/differential_fuzz.py`): 100,000 mutated policies, bundles and lone signatures | the two implementations never disagree and never crash, on inputs nobody wrote by hand |
 | Mutation testing (`fuzz/mutation_test.py`, `fuzz/mutation_test_js.py`): each check switched off or bent, one at a time | every mutant of either implementation changes at least one vector's result, so no check is untested |
 | Ledger concurrency (`test_chlohen_sign.py`) | 64 concurrent claims from 16 processes, or 8 simultaneous verifications of one approval: exactly one succeeds |
+
+**Checking your own implementation.** `test-vectors/chlohen-pq/conformance/` defines a small report format
+(`chlohen-pq-sign-v2-conformance-1`, one JSON line per case) that any implementation can write, and a tool that compares
+reports with the expected results and with each other, case by case. When results differ, the reference verifier's
+explain trace (`rba2 checksig … --explain`, or `trace=` in Python) lists every numbered check of §7 with its result, so
+the first step where two implementations part is visible.
