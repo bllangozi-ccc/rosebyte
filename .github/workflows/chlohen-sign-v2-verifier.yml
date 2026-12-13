@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Python environment
-        run: python3 -m venv /tmp/v && /tmp/v/bin/pip install -q "cryptography>=47" && /tmp/v/bin/python -c "import cryptography; print(cryptography.__version__)" && node --version
+        run: python3 -m venv /tmp/v && /tmp/v/bin/pip install -q "cryptography>=47" && echo /tmp/v/bin >> "$GITHUB_PATH" && /tmp/v/bin/python -c "import cryptography; print(cryptography.__version__)" && node --version
       - name: Chain fixtures (recompute every hash and link)
         run: /tmp/v/bin/python test-vectors/chlohen-pq/chain/check_chain.py
       - name: All 111 v2 vectors, Python reference
