@@ -68,8 +68,7 @@ message   = "CHLOHEN-PQ-SIG-v1\n" || canonical_json({"statement": statement, "su
 signature = ML-DSA.Sign(sk, message, ctx = empty)      (FIPS 204 Algorithm 2, hedged)
 ```
 
-**Canonical JSON** is UTF-8 JSON with keys sorted by code point and no spaces. Every character above
-U+007E except U+007F is written as `\uXXXX` in lower-case hex, with surrogate pairs for characters
+**Canonical JSON** is UTF-8 JSON with keys sorted by code point and no spaces. Every character from U+007F upwards (DEL included) is written as `\uXXXX` in lower-case hex, with surrogate pairs for characters
 beyond the BMP. Numbers are whole numbers only. This is what Python's
 `json.dumps(sort_keys=True, separators=(",", ":"), ensure_ascii=True)` produces. The browser code matches
 it byte for byte, and the tests include labels with £, é, ✓, 🚀, U+2028, quotes and backslashes.

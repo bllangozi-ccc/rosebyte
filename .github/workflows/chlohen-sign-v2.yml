@@ -1,0 +1,31 @@
+name: ChloHen-PQ Sign v2 chain fixtures
+on:
+  push:
+    paths: ['examples/rba2-archive/**', '.github/workflows/chlohen-sign-v2.yml']
+  pull_request:
+    paths: ['examples/rba2-archive/**', '.github/workflows/chlohen-sign-v2.yml']
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Recompute every block hash, link and genesis in the fixtures
+        run: python3 examples/rba2-archive/test-vectors/chlohen-pq/chain/check_chain.py
+      - name: A fixture with one changed byte must be refused
+        run: |
+          d=$(mktemp -d)
+          python3 - "$d/bad.json" <<'PY'
+          import json, sys
+          src = "examples/rba2-archive/test-vectors/chlohen-pq/chain/zcash-testnet.json"
+          f = json.load(open(src))
+          b = f["blocks"]["1"]
+          h = b["header"]
+          b["header"] = h[:200] + ("0" if h[200] != "0" else "1") + h[201:]
+          json.dump(f, open(sys.argv[1], "w"))
+          PY
+          if python3 examples/rba2-archive/test-vectors/chlohen-pq/chain/check_chain.py --fixture "$d/bad.json"; then
+            echo "a changed header was accepted"; exit 1
+          fi
+          echo "changed header refused, as it should be"
