@@ -2,6 +2,8 @@
 
 Experimental bounded language and hosted translation service. **0.12.0a1 set-extension research preview. Underlying 0.10.2a1 Unicode/equality corrections passed a scoped independent retest; the newer shorthand/set frontends await their separate independent review.**
 
+**Who we are.** RoseByte, ChloHen and [jacknrose.co.uk](https://jacknrose.co.uk) are built by one small team. We post on the [Zcash community forum](https://forum.zcashcommunity.com/) as **PointSixPool** and on GitHub as **bllangozi-ccc**: same team, not separate parties.
+
 ## Live tools (free, no account)
 
 - **[ChloHen-PQ quantum-safe split keys](https://jacknrose.co.uk/quantum)**: ML-KEM-768 + X25519 (X-Wing) keys split K-of-N; [specification](examples/rba2-archive/CHLOHEN-PQ.md), Python and browser implementations, official test vectors.
