@@ -2,7 +2,7 @@
 
 Experimental bounded language and hosted translation service. **0.12.0a1 set-extension research preview. Underlying 0.10.2a1 Unicode/equality corrections passed a scoped independent retest; the newer shorthand/set frontends await their separate independent review.**
 
-**Who we are.** RoseByte, ChloHen and [jacknrose.co.uk](https://jacknrose.co.uk) are built by one small team. We post on the [Zcash community forum](https://forum.zcashcommunity.com/) as **PointSixPool** and on GitHub as **bllangozi-ccc**: same team, not separate parties.
+**Who we are.** RoseByte, ChloHen and [jacknrose.co.uk](https://jacknrose.co.uk) are built by one small team. We post on the [Zcash community forum](https://forum.zcashcommunity.com/) as **PointSixPool** and on GitHub as **bllangozi-ccc**: same team, not separate parties. Our code, specifications and posts are **AiA (AI-assisted)**: written with AI assistance, signed AiA, and checked by the automated tests that run on every push. Nothing here has been independently audited yet.
 
 ## Live tools (free, no account)
 
