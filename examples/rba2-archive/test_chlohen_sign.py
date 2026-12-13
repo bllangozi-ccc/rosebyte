@@ -129,6 +129,39 @@ try:
 finally:
     shutil.rmtree(_T)
 
+# ---- 4c. explain trace: every numbered check, the failing one marked with its code
+def _run_traced(name):
+    c = next(c for c in V2["cases"] if c["name"] == name)
+    i, tr = c["inputs"], []
+    ch = S.FixtureChain(V / "chain" / i["chain"]["fixture"], i["chain"]["tip"]) if i.get("chain") else None
+    try:
+        if i["kind"] == "bundle":
+            S.verify_bundle(i["bundle_text"], i["policy_text"], sha256=i.get("expect_sha256"), network=i["network"], now=i["now"], chain=ch,
+                            allow_v1=i.get("allow_v1", False), max_lifetime=i.get("max_lifetime", S.MAX_LIFETIME), trace=tr)
+        else:
+            S.verify(i["signature_text"], trusted=i.get("trusted"), sha256=i.get("expect_sha256"), network=i["network"], now=i["now"], chain=ch, trace=tr)
+    except S.SignError:
+        pass
+    return c, tr
+_c, _tr = _run_traced("valid-2-of-3")
+check("trace: a valid approval passes every step, 0 to 17", [e["step"] for e in _tr][:2] == ["0", "1"] and _tr[-1]["step"] == "17"
+      and all(e["result"] == "pass" for e in _tr))
+_all_ok = True
+for _case in V2["cases"]:
+    if _case["expected"][0]["ok"] or _case["inputs"].get("repeat"):
+        continue
+    _c, _tr = _run_traced(_case["name"])
+    _fails = [e for e in _tr if e["result"] != "pass"]
+    if not (len(_fails) == 1 and _fails[0] is _tr[-1] and _fails[0]["result"] == _case["expected"][0]["code"]):
+        _all_ok = False
+        print("   trace mismatch:", _case["name"], _fails)
+check("trace: for every refused vector, exactly the last step fails, with the vector's code", _all_ok)
+_c, _tr = _run_traced("anchor-mismatch-at-rc0-fork-height")
+check("trace: an anchor mismatch is pinned to step 13e", _tr[-1]["step"] == "13e" and _tr[-1]["result"] == "anchor-mismatch")
+check("trace: off by default (no list, nothing recorded)", S.verify_bundle(*[next(c for c in V2["cases"] if c["name"] == "valid-2-of-3")["inputs"][k]
+      for k in ("bundle_text", "policy_text")], sha256=_good["expect_sha256"], network=_good["network"], now=_good["now"],
+      chain=S.FixtureChain(V / "chain" / "zcash-testnet.json", 280001))["signed_by"] is not None)
+
 # ---- 5. fresh keys and sections
 pub, secs = S.new_sign_key(5, 3, {1: "A", 2: "B"})
 seed = S.rebuild_seed(pub, secs[1:4])
@@ -187,6 +220,10 @@ try:
     check("CLI: an approval for a network without an anchor is refused at signing", r13.returncode != 0 and "--anchor" in r13.stderr)
     r14 = run("sign", doc, "--key", T / "ka/key.public.json", T / "ka/section-1.json", T / "ka/section-3.json", "--anchor", "auto", "--out", T / "y.sig")
     check("CLI: --anchor auto needs your node", r14.returncode != 0 and "--chain-rpc" in r14.stderr)
+    r15 = run("checksig", doc, T / "a.sig", T / "c.sig", "--policy", T / "policy.json", "--explain")
+    check("CLI: --explain lists each check on a valid approval", r15.returncode == 0 and "17    ok" in r15.stderr and '"valid": true' in r15.stdout)
+    r16 = run("checksig", doc, T / "c.sig", "--policy", T / "policy.json", "--explain")
+    check("CLI: --explain shows where a refusal stopped", r16.returncode != 0 and "FAIL" in r16.stderr and "below-threshold" in r16.stderr)
     rb = json.loads((T / "a.sig").read_text())
     st_ = rb["statement"]
     check("CLI: approvals bind the full 64-hex policy hash", len(st_["policy"]) == 64 and

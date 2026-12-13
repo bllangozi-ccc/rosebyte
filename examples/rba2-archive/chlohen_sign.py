@@ -412,31 +412,39 @@ class RpcChain:
 
 
 # ---------------------------------------------------------------- shared checks
-def _context(st, network, now, chain):
+def _context(st, network, now, chain, t=lambda *a: None):
     """Steps 9 and 11 to 13 (network, time, expiry, anchor)."""
+    t("9", "network %s" % st["network"])
     if st["network"] != (network or "none"):
         raise SignError("this statement is for network %r, not %r" % (st["network"], network or "none"), "wrong-network")
-    _time_and_anchor(st, now, chain)
+    _time_and_anchor(st, now, chain, t)
 
 
-def _time_and_anchor(st, now, chain):
+def _time_and_anchor(st, now, chain, t=lambda *a: None):
     now = int(now) if now is not None else int(time.time())
+    t("11", "statement time %d not more than 300 s ahead of now (%d)" % (st["time"], now))
     if st["time"] > now + SKEW:
         raise SignError("this statement is dated in the future", "not-yet-valid")
+    t("12", "not expired (not_after %d)" % st["not_after"])
     if st["not_after"] and now > st["not_after"]:
         raise SignError("this statement expired", "expired")
     a = st["anchor"]
     if a:
+        t("13a", "a chain view was given")
         if chain is None:
             raise SignError("this statement is anchored to block %d: give your chain view to check it" % a["height"], "anchor-unchecked")
         tip = chain.tip_height()
+        t("13b", "anchor block %d not above your tip %d" % (a["height"], tip))
         if a["height"] > tip:
             raise SignError("the anchored block is above your chain tip", "anchor-in-future")
+        t("13c", "anchor within %d blocks of the tip (it is %d behind)" % (a["window"], tip - a["height"]))
         if tip - a["height"] > a["window"]:
             raise SignError("the anchored block is more than %d blocks behind your tip" % a["window"], "anchor-too-old")
         h = chain.hash_at(a["height"])
+        t("13d", "your chain view has block %d" % a["height"])
         if h is None:
             raise SignError("your chain view has no block at height %d" % a["height"], "anchor-unknown-height")
+        t("13e", "the anchored hash %s matches your chain at block %d" % (a["hash"][:16] + "...", a["height"]))
         if h != a["hash"]:
             raise SignError("wrong hash at the anchored height: another chain, or a fork", "anchor-mismatch")
 
@@ -467,16 +475,55 @@ def _expected(content, sha256):
     return hashlib.sha256(bytes(content)).hexdigest() if content is not None else sha256
 
 
+# ---------------------------------------------------------------- explain trace
+class _Trace:
+    """Records each numbered check as it starts. On a refusal, the last check is marked with the error code;
+    every earlier check passed. trace=None (the default) records nothing."""
+    def __init__(self, out):
+        self.out = out
+
+    def __call__(self, step, check):
+        if self.out is not None:
+            self.out.append({"step": step, "check": check, "result": "pass"})
+
+    def fail(self, code):
+        if self.out:
+            self.out[-1]["result"] = code
+
+
+def _traced(fn, trace, *a, **k):
+    t = _Trace(trace)
+    try:
+        return fn(t, *a, **k)
+    except SignError as e:
+        t.fail(e.code)
+        raise
+
+
+def explain(trace):
+    """The trace as readable lines, one per check."""
+    return ["%-5s %-5s %s" % (e["step"], "ok" if e["result"] == "pass" else "FAIL", e["check"] + ("" if e["result"] == "pass" else
+            "  -> " + e["result"])) for e in trace]
+
+
 # ---------------------------------------------------------------- a lone signature (section 7.F)
-def verify(sig, trusted=None, content=None, sha256=None, network="none", now=None, chain=None):
+def verify(sig, trusted=None, content=None, sha256=None, network="none", now=None, chain=None, trace=None):
     """A lone signature, in the order of section 7.F. `sig` may be the file's text (strictly parsed) or a dict.
     Returns the statement; raises SignError with .code. A v2 statement whose policy is not "" was made for a
-    bundle: callers must show its policy and network (see made_for)."""
+    bundle: callers must show its policy and network (see made_for). Pass a list as `trace` to get each
+    numbered check and its result (see explain)."""
+    return _traced(_verify, trace, sig, trusted, content, sha256, network, now, chain)
+
+
+def _verify(t, sig, trusted, content, sha256, network, now, chain):
+    t("F1", "parse the signature file strictly")
     sig = _load(sig)                                                                        # 1
+    t("F2", "signature fields, suite, hex and lengths, fingerprint matches public key")
     pk, raw = _sig_shape(sig)                                                               # 2
     if fingerprint(pk, sig["suite"]) != sig["signer"]:
         raise SignError("the signer fingerprint does not match the public key", "signer-mismatch")
     if trusted is not None:                                                                 # 3
+        t("F3", "signer is a key you trust")
         if isinstance(trusted, dict):
             check_public(trusted)
             want = {trusted["key"]}
@@ -484,13 +531,17 @@ def verify(sig, trusted=None, content=None, sha256=None, network="none", now=Non
             want = {trusted} if isinstance(trusted, str) else set(trusted)
         if sig["signer"] not in want:
             raise SignError("signed by key %s, which is not the key you trust" % sig["signer"], "untrusted-key")
+    t("F4", "statement fields (v1 or v2)")
     st = check_statement(sig["statement"])                                                  # 4
+    t("F5", "ML-DSA signature (context %s)" % ("empty, v1" if st["v"] == 1 else CTX2.decode()))
     _mldsa_ok(st, sig["suite"], sig["signer"], pk, raw)                                    # 5
     expect = _expected(content, sha256)                                                     # 6
-    if expect is not None and expect != st["sha256"]:
-        raise SignError("the signature is genuine but it is for DIFFERENT content", "wrong-content")
+    if expect is not None:
+        t("F6", "content matches the statement's sha256")
+        if expect != st["sha256"]:
+            raise SignError("the signature is genuine but it is for DIFFERENT content", "wrong-content")
     if st["v"] == 2:                                                                        # 7
-        _context(st, network, now, chain)
+        _context(st, network, now, chain, t)
     return st
 
 
@@ -609,11 +660,14 @@ def _candidates(entries, allowed):
     return [e for e in entries if isinstance(e, dict) and isinstance(e.get("signer"), str) and e["signer"] in allowed]
 
 
-def _check_entries(entries, st, allowed):
+def _check_entries(entries, st, allowed, t=lambda *a: None):
     """Steps 14 to 16. Returns the distinct policy signers with valid entries."""
     want = canon(st)
     ok = []
-    for e in _candidates(entries, allowed):
+    cands = _candidates(entries, allowed)
+    t("14", "membership: %d of %d entries claim a policy signer; the rest are skipped" % (len(cands), len(entries)))
+    for n, e in enumerate(cands, 1):
+        t("15", "candidate %d (signer %s): fields, suite, hex, key, same statement, ML-DSA" % (n, e["signer"][:12]))
         pk, raw = _sig_shape(e)
         if e["public"] != allowed[e["signer"]]["public"]:
             raise SignError("a policy signer's key with a different public key", "key-substitution")
@@ -626,53 +680,73 @@ def _check_entries(entries, st, allowed):
 
 
 def verify_bundle(b, policy, content=None, sha256=None, network="none", now=None, chain=None, ledger=None,
-                  allow_v1=False, max_lifetime=MAX_LIFETIME):
+                  allow_v1=False, max_lifetime=MAX_LIFETIME, trace=None):
     """K-of-N approval, checked in exactly the order of section 7 (steps 0 to 18).
     `b` and `policy` may be file text (strictly parsed, step 0) or dicts.
-    Returns {'statement', 'signed_by', 'need'}; raises SignError with .code."""
+    Returns {'statement', 'signed_by', 'need'}; raises SignError with .code. Pass a list as `trace` to get each
+    numbered check and its result (see explain)."""
+    return _traced(_verify_bundle, trace, b, policy, content, sha256, network, now, chain, ledger, allow_v1, max_lifetime)
+
+
+def _verify_bundle(t, b, policy, content, sha256, network, now, chain, ledger, allow_v1, max_lifetime):
+    t("0", "parse the policy, then the bundle, strictly")
     policy = _load(policy)                                                                  # 0
     b = _load(b)
+    t("1", "policy: shape, id, fingerprints, order and threshold")
     check_policy(policy)                                                                    # 1
+    t("2", "you said what is being approved")
     if content is None and sha256 is None:                                                  # 2
         raise SignError("say what is being approved: give the content or its SHA-256", "needs-content")
     expect = _expected(content, sha256)
+    t("3", "bundle: format, fields, policy hash")
     if not isinstance(b, dict):
         raise SignError("bad bundle", "bad-bundle")
     if b.get("format") == BUNDLE_FMT:                                                       # 3
         if not allow_v1:
             raise SignError("legacy v1 approval: binds no policy, network or expiry", "legacy-v1")
-        return _verify_bundle_v1(b, policy, expect)
+        return _verify_bundle_v1(b, policy, expect, t)
     if (set(b) != BUNDLE_KEYS or b["format"] != BUNDLE2_FMT or not _hex(b["policy"], 64)
             or not isinstance(b["signatures"], list) or len(b["signatures"]) > MAX_ENTRIES):
         raise SignError("bad bundle", "bad-bundle")
     ph = policy_hash(policy)
     if b["policy"] != ph:
         raise SignError("this bundle is for a different policy", "wrong-policy")
+    t("4", "statement fields (v2)")
     st = check_statement(b["statement"], version=2)                                         # 4
+    t("5", "statement is for this policy")
     if st["policy"] != ph:                                                                  # 5
         raise SignError("the approvals were signed for a different policy", "wrong-policy")
+    t("6", "the approval expires")
     if not st["not_after"]:                                                                 # 6
         raise SignError("an approval must expire (not_after is 0)", "no-expiry")
+    t("7", "lifetime %d s within your maximum of %d s" % (st["not_after"] - st["time"], max_lifetime))
     if st["not_after"] - st["time"] > max_lifetime:                                         # 7
         raise SignError("this approval is valid for longer than you accept", "lifetime-too-long")
+    t("8", "content matches the statement's sha256")
     if expect != st["sha256"]:                                                              # 8
         raise SignError("the approvals are for DIFFERENT content", "wrong-content")
+    t("9", "network %s" % st["network"])
     if st["network"] != (network or "none"):                                                # 9
         raise SignError("this statement is for network %r, not %r" % (st["network"], network or "none"), "wrong-network")
+    t("10", "anchored, as an approval for a network must be")
     if st["network"] != "none" and st["anchor"] is None:                                    # 10
         raise SignError("an approval for a network must be anchored to a block", "anchor-required")
-    _time_and_anchor(st, now, chain)                                                        # 11-13
+    _time_and_anchor(st, now, chain, t)                                                     # 11-13
     allowed = {s["key"]: s for s in policy["signers"]}
-    ok = _check_entries(b["signatures"], st, allowed)                                       # 14-16
+    ok = _check_entries(b["signatures"], st, allowed, t)                                    # 14-16
+    t("17", "%d distinct valid policy signer(s), %d needed" % (len(ok), policy["need"]))
     if len(ok) < policy["need"]:                                                            # 17
         raise SignError("only %d of the %d required signers approved" % (len(ok), policy["need"]), "below-threshold")
+    if ledger is not None:
+        t("18", "not seen before (atomic ledger check-and-insert)")
     if ledger is not None and not ledger.claim(ph + ":" + st["nonce"], st["not_after"] + SKEW):   # 18
         raise SignError("this approval was already accepted (replay)", "replay")
     return {"statement": st, "signed_by": ok, "need": policy["need"]}
 
 
-def _verify_bundle_v1(b, policy, expect):
+def _verify_bundle_v1(b, policy, expect, t=lambda *a: None):
     """Section 7.E: a v1 bundle, only when the verifier explicitly allows v1."""
+    t("E", "v1 bundle (allowed): fields, policy id, v1 statement, content, signatures, threshold")
     if (set(b) != BUNDLE_KEYS or not _hex(b["policy"], 32) or not isinstance(b["signatures"], list)
             or len(b["signatures"]) > MAX_ENTRIES):
         raise SignError("bad bundle", "bad-bundle")
@@ -682,7 +756,8 @@ def _verify_bundle_v1(b, policy, expect):
     if expect != st["sha256"]:
         raise SignError("the approvals are for DIFFERENT content", "wrong-content")
     allowed = {s["key"]: s for s in policy["signers"]}
-    ok = _check_entries(b["signatures"], st, allowed)
+    ok = _check_entries(b["signatures"], st, allowed, t)
+    t("17", "%d distinct valid policy signer(s), %d needed" % (len(ok), policy["need"]))
     if len(ok) < policy["need"]:
         raise SignError("only %d of the %d required signers approved" % (len(ok), policy["need"]), "below-threshold")
     return {"statement": st, "signed_by": ok, "need": policy["need"]}
