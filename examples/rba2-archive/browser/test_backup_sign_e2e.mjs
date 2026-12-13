@@ -15,7 +15,7 @@ const a = await RBA2.open(r.bytes.slice().buffer); await RBA2.unlockWithKey(a, a
 ok(td.decode(await RBA2.readFile(a, a.header.entries.find((e) => e.path === 'notes.txt'))) === 'hello', 'signed backup opens with 2 of 3 sections');
 const bad = r.bytes.slice(); bad[bad.length - 40] ^= 1;
 try { await S.verify(sig, { trusted: sk.pub, content: bad }); ok(false, 'x'); } catch (e) { ok(/DIFFERENT content/.test(e.message), 'an altered backup is refused'); }
-try { await S.verify(sig, { trusted: (await S.newSignKey(2, 1)).pub, content: r.bytes }); ok(false, 'x'); } catch (e) { ok(/not the trusted key/.test(e.message), 'a backup signed by someone else is refused'); }
+try { await S.verify(sig, { trusted: (await S.newSignKey(2, 1)).pub, content: r.bytes }); ok(false, 'x'); } catch (e) { ok(/not the key you trust/.test(e.message), 'a backup signed by someone else is refused'); }
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bks-'));
 try {
   fs.writeFileSync(path.join(dir, 'b.rba2'), r.bytes); fs.writeFileSync(path.join(dir, 'b.rba2.sig'), JSON.stringify(sig)); fs.writeFileSync(path.join(dir, 'sp.json'), JSON.stringify(sk.pub));

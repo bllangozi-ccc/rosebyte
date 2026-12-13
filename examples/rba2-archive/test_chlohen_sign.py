@@ -15,10 +15,13 @@ res = []
 def check(label, cond):
     res.append(bool(cond)); print(("PASS  " if cond else "FAIL  ") + label)
 def refuses(fn, *words):
+    """Refused, and either the stable error code equals words[0] or every word appears in the message."""
     try:
         fn(); return False
     except (S.SignError, ValueError) as e:
-        return all(w.lower() in str(e).lower() for w in words)
+        return getattr(e, "code", None) == words[0] or all(w.lower() in str(e).lower() for w in words)
+
+VB = lambda *a, **k: S.verify_bundle(*a, allow_v1=True, **k)       # the fixed v1 vector is a legacy approval
 
 # ---- 1. NIST ACVP ML-DSA-65
 nist = json.loads((V / "nist-acvp-ml-dsa-65.json").read_text())
@@ -44,9 +47,10 @@ check("vector: every 2 of 3 sections rebuild each signing seed (9 ways)",
       all(S.rebuild_seed(k["public"], list(c)).hex() == k["seed"] for k in v["keys"] for c in itertools.combinations(k["sections"], 2)))
 check("vector: 1 section is refused", all(refuses(lambda k=k: S.rebuild_seed(k["public"], k["sections"][:1]), "needs 2") for k in v["keys"]))
 check("vector: all three signatures verify against their trusted keys",
-      all(S.verify(s, trusted=k["public"], content=content) == v["statement"] for s, k in zip(v["signatures"], v["keys"])))
-check("vector: the 2-of-3 bundle verifies", S.verify_bundle(v["bundle"], v["policy"], content)["signed_by"] ==
+      all(S.verify(s, trusted=k["public"], content=content) == v["statement"] for s, k in zip(v["signatures"], v["keys"], strict=True)))
+check("vector: the 2-of-3 bundle verifies", VB(v["bundle"], v["policy"], content)["signed_by"] ==
       [v["keys"][0]["public"]["key"], v["keys"][2]["public"]["key"]])
+check("vector: a v1 approval bundle is refused unless v1 is allowed", refuses(lambda: S.verify_bundle(v["bundle"], v["policy"], content), "legacy-v1"))
 check("vector: policy id is stable", S.new_policy(v["policy"]["name"], 2, [k["public"] for k in v["keys"]])["id"] == v["policy"]["id"])
 
 # ---- 3. refusals on a signature
@@ -60,30 +64,70 @@ check("changed content hash is refused", refuses(lambda: S.verify(mut(lambda s: 
 def flip(s):
     b = bytearray.fromhex(s["sig"]); b[100] ^= 1; s["sig"] = b.hex()
 check("one flipped signature bit is refused", refuses(lambda: S.verify(mut(flip), key0), "invalid"))
-check("the wrong trusted key is refused", refuses(lambda: S.verify(sig0, key1, content), "not the trusted key"))
+check("the wrong trusted key is refused", refuses(lambda: S.verify(sig0, key1, content), "untrusted-key"))
 check("swapping in another public key is refused", refuses(lambda: S.verify(mut(lambda s: s.update(public=key1["public"])), key0), "does not match"))
 other = S.sign(bytes.fromhex(v["keys"][1]["seed"]), v["statement"])
 check("another key's signature relabelled as key 0 is refused", refuses(lambda: S.verify({**other, "signer": key0["key"]}, key0), "does not match"))
-check("a truncated signature is refused", refuses(lambda: S.verify(mut(lambda s: s.update(sig=s["sig"][:-2])), key0), "wrong lengths"))
+check("a truncated signature is refused", refuses(lambda: S.verify(mut(lambda s: s.update(sig=s["sig"][:-2])), key0), "damaged"))
 check("an unknown suite is refused", refuses(lambda: S.verify(mut(lambda s: s.update(suite="bonsai")), key0), "unsupported"))
 check("a damaged public key file is refused", refuses(lambda: S.check_public({**key0, "public": key1["public"]}), "damaged"))
 check("verification without a trusted key still proves the signer", S.verify(sig0)["sha256"] == hashlib.sha256(content).hexdigest())
 
 # ---- 4. refusals on approval
 pol, sigs = v["policy"], v["signatures"]
-check("one signature of a 2-of-3 policy is refused", refuses(lambda: S.verify_bundle(S.bundle(pol, sigs[:1]), pol, content), "only 1 of the 2"))
-check("the same signer twice counts once", refuses(lambda: S.verify_bundle(S.bundle(pol, [sigs[0], sigs[0]]), pol, content), "only 1 of the 2"))
+check("one signature of a 2-of-3 policy is refused", refuses(lambda: VB(S.bundle(pol, sigs[:1], v1=True), pol, content), "below-threshold"))
+check("the same signer twice counts once", refuses(lambda: VB(S.bundle(pol, [sigs[0], sigs[0]], v1=True), pol, content), "below-threshold"))
 outsider_pub, _ = S.new_sign_key(1, 1)
 outsider = S.sign(S.rebuild_seed(outsider_pub, _), v["statement"])
-check("a signer outside the policy is not counted", refuses(lambda: S.verify_bundle(S.bundle(pol, [sigs[0], outsider]), pol, content), "only 1 of the 2"))
+check("a signer outside the policy is not counted", refuses(lambda: VB(S.bundle(pol, [sigs[0], outsider], v1=True), pol, content), "below-threshold"))
 st2 = S.statement(content, label="treasury-transfer-0002", purpose="approve", when=1765324800)
 check("signatures on different statements are refused",
-      refuses(lambda: S.verify_bundle(S.bundle(pol, [sigs[0], S.sign(bytes.fromhex(v["keys"][1]["seed"]), st2)]), pol, content), "same statement"))
-check("an altered policy (threshold 1) is refused", refuses(lambda: S.verify_bundle(v["bundle"], {**pol, "need": 1}, content), "altered"))
+      refuses(lambda: VB(S.bundle(pol, [sigs[0], S.sign(bytes.fromhex(v["keys"][1]["seed"]), st2)], v1=True), pol, content), "mixed-statements"))
+check("an altered policy (threshold 1) is refused", refuses(lambda: VB(v["bundle"], {**pol, "need": 1}, content), "altered"))
 check("a bundle for another policy is refused",
-      refuses(lambda: S.verify_bundle(v["bundle"], S.new_policy("x", 2, [k["public"] for k in v["keys"]]), content), "different policy"))
-check("a bundle on different content is refused", refuses(lambda: S.verify_bundle(v["bundle"], pol, content + b"x"), "different content"))
+      refuses(lambda: VB(v["bundle"], S.new_policy("x", 2, [k["public"] for k in v["keys"]]), content), "different policy"))
+check("a bundle on different content is refused", refuses(lambda: VB(v["bundle"], pol, content + b"x"), "different content"))
 check("the same key twice in a policy is refused", refuses(lambda: S.new_policy("x", 1, [key0, key0]), "twice"))
+
+# ---- 4b. v2 revision 2: the ledger is one atomic check-and-insert, across processes
+import multiprocessing as _mp
+V2 = json.loads((V / "chlohen-pq-sign-v2.json").read_text())
+_good = next(c for c in V2["cases"] if c["name"] == "valid-2-of-3")["inputs"]
+_bad = next(c for c in V2["cases"] if c["name"] == "below-threshold")["inputs"]
+
+def _claim(args):
+    path, key = args
+    return S.Ledger(path).claim(key, 2 ** 40)
+
+def _verify_with_ledger(path):
+    i = _good
+    try:
+        S.verify_bundle(i["bundle_text"], i["policy_text"], sha256=i["expect_sha256"], network=i["network"], now=i["now"],
+                        chain=S.FixtureChain(V / "chain" / i["chain"]["fixture"], i["chain"]["tip"]), ledger=S.Ledger(path))
+        return "ok"
+    except S.SignError as e:
+        return e.code
+
+_T = Path(tempfile.mkdtemp(prefix="chlohen-ledger-"))
+try:
+    with _mp.get_context("fork").Pool(16) as pool:
+        wins = pool.map(_claim, [(str(_T / "a.ledger"), "k:1")] * 64)
+    check("ledger: 64 concurrent claims of one key from 16 processes: exactly one succeeds", wins.count(True) == 1)
+    with _mp.get_context("fork").Pool(8) as pool:
+        got = pool.map(_verify_with_ledger, [str(_T / "b.ledger")] * 8)
+    check("ledger: 8 processes verify the same approval at once: exactly one accepts, 7 get replay",
+          got.count("ok") == 1 and got.count("replay") == 7)
+    lp = _T / "c.ledger"
+    try:
+        S.verify_bundle(_bad["bundle_text"], _bad["policy_text"], sha256=_bad["expect_sha256"], network=_bad["network"], now=_bad["now"],
+                        chain=S.FixtureChain(V / "chain" / _bad["chain"]["fixture"], _bad["chain"]["tip"]), ledger=S.Ledger(str(lp)))
+    except S.SignError:
+        pass
+    check("ledger: a refused bundle never writes to the ledger", not lp.exists() or lp.read_text() == "")
+    check("ledger: an entry is kept until not_after + 300", _verify_with_ledger(str(lp)) == "ok" and
+          lp.read_text().split()[-1] == str(json.loads(_good["bundle_text"])["statement"]["not_after"] + 300))
+finally:
+    shutil.rmtree(_T)
 
 # ---- 5. fresh keys and sections
 pub, secs = S.new_sign_key(5, 3, {1: "A", 2: "B"})
@@ -114,18 +158,39 @@ try:
     r3 = run("checksig", doc, T / "release-1.0.tar.gz.sig")
     check("CLI: checksig without --signer warns", r3.returncode == 0 and "warning" in r3.stdout)
     r4 = run("checksig", doc, T / "release-1.0.tar.gz.sig", "--signer", T / "kb/key.public.json")
-    check("CLI: checksig with the wrong key fails", r4.returncode != 0 and "not the trusted key" in r4.stderr)
+    check("CLI: checksig with the wrong key fails", r4.returncode != 0 and "[untrusted-key]" in r4.stderr)
     doc2 = T / "tampered.tar.gz"; b = bytearray(doc.read_bytes()); b[500] ^= 1; doc2.write_bytes(b)
     r5 = run("checksig", doc2, T / "release-1.0.tar.gz.sig", "--signer", T / "ka/key.public.json")
     check("CLI: a tampered file fails", r5.returncode != 0 and "different content" in r5.stderr.lower())
     r6 = run("sign", doc, "--key", T / "ka/key.public.json", T / "ka/section-1.json")
     check("CLI: signing with too few sections fails", r6.returncode != 0 and "needs 2" in r6.stderr)
     rp = run("policy", T / "ka/key.public.json", T / "kb/key.public.json", T / "kc/key.public.json", "--need", "2", "--name", "Release", "--out", T / "policy.json")
-    run("sign", doc, "--key", T / "kc/key.public.json", T / "kc/section-2.json", T / "kc/section-3.json", "--out", T / "c.sig")
-    r7 = run("checksig", doc, T / "release-1.0.tar.gz.sig", T / "c.sig", "--policy", T / "policy.json")
+    run("sign", doc, "--key", T / "ka/key.public.json", T / "ka/section-1.json", T / "ka/section-3.json", "--policy", T / "policy.json",
+        "--expires", "1h", "--out", T / "a.sig")
+    run("sign", doc, "--key", T / "kc/key.public.json", T / "kc/section-2.json", T / "kc/section-3.json", "--policy", T / "policy.json",
+        "--cosign", T / "a.sig", "--out", T / "c.sig")
+    r7 = run("checksig", doc, T / "a.sig", T / "c.sig", "--policy", T / "policy.json", "--ledger", T / "ledger.txt")
     check("CLI: 2-of-3 approval passes", rp.returncode == 0 and r7.returncode == 0 and '"approved_by"' in r7.stdout)
     r8 = run("checksig", doc, T / "c.sig", "--policy", T / "policy.json")
+    r9 = run("checksig", doc, T / "a.sig", T / "c.sig", "--policy", T / "policy.json", "--ledger", T / "ledger.txt")
+    check("CLI: the same approval a second time is refused as a replay", r9.returncode != 0 and "[replay]" in r9.stderr)
+    r10 = run("checksig", doc, T / "release-1.0.tar.gz.sig", T / "c.sig", "--policy", T / "policy.json")
+    check("CLI: a lone signature cannot start an approval bundle (wrong-policy at step 5)", r10.returncode != 0 and "[wrong-policy]" in r10.stderr)
     check("CLI: 1-of-3 approval fails", r8.returncode != 0 and "only 1 of the 2" in r8.stderr)
+    bad_json = T / "dup.sig"; bad_json.write_text((T / "release-1.0.tar.gz.sig").read_text().replace('"suite": "ml-dsa-65"', '"suite": "ml-dsa-65", "suite": "ml-dsa-65"', 1))
+    r11 = run("checksig", doc, bad_json, "--signer", T / "ka/key.public.json")
+    check("CLI: a signature file with a duplicate key is refused [non-canonical]", r11.returncode != 0 and "[non-canonical]" in r11.stderr)
+    r12 = run("checksig", doc, T / "a.sig")
+    check("CLI: a lone check of a bundle signature says what it was made for", r12.returncode == 0 and "made for the approval policy" in r12.stdout)
+    r13 = run("sign", doc, "--key", T / "ka/key.public.json", T / "ka/section-1.json", T / "ka/section-3.json", "--policy", T / "policy.json",
+              "--network", "zcash:05a60a92d99d85997cce3b87616c089f", "--out", T / "x.sig")
+    check("CLI: an approval for a network without an anchor is refused at signing", r13.returncode != 0 and "--anchor" in r13.stderr)
+    r14 = run("sign", doc, "--key", T / "ka/key.public.json", T / "ka/section-1.json", T / "ka/section-3.json", "--anchor", "auto", "--out", T / "y.sig")
+    check("CLI: --anchor auto needs your node", r14.returncode != 0 and "--chain-rpc" in r14.stderr)
+    rb = json.loads((T / "a.sig").read_text())
+    st_ = rb["statement"]
+    check("CLI: approvals bind the full 64-hex policy hash", len(st_["policy"]) == 64 and
+          st_["policy"] == S.policy_hash(json.loads((T / "policy.json").read_text())))
 finally:
     shutil.rmtree(T)
 
