@@ -16,27 +16,38 @@ Testnet only. Never send real ZEC to these addresses or reuse a TNWG seed for re
 
 fn read_stdin_seed() -> Result<Seed, Error> {
     let mut s = zeroize::Zeroizing::new(String::new());
-    std::io::stdin().read_to_string(&mut s).map_err(|e| Error("no-input", e.to_string()))?;
+    std::io::stdin()
+        .read_to_string(&mut s)
+        .map_err(|e| Error("no-input", e.to_string()))?;
     Seed::parse(&s)
 }
 
 fn arg(args: &[String], name: &str, default: u32) -> Result<u32, Error> {
     match args.iter().position(|a| a == name) {
         None => Ok(default),
-        Some(i) => args.get(i + 1).and_then(|v| v.parse().ok()).ok_or(Error("bad-arg", format!("{} needs a number", name))),
+        Some(i) => args
+            .get(i + 1)
+            .and_then(|v| v.parse().ok())
+            .ok_or(Error("bad-arg", format!("{} needs a number", name))),
     }
 }
 
 fn run(args: Vec<String>) -> Result<(), Error> {
     if args.iter().any(|a| a.contains("main")) {
-        return Err(Error("testnet-only", "this tool only makes Testnet keys".into()));
+        return Err(Error(
+            "testnet-only",
+            "this tool only makes Testnet keys".into(),
+        ));
     }
     match args.first().map(String::as_str) {
         Some("new") => {
-            let out = args.iter().position(|a| a == "--out").and_then(|i| args.get(i + 1))
+            let out = args
+                .iter()
+                .position(|a| a == "--out")
+                .and_then(|i| args.get(i + 1))
                 .ok_or(Error("bad-arg", "new needs --out FILE".into()))?;
             let seed = Seed::generate()?;
-            write_secret(out, &format!("entropy:{}\n", &*seed.entropy_hex()))?;
+            write_secret(out, &format!("entropy:{}\n", seed.entropy_hex().as_str()))?;
             let z = seed.zip32_seed();
             let mut v = derive(&TEST_NETWORK, &*z, 0, 1)?;
             v["network"] = json!("testnet");
@@ -57,7 +68,7 @@ fn run(args: Vec<String>) -> Result<(), Error> {
         }
         Some("phrase") => {
             let seed = read_stdin_seed()?;
-            println!("{}", &*seed.phrase());
+            println!("{}", seed.phrase().as_str());
         }
         _ => {
             println!("{}", USAGE);
@@ -74,8 +85,11 @@ fn write_secret(path: &str, data: &str) -> Result<(), Error> {
     o.write(true).create_new(true);
     #[cfg(unix)]
     o.mode(0o600);
-    let mut f = o.open(path).map_err(|e| Error("cannot-write", format!("{}: {}", path, e)))?;
-    f.write_all(data.as_bytes()).map_err(|e| Error("cannot-write", e.to_string()))
+    let mut f = o
+        .open(path)
+        .map_err(|e| Error("cannot-write", format!("{}: {}", path, e)))?;
+    f.write_all(data.as_bytes())
+        .map_err(|e| Error("cannot-write", e.to_string()))
 }
 
 fn main() {

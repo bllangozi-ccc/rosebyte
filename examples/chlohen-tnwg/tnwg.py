@@ -15,7 +15,14 @@
 Testnet only (the Rust tool has no Mainnet mode). Never send real ZEC to these addresses.
 The cryptography is the official Zcash key library (zcash_keys); ChloHen only splits the seed.
 """
-import argparse, hashlib, json, os, subprocess, sys, tempfile, time
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent

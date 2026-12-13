@@ -2,7 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 the RoseByte authors. See NOTICE.
 """Tests for ChloHen TNWG. Run: python3 test_tnwg.py (needs cargo build --release first)."""
-import itertools, json, os, subprocess, sys, tempfile
+import itertools
+import json
+import os
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -10,6 +15,10 @@ sys.path.insert(0, str(HERE))
 import tnwg  # noqa: E402
 
 ok = fails = 0
+
+
+def load(path):
+    return json.loads(Path(path).read_text())
 
 
 def check(name, cond):
@@ -34,10 +43,10 @@ with tempfile.TemporaryDirectory() as d:
     names = sorted(os.listdir(d / "a"))
     check("only public + 3 sections on disk", names == ["tnwg.public.json"] + ["tnwg.section-%d.json" % i for i in (1, 2, 3)])
     check("sections are private files", all(oct(os.stat(s).st_mode)[-3:] == "600" for s in secs))
-    check("no seed text in the public file", "entropy" not in open(pub_path).read())
+    check("no seed text in the public file", "entropy" not in Path(pub_path).read_text())
     check("addresses are Testnet", pub["addresses"][0]["transparent"].startswith("tm")
           and pub["addresses"][0]["unified"].startswith("utest1") and pub["ufvk"].startswith("uviewtest1"))
-    check("holder recorded", json.load(open(secs[0]))["holder"] == "Rose")
+    check("holder recorded", load(secs[0])["holder"] == "Rose")
 
     for pair in itertools.combinations(secs, 2):
         p, stdin = tnwg.rebuild(pub_path, list(pair))
@@ -48,11 +57,11 @@ with tempfile.TemporaryDirectory() as d:
     refuses("one section is not enough", "not-enough", lambda: tnwg.rebuild(pub_path, secs[:1]))
     refuses("same section twice counts once", "not-enough", lambda: tnwg.rebuild(pub_path, [secs[0], secs[0]]))
 
-    bad = d / "bad.json"; s = json.load(open(secs[1])); y = bytearray.fromhex(s["y"]); y[5] ^= 1; s["y"] = y.hex()
+    bad = d / "bad.json"; s = load(secs[1]); y = bytearray.fromhex(s["y"]); y[5] ^= 1; s["y"] = y.hex()
     bad.write_text(json.dumps(s))
     refuses("altered section", "damaged", lambda: tnwg.rebuild(pub_path, [secs[0], str(bad)]))
 
-    s = json.load(open(secs[1])); s["x"] = 3; bad.write_text(json.dumps(s))
+    s = load(secs[1]); s["x"] = 3; bad.write_text(json.dumps(s))
     refuses("section renumbered", "damaged", lambda: tnwg.rebuild(pub_path, [secs[0], str(bad)]))
 
     pub2, secs2, _ = tnwg.new(d / "b", 3, 2)
@@ -60,7 +69,8 @@ with tempfile.TemporaryDirectory() as d:
     refuses("existing folder not overwritten", "exists", lambda: tnwg.new(d / "a"))
     refuses("need 1 refused", "bad-arg", lambda: tnwg.new(d / "c", 3, 1))
 
-    pp = json.load(open(pub_path)); pp["ufvk"] = pub2 and json.load(open(pub2))["ufvk"]
+    pp = load(pub_path)
+    pp["ufvk"] = load(pub2)["ufvk"]
     alt = d / "alt.public.json"; alt.write_text(json.dumps(pp))
     refuses("public file with someone else's keys", "mismatch", lambda: tnwg.rebuild(str(alt), secs[:2]))
 
