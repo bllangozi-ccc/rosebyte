@@ -234,6 +234,10 @@ def build():
          policy_text=pol_text(lambda p: p["signers"][0].update(holder="h" * 121)))
     case("bad-policy-threshold-impossible", "need 4 of 3 (id recomputed)", good, no("bad-policy"),
          policy_text=pol_text(lambda p: p.update(need=4)))
+    case("bad-policy-signer-suite", "a signer's suite is not ml-dsa-65; the id is left as it was, so the shape check must come first",
+         good, no("bad-policy"), policy_text=pol_text(lambda p: p["signers"][0].update(suite="slh-dsa-shake-128s"), rehash=False))
+    case("bad-policy-key-length", "a signer's public key is 1951 bytes (id recomputed)", good, no("bad-policy"),
+         policy_text=pol_text(lambda p: p["signers"][0].update(public=p["signers"][0]["public"][:-2])))
 
     # ---------------------------------------------------------------- steps 2 and 3: request and bundle
     case("needs-content", "the verifier does not say what it approves", good, no("needs-content"), expect=None)
@@ -266,6 +270,8 @@ def build():
            anchor={"height": 2 ** 53, "hash": H(TESTNET, 280000), "window": 10})
     bad_st("bad-statement-window-zero", "anchor window 0", anchor={"height": 280000, "hash": H(TESTNET, 280000), "window": 0})
     case("bad-statement-v1-in-v2-bundle", "a v1 statement inside a chlohen-pq-bundle-2", text(bdl(signed(s_v1, (0, 1)))), no("bad-statement"))
+    case("bad-statement-v2-in-v1-bundle", "a v2 statement inside a chlohen-pq-bundle-1, with v1 allowed (section 7.E)",
+         text(bdl(signed(raw_st("v2-in-v1"), (0, 1)), policy_hash=P["id"], fmt=S.BUNDLE_FMT)), no("bad-statement"), allow_v1=True)
 
     # ---------------------------------------------------------------- steps 5 to 13
     s_noexp = raw_st("no-expiry", not_after=0)
@@ -305,6 +311,8 @@ def build():
     # ---------------------------------------------------------------- steps 14 to 17: signatures and threshold
     e_nosig = {k: v for k, v in sig[1].items() if k != "sig"}
     case("not-a-signature", "a policy signer's entry has no sig field", text(bdl([sig[0], e_nosig])), no("not-a-signature"))
+    case("not-a-signature-format", "a policy signer's entry has all six fields but another format name",
+         text(bdl([sig[0], dict(sig[2], format="chlohen-pq-signature-9")])), no("not-a-signature"))
     case("unsupported-suite", "a policy signer's entry names another suite", text(bdl([sig[0], dict(sig[1], suite="slh-dsa-shake-128s")])),
          no("unsupported-suite"))
     case("damaged-upper-hex", "a policy signer's public key in upper-case hex", text(bdl([sig[0], dict(sig[1], public=sig[1]["public"].upper())])),
