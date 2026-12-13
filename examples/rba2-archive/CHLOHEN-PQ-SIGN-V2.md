@@ -141,7 +141,8 @@ A bundle file is well-formed as a whole, including entries that later turn out t
 
 **A. Policy and request**
 1. The policy, in this order:
-   - its shape: exactly the fields in §5 with the right types, `format` known, lengths and hex valid → `bad-policy`;
+   - its shape: exactly the fields in §5 with the right types, `format` known, lengths and hex valid, and every
+     signer's `suite` is `ml-dsa-65` with a `public` of exactly 1952 bytes → `bad-policy`;
    - the `id` equals the first 32 characters of the policy hash → `policy-altered`;
    - each signer's `key` equals the fingerprint of its `public` (CHLOHEN-PQ-SIGN.md §2) → `policy-altered`;
    - signers strictly sorted by `key`, and 1 ≤ `need` ≤ N ≤ 64 → `bad-policy`.
@@ -177,7 +178,8 @@ A bundle file is well-formed as a whole, including entries that later turn out t
     skipped: never counted, never a reason to refuse. Outsiders cannot veto a bundle.
 15. Candidates are then checked **one entry at a time, in bundle order**, each through all of these before the next
     entry. The first failure in the first failing entry is the result:
-    - exactly the six fields of `chlohen-pq-signature-1` → `not-a-signature`
+    - exactly the six fields of `chlohen-pq-signature-1`, with `format` equal to `chlohen-pq-signature-1` →
+      `not-a-signature`
     - `suite` is `ml-dsa-65` → `unsupported-suite`
     - `public` and `sig` are lower-case hex of exactly 1952 and 3309 bytes → `damaged`
     - `public` equals that policy signer's `public` → `key-substitution`
@@ -194,7 +196,7 @@ A bundle file is well-formed as a whole, including entries that later turn out t
 
 **E. v1 bundles, when the verifier explicitly allows v1.** A `chlohen-pq-bundle-1` is checked with v1 rules:
 steps 0 to 2; bundle shape with `format` = `chlohen-pq-bundle-1` and `policy` = the 32-hex policy id → `bad-bundle`
-/ `wrong-policy`; the statement is a valid v1 statement → `bad-statement`; content → `wrong-content`; steps 14 to 17
+/ `wrong-policy`; the statement is a valid v1 statement → `bad-statement` (a v2 statement in a v1 bundle is `bad-statement`); content → `wrong-content`; steps 14 to 17
 with an empty ML-DSA context and the v1 domain string. v1 has no network, expiry, anchor or nonce, so steps 5 to 7
 and 9 to 13 and the ledger do not apply. Verifiers should not allow v1 for new approvals.
 
@@ -315,7 +317,7 @@ From the review on PR #1 (13 December 2026) and the follow-up after an independe
 
 ## 12. Test vectors and how they are checked
 
-The vectors are in `test-vectors/chlohen-pq/chlohen-pq-sign-v2.json`: **111 cases**. Each gives its inputs as the exact
+The vectors are in `test-vectors/chlohen-pq/chlohen-pq-sign-v2.json`: **115 cases**. Each gives its inputs as the exact
 file text (so the strict-parsing cases can be expressed) and its expected result per verification: `{ok: true, signed_by}`
 or `{ok: false, code}`. Every error code in §11 has at least one case. There are positive cases at every boundary (the
 last value still accepted), pairs of faults that show which check wins, the corrected unknown-height case from the review
@@ -331,7 +333,7 @@ How the reference implementations are checked against the vectors and each other
 
 | Check | What it shows |
 |---|---|
-| Python and browser verifiers on all 111 vectors | both give exactly the expected result for every case |
+| Python and browser verifiers on all 115 vectors | both give exactly the expected result for every case |
 | Differential fuzzing (`fuzz/differential_fuzz.py`): 100,000 mutated policies, bundles and lone signatures | the two implementations never disagree and never crash, on inputs nobody wrote by hand |
 | Mutation testing (`fuzz/mutation_test.py`, `fuzz/mutation_test_js.py`): each check switched off or bent, one at a time | every mutant of either implementation changes at least one vector's result, so no check is untested |
 | Ledger concurrency (`test_chlohen_sign.py`) | 64 concurrent claims from 16 processes, or 8 simultaneous verifications of one approval: exactly one succeeds |
