@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Verify the Jack n Rose Shield log yourself; trust nothing the server says.
+"""Verify the Jack n Rose Thorn log (formerly Shield) yourself; trust nothing the server says.
 
-  python3 shield_verify.py check LICENCE-ID       is this licence revoked? (proof checked)
-  python3 shield_verify.py audit                  download every entry, rebuild the tree, check the signed head
-  python3 shield_verify.py watch STATE.json       remember the last head; prove the log only grew since
+  python3 thorn_verify.py check LICENCE-ID       is this licence revoked? (proof checked)
+  python3 thorn_verify.py audit                  download every entry, rebuild the tree, check the signed head
+  python3 thorn_verify.py watch STATE.json       remember the last head; prove the log only grew since
 
 Needs Python 3.9+ and cryptography >= 47 (for ML-DSA): pip install "cryptography>=47".
-Pin the key: compare the key_id printed here with the one published at https://jacknrose.co.uk/shield.
+Pin the key: compare the key_id printed here with the one published at https://jacknrose.co.uk/thorn.
 """
 import hashlib, json, sys, urllib.request
 from pathlib import Path
 
 BASE = "https://jacknrose.co.uk/api/shield/v1"
+# The API address, log id and signing domain keep their original "shield" names: they are part of what is
+# signed, so changing them would break every existing proof and pinned key.
 LOG_ID, STH_DOMAIN = "jnr-shield-licences-1", b"JNR-SHIELD-STH-v1\n"
 
 
@@ -107,7 +109,7 @@ def check_sth(signed, keys):
 def main(argv):
     if len(argv) < 2 or argv[1] not in ("check", "audit", "watch"):
         print(__doc__); return 2
-    keys = get("/keys"); print("Log key_id:", keys["key_id"], "(compare with jacknrose.co.uk/shield)")
+    keys = get("/keys"); print("Log key_id:", keys["key_id"], "(compare with jacknrose.co.uk/thorn)")
     if argv[1] == "check":
         r = get("/check?fp=" + licence_fp(argv[2]))
         sth = check_sth(r["sth"], keys)

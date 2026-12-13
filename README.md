@@ -11,7 +11,7 @@ Experimental bounded language and hosted translation service. **0.12.0a1 set-ext
 - **[Crypto quantum-exposure checker](https://jacknrose.co.uk/quantum#exposure)**: is a Bitcoin or Ethereum address's public key already exposed? Read-only public blockchain data.
 - **[Backup kit](https://jacknrose.co.uk/backup)**: ransomware-proof, quantum-safe split-key backups in the browser.
 - **[Cyber safety checks](https://jacknrose.co.uk/safety)**: breached-password check (k-anonymity), software vulnerabilities (OSV.dev / GitHub advisories), scam help.
-- **[Shield](https://jacknrose.co.uk/shield)**: public append-only log of revoked licences and compromised key fingerprints, signed with Ed25519 + ML-DSA-65; verify it with [shield_verify.py](tools/shield/shield_verify.py).
+- **[Thorn](https://jacknrose.co.uk/thorn)** (formerly Shield): public append-only log of revoked licences and compromised key fingerprints, signed with Ed25519 + ML-DSA-65; verify it with [shield_verify.py](tools/shield/shield_verify.py).
 - **[Rose](https://jacknrose.co.uk/)**: a British AI that checks her sources before answering.
 
 ## Project documents

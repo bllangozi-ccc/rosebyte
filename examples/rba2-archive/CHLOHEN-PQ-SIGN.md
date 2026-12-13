@@ -126,8 +126,8 @@ rba2 checksig release.tar.gz alice.sig carol.sig --policy policy.json
 ## 6. Limits and cautions
 
 - A signature proves who signed and what. It does not prove *when*: `time` is the signer's own claim. If
-  that matters, use a timestamping service or a public log (for example Shield).
-- Revoking a signing key is outside this format. Publish a compromised key fingerprint on Shield, a public
+  that matters, use a timestamping service or a public log (for example Thorn).
+- Revoking a signing key is outside this format. Publish a compromised key fingerprint on Thorn, a public
   signed log, and check it before trusting old signatures.
 - Locked sections (answer-protected) are supported by the Python reference. The browser code asks for
   them to be unlocked first.
