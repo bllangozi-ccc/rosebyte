@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""ChloHen Zcash PQ kit: one command, offline, standard library only.
+"""ChloHen Zcash PQ kit 0.1.1: one command, offline, standard library only.
 
   python3 check.py                       # everything below (about a minute; the custody key takes ~30 s)
   python3 check.py --kat PATH/kat.json   # also all cases of the Bonsai reference vectors (valargroup/bonsai)

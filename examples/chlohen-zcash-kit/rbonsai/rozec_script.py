@@ -80,6 +80,34 @@ def is_zip48_sorted(keys):
     return list(keys) == sorted(keys)
 
 
+def compact_size_len(n):
+    return 1 if n < 0xFD else 3 if n <= 0xFFFF else 5 if n <= 0xFFFFFFFF else 9
+
+
+def threshold_input_script_len(n, k, body_len):
+    """ZIP 48: L = 7815k + (n - k) + p + |body|, p = 2 (OP_PUSHDATA1) or 3 (OP_PUSHDATA2)."""
+    return 7_815 * k + (n - k) + (2 if body_len <= 255 else 3) + body_len
+
+
+def pq_input_fee_bytes(script_len):
+    """ZIP 273 Fees: a PQ input contributes 36 + 4 + 2 + CompactSizeLen(L) + L bytes to P."""
+    return 36 + 4 + 2 + compact_size_len(script_len) + script_len
+
+
+def zip317_logical_actions(pq_input_script_lens, transparent_out_bytes, legacy_in_bytes=0, shielded_actions=0):
+    """ZIP 317 with ZIP 273's v7 input term: ceiling((5T + P) / 800); outputs ceiling(out_bytes / 34); grace 2."""
+    P = sum(pq_input_fee_bytes(L) for L in pq_input_script_lens)
+    inp = -(-(5 * legacy_in_bytes + P) // 800)
+    out = -(-transparent_out_bytes // 34)
+    return max(2, max(inp, out) + shielded_actions)
+
+
+MARGINAL_FEE = 5_000
+PQ_DUST = 57            # ZIP 273: a PQ output is dust below 57 zatoshis
+P2PKH_OUT_BYTES = 34    # 8 value + 1 length + 25 script
+PQ_OUT_BYTES = 42       # ZIP 273
+
+
 def commitment(body_bytes):
     return hashlib.blake2b(body_bytes, digest_size=32, person=b"ZcashIP273Script").digest()
 
@@ -107,6 +135,18 @@ def parse_pushes(script):
         else:
             raise ValueError("not a push-only input script")
     return items
+
+
+def script_num(x):
+    """An integer, or a minimally encoded script number of at most 4 bytes (e.g. ZIP 48's 01 11 for k = 17)."""
+    if isinstance(x, int):
+        return x
+    if len(x) > 4 or (x and x[-1] & 0x7F == 0 and (len(x) == 1 or not x[-2] & 0x80)):
+        raise ValueError("not a minimal script number")
+    if not x:
+        return 0
+    v = int.from_bytes(x, "little")
+    return -(v & ~(0x80 << 8 * (len(x) - 1))) if x[-1] & 0x80 else v
 
 
 def evaluate(input_script_bytes, commit, digest32):
@@ -139,7 +179,10 @@ def evaluate(input_script_bytes, commit, digest32):
             stack.append(int(ok) if op == OP_CHECKPQSIG else n + int(ok))
         elif op == OP_NUMEQUAL:
             b, a = stack.pop(), stack.pop()
-            stack.append(int(a == b))
+            try:
+                stack.append(int(script_num(a) == script_num(b)))
+            except ValueError:
+                return False
         else:
             return False
     return len(stack) == 1 and stack[0] == 1
