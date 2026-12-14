@@ -10,6 +10,7 @@ This kit lets you check our claims in about a minute, offline, with plain `pytho
 
     python3 check.py                                      # 28 checks
     python3 check.py --kat path/to/bonsai/vectors/kat.json   # + every case of the Bonsai reference vectors (65 checks)
+    python3 check.py --tv path/to/zcash-test-vectors          # + the ZIP 273 Bonsai spends of zcash-test-vectors#165
 
 What it checks:
 
@@ -45,6 +46,10 @@ refused, 17 accepted) was mined by Zebra on regtest.
 
 Changes in 0.1.1: our evaluator reads a `01 k` threshold push as a script number (0.1.0 compared it as bytes, so
 valid spends with k above 16 failed), and `rbonsai/rozec_script.py` gained the ZIP 317 / ZIP 273 fee helpers.
+
+With `--tv`, every row of `zip_0273_bonsai.json` in both `json/` (wire byte order) and `zcash/` (commitment and
+digest reversed) gets the expected `signature_valid` and `valid`, the same `signing_message`, and the single-key body
+of its key. The vectors are read as data only.
 
 You can recompute the ZIP 248 digests from the raw hex with your own library and compare them, so the kit does not ask
 you to trust our transaction code.

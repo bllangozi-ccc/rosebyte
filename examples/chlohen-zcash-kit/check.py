@@ -4,6 +4,7 @@
 
   python3 check.py                       # everything below (about a minute; the custody key takes ~30 s)
   python3 check.py --kat PATH/kat.json   # also all cases of the Bonsai reference vectors (valargroup/bonsai)
+  python3 check.py --tv PATH             # also the ZIP 273 vectors of a zcash-test-vectors checkout (#165)
 
 1. ZIP 48 Revision 1 threshold bodies: sorting, sizes, the k > 16 push.
 2. Public Testnet 2-of-3 spends: each input script is evaluated under the ZIP 273 rules against the spent output's
@@ -116,14 +117,40 @@ def kat(path):
         check(f"{c['name']}: verdict {'valid' if c['valid'] else 'invalid'}", got == c["valid"])
 
 
+def zip273_tv(root):
+    """zcash/zcash-test-vectors ZIP 273 spends (#165): json/ is in wire byte order; zcash/ reverses commitment and digest."""
+    print("\n5. zcash-test-vectors ZIP 273 Bonsai spends:", root)
+    for flavour, reverse in (("json", False), ("zcash", True)):
+        rows = json.load(open(os.path.join(root, "test-vectors", flavour, "zip_0273_bonsai.json")))
+        fields = [x.strip() for x in rows[1][0].split(",")]
+        for r in rows[2:]:
+            d = dict(zip(fields, r))
+            h = {f: bytes.fromhex(d[f]) for f in ("body", "commitment", "public_key", "signature", "digest", "context",
+                                                   "signing_message")}
+            if reverse:
+                h["commitment"], h["digest"] = h["commitment"][::-1], h["digest"][::-1]
+            try:
+                sig_ok = B.verify(h["public_key"], h["digest"], h["context"], h["signature"], {})
+            except ValueError:
+                sig_ok = False
+            valid = sig_ok and RS.commitment(h["body"]) == h["commitment"]
+            check(f"{flavour}/{d['name']}: signature {sig_ok}, valid {valid}, M' and body as given",
+                  sig_ok == d["signature_valid"] and valid == d["valid"]
+                  and h["signing_message"] == B.m_prime(h["digest"], h["context"])
+                  and h["body"] == b"\x28" + h["public_key"] + b"\xba")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--kat", help="path to vectors/kat.json of valargroup/bonsai")
+    ap.add_argument("--tv", help="path to a zcash/zcash-test-vectors checkout with the ZIP 273 Bonsai vectors (#165)")
     a = ap.parse_args()
     zip48_bodies()
     testnet()
     zip273_vectors()
     if a.kat:
         kat(a.kat)
+    if a.tv:
+        zip273_tv(a.tv)
     print(f"\n{sum(results)} of {len(results)} checks pass")
     sys.exit(0 if all(results) else 1)
