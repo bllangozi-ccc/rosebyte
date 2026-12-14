@@ -1,4 +1,4 @@
-# ChloHen Zcash PQ kit 0.1.1
+# ChloHen Zcash PQ kit 0.1.2
 
 **ChloHen** is Jack n Rose's set of quantum-safe key tools. For Zcash NU8 it has:
 
@@ -43,6 +43,30 @@ layouts of zcash/zcash-test-vectors#165: `json/` (wire byte order), `zcash/` (co
 `rust/`, plus `zip_0048_pq.full.json` with the signatures and the refused key sets. These are our
 reading of ZIP 273 and ZIP 48, not reviewed by the ZIP authors. A 17-of-20 spend of the same shape (16 approvals
 refused, 17 accepted) was mined by Zebra on regtest.
+
+**ZIP 48 policies, keys and signing roles (new in 0.1.2).** ZIP 48 leaves open how cosigners encode a key batch and
+a policy, and how they compare policies. Our proposal, with tests:
+
+    python3 test_policy.py      # 33 checks: encodings, fingerprint, 9-digit code, append-only updates (~20 s)
+    python3 test_own_keys.py    # 9 checks: the ZIP 48 key path and each wallet's own-key check (~50 s)
+    python3 test_adapter.py     # 20 checks: Signer, Combiner, status and Finalizer for PQ threshold inputs
+    python3 check_zip333_vectors.py path/to/librustzcash/zcash_keys/src/keys/transparent/pq/zip_0333.rs
+
+- `chlohen_policy.py`: byte encodings of a batch and a policy that cover every key, including keys of indices that
+  define no address yet; a fingerprint (8 groups of 4 base32 characters, not words, so it can't be mistaken for a
+  seed); a 9-digit code for people to read to each other, made with commit-then-reveal nonces so that a cheating
+  cosigner can't search for keys that give a matching code; ZIP 48's update rules. `policy-vectors.json` holds fixed
+  vectors.
+- `zip48_keys.py`: ZIP 32 registered key derivation and the ZIP 48 key path, from the ZIP texts. It reproduces the 3
+  official ZIP 32 registered vectors, the 7 official ZIP 333 vectors and 6 ZIP 48 path values published by
+  zakura-core/wallet-libraries (all read as data). No Mainnet keys while ZIP 48's context string is provisional.
+- `pczt_adapter.py`: ZIP 48's roles on the data a PCZT v3 PQ input carries (body, commitment, digest, key origins,
+  per-key signatures): the Signer conditions, including that the body is the policy's own; a Combiner that refuses
+  two different signatures for one key; a status of valid and missing signatures; and a Finalizer that takes exactly
+  k signatures under one of three rules for a bad signature (strict, resilient, triage). Reading and writing PCZT
+  files waits for the stable PCZT v3 release (zcash/librustzcash#3598). On regtest, a 3-of-5 ZIP 48 address was
+  funded and spent through these roles with one damaged signature skipped.
+- `zip_0048_pq.py` now also writes a 20-of-20 case (`01 14`, a 157,146-byte input script, as in ZIP 48's table).
 
 Changes in 0.1.1: our evaluator reads a `01 k` threshold push as a script number (0.1.0 compared it as bytes, so
 valid spends with k above 16 failed), and `rbonsai/rozec_script.py` gained the ZIP 317 / ZIP 273 fee helpers.

@@ -124,6 +124,8 @@ def build(custody=True):
     add(case(sg, "16-of-16, largest k pushed as OP_16", 16, 16, list(range(16)), valid=True))
     add(case(sg, "17-of-20, k pushed as 01 11", 20, 17, list(range(17)), valid=True,
              note="k > 16 is pushed as the one-byte script number 0x11"))
+    add(case(sg, "20-of-20, largest n and k (01 14, 5-byte CompactSize)", 20, 20, list(range(20)), valid=True,
+             note="the largest ZIP 48 row: body pushed with OP_PUSHDATA2, k pushed as 01 14, input script over 65,535 bytes"))
     add(case(sg, "2-of-3, unsorted body", 3, 2, [0, 1], valid=True, signer_accepts=False, order=[2, 0, 1],
              note="consensus does not check the key order; a ZIP 48 signer refuses the body"))
     # negative cases, all on 2-of-3
