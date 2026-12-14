@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TNWG offline · Zcash Testnet wallet from your own dice · Jack n Rose</title>
+<meta name="description" content="Make a Zcash Testnet wallet in your browser, offline. Your dice are mixed with your device's randomness, the seed is split into ChloHen sections, and nothing ever leaves the page.">
+<link rel="canonical" href="https://jacknrose.co.uk/tnwg/offline">
+<style>
+:root{--paper:#F5F6F8;--card:#FFFFFF;--ink:#1D2330;--ink2:#4A5163;--line:#DCDFE6;--rose:#B83A57;--rose-soft:#F7E6EB;--gold:#E2A72E;--teal:#1F8A84;--slate:#3E5C9A;--ok:#1E7A4C;--bad:#B42318;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+html{background:var(--paper);color:var(--ink);font:17px/1.55 var(--sans);-webkit-text-size-adjust:100%}
+body{margin:0}
+main{max-width:46rem;margin:0 auto;padding:2.2rem 1.2rem 4rem}
+a{color:var(--rose)}
+h1{font-size:2.05rem;line-height:1.15;margin:0 0 .6rem;letter-spacing:-.01em}
+h2{font-size:1.25rem;margin:0 0 .35rem;display:flex;gap:.6rem;align-items:baseline}
+h2 .n{display:inline-grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--ink);color:#fff;font-size:.9rem;flex:none;transform:translateY(-.1rem)}
+p{margin:.4rem 0 .8rem}
+.lead{font-size:1.08rem;color:var(--ink2);max-width:38rem}
+.offline{display:inline-flex;gap:.5rem;align-items:center;border:1.5px solid var(--ok);color:var(--ok);border-radius:2rem;padding:.25rem .8rem;font-size:.9rem;font-weight:600;margin:.2rem 0 1.2rem}
+.offline i{width:.55rem;height:.55rem;border-radius:50%;background:var(--ok);display:block}
+.offline.no{border-color:var(--bad);color:var(--bad)}.offline.no i{background:var(--bad)}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.3rem 1.3rem 1.1rem;margin:1.1rem 0}
+.hint{color:var(--ink2);font-size:.92rem}
+button,.btn{font:inherit;font-size:.95rem;font-weight:600;border-radius:9px;border:1.5px solid var(--ink);background:var(--ink);color:#fff;padding:.5rem 1rem;cursor:pointer;text-decoration:none;display:inline-block}
+button.quiet,.btn.quiet{background:transparent;color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,.die:focus-visible,summary:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.7rem 0}
+input[type=text],select,textarea{font:inherit;font-size:.95rem;border:1.5px solid var(--line);border-radius:8px;padding:.45rem .6rem;background:#fff;color:var(--ink)}
+textarea{width:100%;font-family:var(--mono);font-size:.85rem}
+label{font-size:.95rem}
+/* the mixing strip */
+.tiles{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;max-width:30rem}
+.tiles span{aspect-ratio:1;border-radius:3px;background:#E6E8ED;transition:background .35s}
+.mixrow{display:grid;grid-template-columns:7.5rem 1fr;gap:.4rem 1rem;align-items:center;margin:.55rem 0}
+.mixrow .lab{font-size:.88rem;color:var(--ink2)}
+.op{font-family:var(--mono);color:var(--ink2);font-size:.85rem}
+/* dice */
+.tray{display:flex;flex-wrap:wrap;gap:1rem;padding:1.1rem;border-radius:12px;background:radial-gradient(circle at 30% 20%,#FDFDFE,#EEF0F4);border:1px solid var(--line);margin:.8rem 0;min-height:6.4rem;align-items:center}
+.die{--c:var(--rose);width:4.2rem;height:4.2rem;border-radius:.9rem;background:linear-gradient(145deg,color-mix(in srgb,var(--c) 82%,#fff),var(--c));box-shadow:inset 0 -5px 0 color-mix(in srgb,var(--c) 70%,#000),0 6px 14px color-mix(in srgb,var(--c) 30%,transparent);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:.55rem;cursor:pointer;border:0;position:relative}
+.die b{width:.72rem;height:.72rem;border-radius:50%;background:#fff;place-self:center;box-shadow:inset 0 1px 1px rgba(0,0,0,.25);visibility:hidden}
+.die[data-v="1"] b:nth-child(5),.die[data-v="2"] b:is(:nth-child(1),:nth-child(9)),.die[data-v="3"] b:is(:nth-child(1),:nth-child(5),:nth-child(9)),
+.die[data-v="4"] b:is(:nth-child(1),:nth-child(3),:nth-child(7),:nth-child(9)),.die[data-v="5"] b:is(:nth-child(1),:nth-child(3),:nth-child(5),:nth-child(7),:nth-child(9)),
+.die[data-v="6"] b:is(:nth-child(1),:nth-child(3),:nth-child(4),:nth-child(6),:nth-child(7),:nth-child(9)){visibility:visible}
+.die.rolling{animation:tumble .9s cubic-bezier(.3,.7,.4,1)}
+@keyframes tumble{0%{transform:translateY(-1.4rem) rotate(-200deg) scale(.85)}55%{transform:translateY(.3rem) rotate(20deg)}75%{transform:translateY(-.25rem) rotate(-6deg)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.die.rolling{animation:none}.tiles span{transition:none}}
+.record{font-family:var(--mono);font-size:.9rem;background:var(--paper);border-radius:6px;padding:.15rem .45rem}
+/* results */
+.addr{font-family:var(--mono);font-size:.82rem;word-break:break-all;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:.6rem .7rem;margin:.35rem 0}
+.addr small{display:block;font-family:var(--sans);color:var(--ink2);font-size:.8rem;margin-bottom:.15rem}
+.msg{font-weight:600;margin:.6rem 0}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.words{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr));gap:.3rem;counter-reset:w;margin:.6rem 0}
+.words span{font-family:var(--mono);font-size:.88rem;background:var(--rose-soft);border-radius:6px;padding:.2rem .45rem}
+.words span::before{counter-increment:w;content:counter(w) ". ";color:var(--ink2)}
+details{margin:.6rem 0}summary{cursor:pointer;font-weight:600}
+footer{color:var(--ink2);font-size:.85rem;margin-top:2rem}
+[hidden]{display:none!important}
+@media (max-width:540px){html{font-size:16px}h1{font-size:1.65rem}.mixrow{grid-template-columns:1fr}.tray{gap:.6rem;padding:.8rem}.die{width:3.3rem;height:3.3rem;padding:.45rem}.die b{width:.58rem;height:.58rem}.tiles{gap:2px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Make a Zcash Testnet wallet from your own dice</h1>
+<p class="lead">Roll four dice, or throw real ones. Your throws are mixed with your device's randomness, the seed is split into ChloHen sections, and you get a working Zcash Testnet address. Everything happens inside this page.</p>
+<p class="offline" id="status"><i></i><span>Starting…</span></p>
+
+<section aria-labelledby="h-sys">
+  <h2 id="h-sys"><span class="n">1</span>Your device's randomness</h2>
+  <p class="hint">32 random bytes from your browser's cryptographic generator. Each tile is one byte.</p>
+  <div class="mixrow"><span class="lab">Device</span><div class="tiles" id="t-sys" aria-hidden="true"></div></div>
+  <div class="row"><button class="quiet" type="button" id="b-sys">Draw new randomness</button></div>
+</section>
+
+<section aria-labelledby="h-dice">
+  <h2 id="h-dice"><span class="n">2</span>Your dice</h2>
+  <p class="hint">Roll here, or throw real six-sided dice and click each die until it shows what you threw. Real dice mean the result does not depend on trusting this device alone.</p>
+  <div class="tray" id="tray" aria-label="Dice"></div>
+  <div class="row">
+    <button type="button" id="b-roll">Roll the dice</button>
+    <button class="quiet" type="button" id="b-add">Add a die</button>
+    <button class="quiet" type="button" id="b-remove">Remove a die</button>
+  </div>
+  <details>
+    <summary>Throwing many real dice?</summary>
+    <p class="hint">Type every throw, in order, separated by spaces. Around 100 throws of a six-sided die carry as much randomness as the device's 32 bytes, so the wallet is then fully random even if you do not trust this device at all.</p>
+    <textarea id="many" rows="3" placeholder="3 6 1 4 2 5 …" spellcheck="false"></textarea>
+    <div class="row"><button class="quiet" type="button" id="b-many">Use these throws</button></div>
+  </details>
+  <p>Dice record: <span class="record" id="rec">–</span></p>
+  <div class="mixrow"><span class="lab">Seed fingerprint</span><div class="tiles" id="t-mix" aria-hidden="true"></div></div>
+  <p class="hint">The device bytes and the dice record are each hashed (SHA-256, under separate labels) and the two results are combined into the seed. If either source is truly random, the seed is too. These tiles show the seed's public fingerprint, never the seed itself: change one die and the whole pattern changes.</p>
+</section>
+
+<section aria-labelledby="h-sec">
+  <h2 id="h-sec"><span class="n">3</span>Split the seed into sections</h2>
+  <p class="hint">Give each section to a different person or place. Any chosen number of them rebuild the wallet; fewer reveal nothing.</p>
+  <div class="row">
+    <label>Sections <select id="total"></select></label>
+    <label>Needed to rebuild <select id="need"></select></label>
+  </div>
+  <div id="holders"></div>
+  <div class="row"><button type="button" id="b-make" disabled>Make my wallet</button></div>
+</section>
+
+<section aria-labelledby="h-out" id="out" hidden>
+  <h2 id="h-out"><span class="n">4</span>Your Testnet wallet</h2>
+  <p class="msg ok" id="out-msg"></p>
+  <div id="addrs"></div>
+  <div class="row" id="files"></div>
+  <p class="hint">Save the public file and every section now: they are not kept anywhere. The public file holds viewing keys and addresses only. Each section file is a secret for its holder.</p>
+  <details id="phrase-box">
+    <summary>Show the 24 words, to import into a Testnet wallet</summary>
+    <p class="hint">Anyone who sees these words controls this Testnet wallet. Only show them on a device and in a room you trust.</p>
+    <div class="row"><button class="quiet" type="button" id="b-phrase">Show the words</button><button class="quiet" type="button" id="b-hide" hidden>Hide the words</button></div>
+    <div class="words" id="words"></div>
+  </details>
+</section>
+
+<section aria-labelledby="h-rb">
+  <h2 id="h-rb">Check or rebuild a wallet</h2>
+  <p class="hint">Choose a public file and enough section files, from this page or from <code>tnwg.py</code>. The sections are checked against the public file and the addresses are rebuilt here.</p>
+  <div class="row"><input type="file" id="rb-files" multiple accept=".json,application/json"><button class="quiet" type="button" id="b-rb">Check</button></div>
+  <p class="msg" id="rb-msg"></p>
+  <div id="rb-addrs"></div>
+</section>
+
+<footer>
+  <p>Zcash <b>Testnet only</b>: never send real ZEC to these addresses or reuse this seed for real funds. Not independently audited.</p>
+  <p>ChloHen TNWG 0.2.0, offline edition. Keys come from the official Zcash key library (zcash_keys), compiled into this page; it has no way to reach the network, and this page's security policy blocks every connection. Save this page and open it with your network switched off to be sure. Apache-2.0 · <a href="https://jacknrose.co.uk/tnwg">jacknrose.co.uk/tnwg</a> · AiA (AI-assisted).</p>
+</footer>
+</main>
+<script>
+"use strict";
+(() => {
+  const WASM_B64 = "/*WASM_B64*/";
+  const $ = (id) => document.getElementById(id);
+  const COLOURS = ["var(--rose)", "var(--gold)", "var(--teal)", "var(--slate)"];
+  let W = null, sys = new Uint8Array(32), dice = [0, 0, 0, 0], made = null, many = null;
+
+  function call(req) {
+    const enc = new TextEncoder().encode(JSON.stringify(req));
+    const p = W.tnwg_alloc(enc.length);
+    new Uint8Array(W.memory.buffer, p, enc.length).set(enc);
+    const r = W.tnwg_call(p, enc.length);
+    W.tnwg_free(p, enc.length);
+    const n = new DataView(W.memory.buffer).getUint32(r, true);
+    const out = new TextDecoder().decode(new Uint8Array(W.memory.buffer, r + 4, n).slice());
+    W.tnwg_free(r, n + 4);
+    return JSON.parse(out);
+  }
+  const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  const rnd = (n) => crypto.getRandomValues(new Uint8Array(n));
+  function rollOne() { for (;;) { const b = rnd(1)[0]; if (b < 252) return (b % 6) + 1; } }
+
+  function paintTiles(el, bytes) {
+    if (!el.children.length) for (let i = 0; i < 32; i++) el.append(document.createElement("span"));
+    [...el.children].forEach((t, i) => {
+      if (!bytes) { t.style.background = ""; return; }
+      const v = bytes[i];   // top two bits pick a die colour, the rest its strength
+      t.style.background = `color-mix(in srgb, ${COLOURS[v >> 6]} ${35 + Math.round((v & 63) / 63 * 65)}%, #fff)`;
+    });
+  }
+  function drawDice(rolling) {
+    const tray = $("tray"); tray.replaceChildren();
+    if (many) {
+      const p = document.createElement("p"); p.className = "hint";
+      p.textContent = `Using ${many.length} typed throws. Clear the box and choose "Use these throws" to go back to the four dice.`;
+      tray.append(p); return;
+    }
+    dice.forEach((v, i) => {
+      const d = document.createElement("button");
+      d.type = "button"; d.className = "die" + (rolling ? " rolling" : "");
+      d.style.setProperty("--c", COLOURS[i % 4]);
+      d.dataset.v = v || "";
+      d.setAttribute("aria-label", v ? `Die ${i + 1} shows ${v}. Click to change.` : `Die ${i + 1}, not thrown yet. Click to set.`);
+      for (let k = 0; k < 9; k++) d.append(document.createElement("b"));
+      d.onclick = () => { dice[i] = (dice[i] % 6) + 1; update(); };
+      tray.append(d);
+    });
+  }
+  function update(rolling) {
+    drawDice(rolling);
+    const vals = many || dice;
+    const ready = W && vals.length && vals.every((v) => v >= 1 && v <= 6);
+    $("b-make").disabled = !ready;
+    if (!ready) { $("rec").textContent = "throw every die first"; paintTiles($("t-mix"), null); return; }
+    const r = call({ op: "mix", system: hex(sys), dice: vals.join(" "), sides: 6 });
+    if (r.error) { $("rec").textContent = r.message; return; }
+    $("rec").textContent = r.dice_record.length > 60 ? r.dice_record.slice(0, 57) + "…" : r.dice_record;
+    // show the seed's fingerprint pattern (never the seed itself)
+    const fp = r.seed_fingerprint.match(/../g).map((h) => parseInt(h, 16));
+    paintTiles($("t-mix"), fp);
+  }
+  function newSys() { sys = rnd(32); paintTiles($("t-sys"), sys); update(); }
+
+  function fillSelects() {
+    const t = $("total"), n = $("need");
+    for (let i = 2; i <= 7; i++) t.append(new Option(String(i), String(i), i === 3, i === 3));
+    const refill = () => {
+      const tot = +t.value, keep = +n.value || 2; n.replaceChildren();
+      for (let i = 2; i <= tot; i++) n.append(new Option(String(i), String(i), false, i === Math.min(keep, tot)));
+      const box = $("holders"); const old = [...box.querySelectorAll("input")].map((x) => x.value); box.replaceChildren();
+      for (let i = 1; i <= tot; i++) {
+        const l = document.createElement("label"); l.className = "row";
+        const inp = document.createElement("input"); inp.type = "text"; inp.maxLength = 40; inp.placeholder = "Holder (optional)"; inp.value = old[i - 1] || "";
+        l.append(`Section ${i} `, inp); box.append(l);
+      }
+    };
+    t.onchange = refill; refill();
+  }
+
+  function download(name, obj) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: "application/json" }));
+    a.download = name; a.className = "btn quiet"; a.textContent = "Save " + name;
+    a.onclick = () => setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    return a;
+  }
+  function showAddrs(box, addrs) {
+    box.replaceChildren();
+    for (const a of addrs) {
+      for (const [k, label] of [["unified", "Unified address (Orchard, Sapling and transparent)"], ["transparent", "Transparent address"]]) {
+        if (!a[k]) continue;
+        const d = document.createElement("div"); d.className = "addr";
+        const s = document.createElement("small"); s.textContent = `${label}, index ${a.index}`;
+        d.append(s, a[k]); box.append(d);
+      }
+    }
+  }
+
+  function make() {
+    const tot = +$("total").value, need = +$("need").value;
+    const holders = {};
+    [...$("holders").querySelectorAll("input")].forEach((x, i) => { if (x.value.trim()) holders[String(i + 1)] = x.value.trim(); });
+    const r = call({ op: "new", system: hex(sys), coef: hex(rnd(32 * (need - 1))), dice: (many || dice).join(" "), sides: 6,
+      need, total: tot, holders, count: 2, created: Math.floor(Date.now() / 1000) });
+    if (r.error) { $("out").hidden = false; $("out-msg").className = "msg bad"; $("out-msg").textContent = r.message; return; }
+    made = r;
+    $("out").hidden = false; $("out-msg").className = "msg ok";
+    $("out-msg").textContent = `Wallet made. Any ${need} of the ${tot} sections rebuild it. Seed fingerprint ${r.public.seed_fingerprint.slice(0, 16)}…`;
+    showAddrs($("addrs"), r.public.addresses);
+    const files = $("files"); files.replaceChildren(download("tnwg.public.json", r.public));
+    for (const s of r.sections) files.append(download(`tnwg.section-${s.x}.json`, s));
+    $("words").replaceChildren(); $("b-hide").hidden = true; $("b-phrase").hidden = false;
+    $("out").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    newSys();               // the next wallet starts from fresh randomness
+  }
+  function showPhrase() {
+    if (!made) return;
+    const r = call({ op: "rebuild", public: made.public, sections: made.sections.slice(0, made.public.need), phrase: true });
+    if (r.error) return;
+    $("words").replaceChildren(...r.phrase.split(" ").map((w) => { const s = document.createElement("span"); s.textContent = w; return s; }));
+    $("b-phrase").hidden = true; $("b-hide").hidden = false;
+  }
+
+  async function rebuildFromFiles() {
+    const files = [...$("rb-files").files], msg = $("rb-msg");
+    msg.className = "msg"; $("rb-addrs").replaceChildren();
+    if (!files.length) { msg.className = "msg bad"; msg.textContent = "Choose the public file and the section files first."; return; }
+    let pub = null; const secs = [];
+    for (const f of files) {
+      let j; try { j = JSON.parse(await f.text()); } catch (e) { msg.className = "msg bad"; msg.textContent = `${f.name} is not a TNWG file.`; return; }
+      if (j.format === "chlohen-tnwg-public-1") pub = j; else if (j.format === "chlohen-tnwg-section-1") secs.push(j);
+    }
+    if (!pub) { msg.className = "msg bad"; msg.textContent = "No public file (tnwg.public.json) among the files you chose."; return; }
+    const r = call({ op: "rebuild", public: pub, sections: secs, count: Math.min(pub.addresses ? pub.addresses.length : 1, 20) || 1 });
+    if (r.error) { msg.className = "msg bad"; msg.textContent = r.message.charAt(0).toUpperCase() + r.message.slice(1) + "."; return; }
+    msg.className = "msg ok"; msg.textContent = `The sections rebuild this wallet. Seed fingerprint ${r.seed_fingerprint.slice(0, 16)}…`;
+    showAddrs($("rb-addrs"), r.addresses);
+  }
+
+  async function start() {
+    const st = $("status");
+    try {
+      const bin = Uint8Array.from(atob(WASM_B64), (c) => c.charCodeAt(0));
+      const mod = await WebAssembly.compile(bin);
+      if (WebAssembly.Module.imports(mod).length) throw new Error("unexpected imports");
+      W = (await WebAssembly.instantiate(mod, {})).exports;
+      st.lastChild.textContent = navigator.onLine === false ? "Offline: your network is off, and nothing on this page can use it anyway" :
+        "Working offline: nothing on this page can send anything";
+    } catch (e) {
+      st.classList.add("no"); st.lastChild.textContent = "This browser could not start the wallet maker (WebAssembly is needed).";
+      return;
+    }
+    fillSelects(); newSys();
+    $("b-sys").onclick = newSys;
+    $("b-roll").onclick = () => { many = null; dice = dice.map(rollOne); update(true); };
+    $("b-add").onclick = () => { if (!many && dice.length < 12) { dice.push(0); update(); } };
+    $("b-remove").onclick = () => { if (!many && dice.length > 1) { dice.pop(); update(); } };
+    $("b-many").onclick = () => {
+      const v = $("many").value.trim();
+      if (!v) { many = null; update(); return; }
+      const vals = v.split(/[^0-9]+/).filter(Boolean).map(Number);
+      if (!vals.length || vals.some((x) => x < 1 || x > 6)) { $("rec").textContent = "Use only the numbers 1 to 6."; return; }
+      many = vals; update();
+    };
+    $("b-make").onclick = make;
+    $("b-phrase").onclick = showPhrase;
+    $("b-hide").onclick = () => { $("words").replaceChildren(); $("b-hide").hidden = true; $("b-phrase").hidden = false; };
+    $("b-rb").onclick = rebuildFromFiles;
+  }
+  start();
+})();
+</script>
+</body>
+</html>

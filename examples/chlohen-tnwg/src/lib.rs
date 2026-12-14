@@ -80,6 +80,147 @@ impl Seed {
     }
 }
 
+/// The dice record that goes into the mix: `d<sides>:v1,v2,...` (each value 1..=sides, 1 to 1000 throws).
+/// Anything that is not a digit separates throws, so "3 6 1 4", "3,6,1,4" and "3-6-1-4" are the same.
+pub fn dice_record(input: &str, sides: u32) -> Result<String, Error> {
+    if !(2..=100).contains(&sides) {
+        return Err(err("bad-dice", "dice must have 2 to 100 sides"));
+    }
+    let mut vals = Vec::new();
+    for part in input
+        .split(|c: char| !c.is_ascii_digit())
+        .filter(|p| !p.is_empty())
+    {
+        let v: u32 = part
+            .parse()
+            .map_err(|_| err("bad-dice", "not a dice value"))?;
+        if v == 0 || v > sides {
+            return Err(err(
+                "bad-dice",
+                format!("{} is not a value on a {}-sided die", v, sides),
+            ));
+        }
+        vals.push(v.to_string());
+    }
+    if vals.is_empty() || vals.len() > 1000 {
+        return Err(err("bad-dice", "give 1 to 1000 dice values"));
+    }
+    Ok(format!("d{}:{}", sides, vals.join(",")))
+}
+
+/// Mix the system's randomness with a dice record: SHA-256 of each, each under its own label, XORed.
+/// The result is uniformly random if either input is, so the dice can only add randomness, never remove it.
+pub fn mix_entropy(system: &[u8; ENTROPY_LEN], dice_record: &str) -> Zeroizing<[u8; ENTROPY_LEN]> {
+    use sha2::{Digest, Sha256};
+    let a = Sha256::new()
+        .chain_update(b"chlohen-tnwg-mix-1|system|")
+        .chain_update(system)
+        .finalize();
+    let b = Sha256::new()
+        .chain_update(b"chlohen-tnwg-mix-1|dice|")
+        .chain_update(dice_record.as_bytes())
+        .finalize();
+    let mut out = Zeroizing::new([0u8; ENTROPY_LEN]);
+    for i in 0..ENTROPY_LEN {
+        out[i] = a[i] ^ b[i];
+    }
+    out
+}
+
+/// ChloHen sections: Shamir secret sharing over GF(2^8) (polynomial 0x11b, generator 3), byte for byte the
+/// same as `chlohen_key.py`, so sections made here and by the Python tool are interchangeable.
+pub mod sections {
+    fn tables() -> ([u8; 512], [u8; 256]) {
+        let (mut exp, mut log) = ([0u8; 512], [0u8; 256]);
+        let mut x: u16 = 1;
+        for (i, e) in exp.iter_mut().take(255).enumerate() {
+            *e = x as u8;
+            log[x as usize] = i as u8;
+            x ^= (x << 1) ^ if x & 0x80 != 0 { 0x11b } else { 0 };
+            x &= 0xff;
+        }
+        for i in 255..512 {
+            exp[i] = exp[i - 255];
+        }
+        (exp, log)
+    }
+    fn gmul(t: &([u8; 512], [u8; 256]), a: u8, b: u8) -> u8 {
+        if a == 0 || b == 0 {
+            0
+        } else {
+            t.0[t.1[a as usize] as usize + t.1[b as usize] as usize]
+        }
+    }
+    fn gdiv(t: &([u8; 512], [u8; 256]), a: u8, b: u8) -> u8 {
+        if a == 0 {
+            0
+        } else {
+            t.0[(t.1[a as usize] as usize + 255 - t.1[b as usize] as usize) % 255]
+        }
+    }
+    /// Split `secret` into sections 1..=total, any `need` of which rebuild it. `coef` supplies the random
+    /// coefficients: (need - 1) bytes per secret byte, from a cryptographic random source.
+    pub fn split(secret: &[u8], total: u8, need: u8, coef: &[u8]) -> Vec<(u8, Vec<u8>)> {
+        assert!(1 <= need && need <= total);
+        let k = need as usize - 1;
+        assert_eq!(
+            coef.len(),
+            secret.len() * k,
+            "need (need-1) random bytes per secret byte"
+        );
+        let t = tables();
+        (1..=total)
+            .map(|x| {
+                let y = secret
+                    .iter()
+                    .enumerate()
+                    .map(|(b, s)| {
+                        let c = &coef[b * k..(b + 1) * k];
+                        let mut acc = 0u8;
+                        for a in c.iter().rev() {
+                            acc = gmul(&t, acc, x) ^ a;
+                        }
+                        gmul(&t, acc, x) ^ s
+                    })
+                    .collect();
+                (x, y)
+            })
+            .collect()
+    }
+    /// Rebuild the secret from `need` distinct sections.
+    pub fn combine(points: &[(u8, Vec<u8>)]) -> Vec<u8> {
+        let t = tables();
+        let n = points[0].1.len();
+        let mut out = vec![0u8; n];
+        for (i, (xi, yi)) in points.iter().enumerate() {
+            let mut li = 1u8;
+            for (j, (xj, _)) in points.iter().enumerate() {
+                if i != j {
+                    li = gmul(&t, li, gdiv(&t, *xj, xj ^ xi));
+                }
+            }
+            for b in 0..n {
+                out[b] ^= gmul(&t, yi[b], li);
+            }
+        }
+        out
+    }
+    /// The check stored for each section in the public file (as `tnwg.py`).
+    pub fn commitment(fp: &str, x: u8, y: &[u8]) -> String {
+        use sha2::{Digest, Sha256};
+        hex::encode(
+            Sha256::new()
+                .chain_update(b"chlohen-tnwg-share-1|")
+                .chain_update(fp.as_bytes())
+                .chain_update(b"|")
+                .chain_update([x])
+                .chain_update(b"|")
+                .chain_update(y)
+                .finalize(),
+        )
+    }
+}
+
 /// Seed fingerprint (ZIP 32), safe to show: identifies the seed without revealing it.
 pub fn seed_fingerprint(seed: &[u8]) -> String {
     hex::encode(

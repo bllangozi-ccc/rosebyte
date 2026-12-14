@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 the RoseByte authors. See NOTICE.
 //! ChloHen TNWG command line. Testnet only: the network is fixed in this file.
-use chlohen_tnwg::{derive, Error, Seed};
+use chlohen_tnwg::{derive, dice_record, mix_entropy, Error, Seed};
 use serde_json::json;
 use std::io::Read;
 use zcash_protocol::consensus::TEST_NETWORK;
 
 const USAGE: &str = "chlohen-tnwg — Zcash TESTNET wallet key and address generator
 
-  chlohen-tnwg new --out FILE            make a new seed; entropy goes to FILE (mode 600), never the screen
+  chlohen-tnwg new --out FILE [--dice '3 6 1 4' [--sides 6]]
+                                         make a new seed; entropy goes to FILE (mode 600), never the screen.
+                                         With --dice, your own dice throws are mixed into the system randomness.
   chlohen-tnwg derive [--account N] [--count K]   seed on stdin (entropy:HEX or 24 words) → viewing keys + addresses
   chlohen-tnwg phrase                    seed on stdin → the 24 words, to import into a Testnet wallet
 
@@ -46,12 +48,29 @@ fn run(args: Vec<String>) -> Result<(), Error> {
                 .position(|a| a == "--out")
                 .and_then(|i| args.get(i + 1))
                 .ok_or(Error("bad-arg", "new needs --out FILE".into()))?;
-            let seed = Seed::generate()?;
+            let mut seed = Seed::generate()?;
+            let mut rec = None;
+            if let Some(i) = args.iter().position(|a| a == "--dice") {
+                let dice = args.get(i + 1).ok_or(Error(
+                    "bad-arg",
+                    "--dice needs the throws, e.g. \"3 6 1 4\"".into(),
+                ))?;
+                let r = dice_record(dice, arg(&args, "--sides", 6)?)?;
+                let sys: [u8; chlohen_tnwg::ENTROPY_LEN] = hex::decode(seed.entropy_hex().as_str())
+                    .expect("hex")
+                    .try_into()
+                    .expect("32 bytes");
+                seed = Seed::from_entropy(&mix_entropy(&sys, &r)[..])?;
+                rec = Some(r);
+            }
             write_secret(out, &format!("entropy:{}\n", seed.entropy_hex().as_str()))?;
             let z = seed.zip32_seed();
             let mut v = derive(&TEST_NETWORK, &*z, 0, 1)?;
             v["network"] = json!("testnet");
             v["seed_file"] = json!(out);
+            if let Some(r) = rec {
+                v["dice"] = json!(r.split(':').next().unwrap_or(""));
+            }
             println!("{}", serde_json::to_string_pretty(&v).unwrap());
         }
         Some("derive") => {
