@@ -37,8 +37,9 @@ keys, the same output on every run:
 `01 11`, 2-of-3 with high-volume keys), one that consensus accepts but a ZIP 48 signer refuses (unsorted body), six that
 fail (k - 1, k + 1, swapped slots, another digest, short signatures, a body that does not match the commitment), and
 five key sets the builder must refuse. Each case gives the keys as supplied and as used in the body, the body, its
-commitment, the digest, the signer slots, the signatures, the input script, `valid` and `signer_accepts`. Output:
-`zip_0048_pq.json`, `zip_0048_pq.zcash.json` (header row, field names, rows) and `zip_0048_pq.rs`. These are our
+commitment, the digest, the signer slots, the signatures, the input script, `valid` and `signer_accepts`. Output uses the
+layouts of zcash/zcash-test-vectors#165: `json/` (wire byte order), `zcash/` (commitment and digest byte-reversed) and
+`rust/`, plus `zip_0048_pq.full.json` with the signatures and the refused key sets. These are our
 reading of ZIP 273 and ZIP 48, not reviewed by the ZIP authors. A 17-of-20 spend of the same shape (16 approvals
 refused, 17 accepted) was mined by Zebra on regtest.
 

@@ -4,8 +4,9 @@
 
   python3 zip_0048_pq.py [--out DIR] [--no-custody]
 
-Writes DIR/zip_0048_pq.json (our own layout), DIR/zip_0048_pq.zcash.json (header row + field-name row + rows,
-the zcash-test-vectors JSON shape) and DIR/zip_0048_pq.rs (Rust, bytes as hex strings).
+Writes, in the layouts zcash-test-vectors uses (zcash/zcash-test-vectors#165): DIR/json/zip_0048_pq.json (wire byte
+order), DIR/zcash/zip_0048_pq.json (commitment and digest byte-reversed) and DIR/rust/zip_0048_pq.rs, plus
+DIR/zip_0048_pq.full.json with every field, the signatures and the refused key sets.
 
 Every case gives the keys in the order they were supplied, the keys in the order the body uses them (sorted
 ascending as 40-byte strings, except in the unsorted case), the body, its ZIP 273 commitment, the 32-byte signature digest, which keys signed, the signatures under the
@@ -160,52 +161,80 @@ def body_errors(sg):
     return rows
 
 
+SOURCE = "From https://github.com/bllangozi-ccc/rosebyte/blob/chlohen-zcash-kit/examples/chlohen-zcash-kit/zip_0048_pq.py"
+FIELDS = ["name", "n", "k", "keys_supplied", "keys_in_body", "body", "commitment", "digest", "context",
+          "signer_slots", "input_script", "valid", "signer_accepts"]
+REVERSED = ("commitment", "digest")      # the Bitcoin-flavoured (zcash/) files reverse these, as zcash-test-vectors#165 does
+
+
+def rows(cases, flavour):
+    out = []
+    for c in cases:
+        r = dict(c, name=c["name"] + ("" if c["mode"] == "regular" else " [high-volume]"),
+                 context=RS.CONTEXT.hex())
+        if flavour == "zcash":
+            for f in REVERSED:
+                r[f] = bytes.fromhex(r[f])[::-1].hex()
+        out.append([r[f] for f in FIELDS])
+    return out
+
+
 def write(out_dir, cases, errors):
-    os.makedirs(out_dir, exist_ok=True)
+    """Same layouts as zcash-test-vectors: json/ (wire order), zcash/ (commitment and digest reversed), rust/;
+    plus zip_0048_pq.full.json with every field, the signatures and the refused key sets."""
     meta = {"title": "ZIP 48 Revision 1 threshold spends (draft vectors)",
             "zips": ["ZIP 48 Revision 1 (zcash/zips#1542)", "ZIP 273", "ZIP 274"],
             "context": "ZcashT", "commitment": "BLAKE2b-256, personalization ZcashIP273Script",
             "keys": "fixed (K, S) from BLAKE2b of 'ZIP 48 test vectors|<mode>|<i>' with |K (40 bytes) and |S (20 bytes)",
             "generator": "zip_0048_pq.py (RBonsai). Draft, not reviewed by the ZIP authors. AiA (AI-assisted)."}
-    with open(os.path.join(out_dir, "zip_0048_pq.json"), "w") as f:
+    os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, "zip_0048_pq.full.json"), "w") as f:
         json.dump({"meta": meta, "cases": cases, "body_errors": errors}, f, indent=1)
         f.write("\n")
-    fields = ["name", "mode", "n", "k", "keys_supplied", "keys_in_body", "body", "commitment", "digest", "signer_slots",
-              "input_script", "valid", "signer_accepts"]
-    rows = [["From zip_0048_pq.py (draft for zcash/zcash-test-vectors#167). Bytes are hex."], fields]
-    rows += [[c[x] for x in fields] for c in cases]
-    with open(os.path.join(out_dir, "zip_0048_pq.zcash.json"), "w") as f:
-        f.write("[\n" + ",\n".join("    " + json.dumps(r) for r in rows) + "\n]\n")
-    with open(os.path.join(out_dir, "zip_0048_pq.rs"), "w") as f:
+    for flavour in ("json", "zcash"):
+        os.makedirs(os.path.join(out_dir, flavour), exist_ok=True)
+        lines = [[SOURCE], [", ".join(FIELDS)]] + rows(cases, flavour)
+        with open(os.path.join(out_dir, flavour, "zip_0048_pq.json"), "w") as f:
+            f.write("[\n" + ",\n".join("    " + json.dumps(r) for r in lines) + "\n]\n")
+    os.makedirs(os.path.join(out_dir, "rust"), exist_ok=True)
+    with open(os.path.join(out_dir, "rust", "zip_0048_pq.rs"), "w") as f:
         f.write(rust(cases))
 
 
+def _bytes(b, indent):
+    pad = " " * indent
+    chunks = [", ".join("0x%02x" % x for x in b[i:i + 14]) + "," for i in range(0, len(b), 14)]
+    return "\n".join(pad + c for c in chunks)
+
+
 def rust(cases):
-    def s(x):
-        return json.dumps(x)
-    lines = ["// From zip_0048_pq.py (draft for zcash/zcash-test-vectors#167). Bytes are hex strings.",
-             "pub(crate) struct TestVector {",
-             "    pub(crate) name: &'static str,", "    pub(crate) high_volume: bool,",
-             "    pub(crate) n: usize,", "    pub(crate) k: usize,",
-             "    pub(crate) keys_supplied: &'static [&'static str],", "    pub(crate) body: &'static str,",
-             "    pub(crate) commitment: &'static str,", "    pub(crate) digest: &'static str,",
-             "    pub(crate) signer_slots: &'static [usize],", "    pub(crate) input_script: &'static str,",
-             "    pub(crate) valid: bool,", "    pub(crate) signer_accepts: bool,", "}", "",
-             "pub(crate) const TEST_VECTORS: &[TestVector] = &["]
-    for c in cases:
-        lines += ["    TestVector {",
-                  "        name: %s," % s(c["name"]),
-                  "        high_volume: %s," % str(c["mode"] != "regular").lower(),
-                  "        n: %d," % c["n"], "        k: %d," % c["k"],
-                  "        keys_supplied: &[%s]," % ", ".join(s(x) for x in c["keys_supplied"]),
-                  "        keys_in_body: &[%s]," % ", ".join(s(x) for x in c["keys_in_body"]),
-                  "        body: %s," % s(c["body"]), "        commitment: %s," % s(c["commitment"]),
-                  "        digest: %s," % s(c["digest"]),
-                  "        signer_slots: &[%s]," % ", ".join(str(x) for x in c["signer_slots"]),
-                  "        input_script: %s," % s(c["input_script"]),
-                  "        valid: %s," % str(c["valid"]).lower(),
-                  "        signer_accepts: %s," % str(c["signer_accepts"]).lower(), "    },"]
-    return "\n".join(lines + ["];", ""])
+    types = [("name", "&'static str"), ("n", "usize"), ("k", "usize"), ("keys_supplied", "&'static [[u8; 40]]"),
+             ("keys_in_body", "&'static [[u8; 40]]"), ("body", "&'static [u8]"), ("commitment", "[u8; 32]"),
+             ("digest", "[u8; 32]"), ("context", "&'static [u8]"), ("signer_slots", "&'static [usize]"),
+             ("input_script", "&'static [u8]"), ("valid", "bool"), ("signer_accepts", "bool")]
+    out = ["// " + SOURCE, "", "pub(crate) struct TestVector {"]
+    out += ["    pub(crate) %s: %s," % t for t in types] + ["}", "", "pub(crate) const TEST_VECTORS: &[TestVector] = &["]
+    for c, r in zip(cases, rows(cases, "json")):
+        v = dict(zip(FIELDS, r))
+        out.append("    TestVector {")
+        for f, t in types:
+            x = v[f]
+            if t == "&'static str":
+                out.append("        %s: %s," % (f, json.dumps(x)))
+            elif t in ("usize", "bool"):
+                out.append("        %s: %s," % (f, str(x).lower()))
+            elif f == "signer_slots":
+                out.append("        %s: &[%s]," % (f, ", ".join(map(str, x))))
+            elif t == "&'static [[u8; 40]]":
+                out.append("        %s: &[" % f)
+                for pk in x:
+                    out += ["            [", _bytes(bytes.fromhex(pk), 16), "            ],"]
+                out.append("        ],")
+            else:
+                amp = "&" if t.startswith("&") else ""
+                out += ["        %s: %s[" % (f, amp), _bytes(bytes.fromhex(x), 12), "        ],"]
+        out.append("    },")
+    return "\n".join(out + ["];", ""])
 
 
 def main():
