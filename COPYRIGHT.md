@@ -11,3 +11,9 @@ Python package built from them) are licensed under the Apache License 2.0 — se
 `examples/rba2-archive/LICENSE` and `NOTICE`. This exception covers only that folder. The licensed
 RoseByte dictionary, the RoseByte core, the hosted services and the rest of this repository remain
 under the terms above.
+
+## Exception: ChloHen Zcash PQ kit (Apache-2.0)
+
+The ChloHen Zcash PQ kit in `examples/chlohen-zcash-kit/` (RBonsai, our Bonsai implementation, the RoZec ZIP 273 /
+ZIP 48 script code, and public Testnet data) is licensed under the Apache License 2.0 so anyone can read, test and
+audit it freely — see `examples/chlohen-zcash-kit/LICENSE` and `NOTICE`. This exception covers only that folder.

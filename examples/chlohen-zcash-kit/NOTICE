@@ -1,0 +1,8 @@
+ChloHen Zcash PQ kit (RBonsai and the RoZec script code)
+Copyright 2026 the RoseByte authors (Jack n Rose).
+
+Licensed under the Apache License, Version 2.0 (see LICENSE), so anyone can read, test and audit it freely.
+RBonsai is our own implementation of Zcash's Bonsai post-quantum signature scheme (ZPQ-B2SB-160, ZIP 274), written
+from the published specification. data/testnet-threshold-spends.json holds public Zcash Testnet transactions; the
+expected values in check.py section 3 are those published in zcash/zips#1573. The Bonsai reference vectors are not
+included: pass your own copy with --kat. The licensed RoseByte dictionary is not part of this kit.
