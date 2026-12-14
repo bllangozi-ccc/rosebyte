@@ -1,4 +1,4 @@
-# ChloHen Zcash PQ kit 0.1.2
+# ChloHen Zcash PQ kit 0.1.3
 
 **ChloHen** is Jack n Rose's set of quantum-safe key tools. For Zcash NU8 it has:
 
@@ -43,6 +43,12 @@ layouts of zcash/zcash-test-vectors#165: `json/` (wire byte order), `zcash/` (co
 `rust/`, plus `zip_0048_pq.full.json` with the signatures and the refused key sets. These are our
 reading of ZIP 273 and ZIP 48, not reviewed by the ZIP authors. A 17-of-20 spend of the same shape (16 approvals
 refused, 17 accepted) was mined by Zebra on regtest.
+
+**New in 0.1.3.**
+- `draft-zip-policy-hash.md`: the policy encoding, policy hash and short confirmation code written as a draft ZIP, the
+  "separate proposal" that the review of zcash/zips#1542 left open. Not submitted.
+- `budget_pool.py` (`python3 test_budget_pool.py`, 13 checks): one Bonsai key's signature budget split into sectors
+  for several signing machines, following RFC 10033's sectorization, with alarms and advice to rotate.
 
 **ZIP 48 policies, keys and signing roles (new in 0.1.2).** ZIP 48 leaves open how cosigners encode a key batch and
 a policy, and how they compare policies. Our proposal, with tests:
