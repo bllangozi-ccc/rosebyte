@@ -3,14 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TNWG offline · Zcash Testnet wallet from your own dice, coins or phrase · Jack n Rose</title>
-<meta name="description" content="Make a Zcash Testnet wallet in your browser, offline. Roll dice or flip coins (mixed with your device's randomness) or split an existing 24-word phrase into ChloHen sections. Nothing ever leaves the page.">
+<title>Zcash wallet generator, offline: dice, coins or seed phrase (Testnet) · ChloHen TNWG</title>
+<meta name="description" content="Free offline Zcash wallet generator: make a Zcash Testnet wallet and 24-word seed phrase in your browser from dice, coin flips or your device's randomness, or split an existing seed phrase into ChloHen backup sections. Open source, one HTML file, no network.">
+<meta name="keywords" content="Zcash wallet generator, ZEC wallet generator, offline wallet generator, seed phrase generator, dice wallet, coin flip entropy, BIP39, Zcash Testnet, paper wallet, Shamir backup">
+<meta property="og:title" content="Zcash wallet generator, offline (Testnet) · ChloHen TNWG">
+<meta property="og:description" content="Make a Zcash Testnet wallet from dice, coins or your own seed phrase, offline, and split it into backup sections.">
+<meta property="og:url" content="https://jacknrose.co.uk/tnwg/offline"><meta property="og:type" content="website">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://jacknrose.co.uk/tnwg/offline">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ChloHen TNWG: offline Zcash wallet generator (Testnet)", "alternateName": ["Zcash wallet generator", "ZEC Testnet wallet generator", "TNWG"], "url": "https://jacknrose.co.uk/tnwg/offline", "description": "Free, open-source offline Zcash Testnet wallet generator. Makes a 24-word seed phrase, viewing keys and Unified addresses from dice, coin flips or device randomness, or splits an existing phrase into ChloHen K-of-N backup sections. Runs in one HTML file with no network access.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "softwareVersion": "0.2.2", "downloadUrl": "https://jacknrose.co.uk/downloads/chlohen-tnwg-offline-0.2.2.html", "publisher": {"@type": "Organization", "name": "Jack n Rose", "url": "https://jacknrose.co.uk/"}}</script>
 <style>
 :root{--bg:#1d1726;--panel:rgba(49,40,60,.74);--panel2:rgba(40,32,50,.62);--edge:rgba(240,186,128,.16);--edge2:rgba(240,186,128,.32);
 --txt:#f7f0e9;--mut:#bcab9b;--dim:#8c7c6e;--acc:#f8a93c;--acc2:#e0731c;--glow:rgba(248,169,60,.5);--warn:#ffd15c;--bad:#ff6a5a;--good:#8fd06a;
---mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;--sans:Inter,system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+--ease:cubic-bezier(.2,.7,.2,1);--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;--sans:Inter,system-ui,"Segoe UI",Roboto,Arial,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{font:14px/1.5 var(--sans);color:var(--txt);min-height:100vh;overflow-x:hidden;
@@ -24,13 +29,48 @@ code,.mono{font-family:var(--mono)}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* top bar */
-.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.intro{margin:0 0 12px;color:var(--mut);font-size:13px}.intro b{color:var(--txt);font-weight:600}
 .brand{display:flex;align-items:center;gap:11px;margin-right:auto}
 .hex{width:38px;height:38px;flex:none;filter:drop-shadow(0 0 7px var(--glow))}
 .hex .r1{fill:none;stroke:rgba(248,169,60,.35);stroke-width:2;stroke-dasharray:5 7;transform-origin:50px 50px}
 .hex .r2{fill:none;stroke:rgba(248,169,60,.6);stroke-width:2.4;stroke-dasharray:40 18;transform-origin:50px 50px}
 .hex .core{fill:var(--acc)}
-.busy .hex .r1{animation:spin 2.4s linear infinite}.busy .hex .r2{animation:spin 3.6s linear infinite reverse}
+.hex.spinner{width:40px;height:40px;margin-left:auto}
+.hex.spinner .core{transform-origin:50px 50px;transition:filter .3s}
+.working .hex.spinner .r1{animation:spin 1.2s linear infinite}.working .hex.spinner .r2{animation:spin 1.8s linear infinite reverse}
+.working .hex.spinner .core{animation:hexBeat 1.1s ease-in-out infinite}
+@keyframes hexBeat{0%,100%{transform:scale(1);filter:drop-shadow(0 0 0 transparent)}50%{transform:scale(1.12);filter:drop-shadow(0 0 8px var(--glow))}}
+/* the AI-Rose mark (as in the Jack n Rose AI Chat): a round Union Jack whose 16 sections move at random while it works */
+.flagwrap{width:30px;height:30px;flex:none;border-radius:50%;display:inline-block;box-shadow:0 0 0 2px rgba(248,169,60,.35),0 0 16px rgba(208,74,104,.35)}
+.flag{width:100%;height:100%;display:block;overflow:visible}
+.flag .fp{transform-origin:30px 30px;transform-box:view-box}
+.flagwrap.live{animation:fBeat 2.2s ease-in-out infinite}
+@keyframes fBeat{0%,100%{transform:scale(1);box-shadow:0 0 0 2px rgba(248,169,60,.35),0 0 16px rgba(208,74,104,.35)}50%{transform:scale(1.08);box-shadow:0 0 0 2px rgba(248,169,60,.6),0 0 26px rgba(208,74,104,.6)}}
+.flag .fp.fx-swing{animation:fxSwing 1.25s var(--ease)}.flag .fp.fx-swing-r{animation:fxSwingR 1.25s var(--ease)}
+.flag .fp.fx-shrink{animation:fxShrink 1.1s var(--ease)}.flag .fp.fx-fade{animation:fxFade 1.1s ease-in-out}
+.flag .fp.fx-spin{transform-box:fill-box;transform-origin:center;animation:fxSpin 1.25s var(--ease)}
+.flag .fp.fx-flip{transform-box:fill-box;transform-origin:center;animation:fxFlip 1.1s var(--ease)}
+.flag .fp.fx-extend{animation:fxExtend 1.25s var(--ease)}.flag .fp.fx-wobble{animation:fxWobble 1.4s ease-in-out}
+.flag .fp.fx-pop{transform-box:fill-box;transform-origin:center;animation:fxPop 1s var(--ease)}
+.flag .fp.fx-orbit{animation:fxOrbit 1.7s var(--ease)}.flag .fp.fx-orbit-r{animation:fxOrbitR 1.7s var(--ease)}
+.flag .fp.fx-swap{animation:fxSwap 1.4s ease-in-out}.flag .fp.f-gr.fx-swap,.flag .fp.f-sp.fx-swap{animation-name:fxSwapW}
+.flag .fp.fx-redraw{stroke-dasharray:46;animation:fxRedraw 1.4s var(--ease)}.flag .fp.fx-jitter{animation:fxJitter .85s steps(6)}
+.flag .fp.fx-stretch{transform-box:fill-box;transform-origin:center;animation:fxStretch 1.25s var(--ease)}
+.flag.fxw-spin{animation:fxwSpin 1.7s var(--ease)}.flag.fxw-flip{animation:fxwFlip 1.5s var(--ease)}.flag.fxw-tilt{animation:fxwTilt 1.7s ease-in-out}.flag.fxw-glow rect{animation:fxwGlow 1.7s ease-in-out}
+@keyframes fxSwing{0%,100%{transform:rotate(0)}45%,60%{transform:rotate(45deg)}}@keyframes fxSwingR{0%,100%{transform:rotate(0)}45%,60%{transform:rotate(-45deg)}}
+@keyframes fxShrink{0%,100%{transform:scale(1)}50%{transform:scale(.45)}}@keyframes fxFade{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes fxSpin{0%{transform:rotate(0)}100%{transform:rotate(180deg)}}@keyframes fxFlip{0%,100%{transform:scaleX(1)}50%{transform:scaleX(-1)}}
+@keyframes fxExtend{0%,100%{transform:scale(1)}50%{transform:scale(1.28)}}
+@keyframes fxWobble{0%,100%{transform:rotate(0)}20%{transform:rotate(12deg)}40%{transform:rotate(-10deg)}60%{transform:rotate(7deg)}80%{transform:rotate(-4deg)}}
+@keyframes fxPop{0%,100%{transform:scale(1)}40%{transform:scale(1.45)}70%{transform:scale(.9)}}
+@keyframes fxOrbit{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}@keyframes fxOrbitR{0%{transform:rotate(0)}100%{transform:rotate(-360deg)}}
+@keyframes fxSwap{0%,100%{stroke:#fbf8f8}50%{stroke:#d04a68}}@keyframes fxSwapW{0%,100%{stroke:#d04a68}50%{stroke:#fbf8f8}}
+@keyframes fxRedraw{0%{stroke-dashoffset:46}100%{stroke-dashoffset:0}}
+@keyframes fxJitter{0%{transform:translate(0,0)}20%{transform:translate(1.2px,-1px)}40%{transform:translate(-1px,1.2px)}60%{transform:translate(1px,1px)}80%{transform:translate(-1.2px,-.8px)}100%{transform:translate(0,0)}}
+@keyframes fxStretch{0%,100%{transform:scale(1,1)}50%{transform:scale(1.35,.7)}}
+@keyframes fxwSpin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}@keyframes fxwFlip{0%,100%{transform:scaleX(1)}50%{transform:scaleX(-1)}}
+@keyframes fxwTilt{0%,100%{transform:rotate(0)}30%{transform:rotate(-18deg)}70%{transform:rotate(14deg)}}@keyframes fxwGlow{0%,100%{fill:#2d4275}50%{fill:#4a65a8}}
 @keyframes spin{to{transform:rotate(360deg)}}
 .brand h1{font-size:16px;margin:0;letter-spacing:.2px;line-height:1.2}
 .brand small{display:block;color:var(--mut);font-size:11.5px;font-weight:500}
@@ -41,7 +81,8 @@ code,.mono{font-family:var(--mono)}
 .tag{font-family:var(--mono);font-size:11px;color:var(--mut);padding:5px 9px;border:1px solid var(--edge);border-radius:7px}
 /* cards and grid */
 .grid{display:grid;gap:14px}
-.main{grid-template-columns:minmax(0,1fr) 350px;align-items:start}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:14px;align-items:start}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
 .card{background:var(--panel);border:1px solid var(--edge);border-radius:16px;backdrop-filter:blur(10px);box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 18px 40px -28px rgba(0,0,0,.8)}
 .pad{padding:16px}
 .lab{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700}
@@ -71,17 +112,17 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visib
 .stagebox{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--edge);
 background:radial-gradient(ellipse at 50% 0%,rgba(248,169,60,.16),transparent 60%),radial-gradient(ellipse at 50% 120%,rgba(0,0,0,.45),transparent 60%),linear-gradient(180deg,#2a2036,#1a1422)}
 .stagebox::after{content:"";position:absolute;left:6%;right:6%;bottom:16px;height:1px;background:linear-gradient(90deg,transparent,var(--edge2),transparent)}
-#stage{display:block;width:100%;height:230px;cursor:pointer;touch-action:manipulation}
+#stage{display:block;width:100%;height:196px;cursor:pointer;touch-action:manipulation}
 .readout{position:absolute;top:10px;left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none}
 .readout b{font:600 20px var(--mono);text-shadow:0 0 18px var(--glow)}
 .readout span{color:var(--mut);font-size:11.5px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips:empty{display:none}
 .chip{border:1px solid var(--edge);background:var(--panel2);color:var(--txt);border-radius:8px;padding:5px 9px;font:600 12px var(--mono);cursor:pointer;min-width:42px}
 .chip:hover{border-color:var(--acc)}
 .chip.unset{color:var(--dim);border-style:dashed}
 textarea,input[type=text]{width:100%;background:#120d18;border:1px solid var(--edge2);border-radius:10px;color:var(--txt);font:13px/1.5 var(--mono);padding:9px 11px;outline:0;resize:vertical}
 textarea:focus,input[type=text]:focus{border-color:var(--acc)}
-details{border-top:1px solid var(--edge);margin-top:12px;padding-top:8px}
+details{border-top:1px solid var(--edge);margin-top:10px;padding-top:8px}
 summary{cursor:pointer;color:var(--mut);font-weight:600;font-size:12.5px}
 summary:hover{color:var(--txt)}
 /* phrase box */
@@ -93,13 +134,13 @@ summary:hover{color:var(--txt)}
 .sugg button{border:1px solid var(--edge2);background:rgba(248,169,60,.08);color:var(--txt);border-radius:7px;padding:3px 9px;font:12px var(--mono);cursor:pointer}
 .msg{font-weight:600;margin:8px 0 0;font-size:13px}.msg.ok{color:var(--good)}.msg.bad{color:var(--bad)}.msg.warn{color:var(--warn)}
 /* tiles */
-.tiles6{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:14px}
+.tiles6{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:12px;gap:10px}
 .tile{padding:12px 13px;min-width:0}
 .tile .v{font:600 22px var(--mono);margin-top:6px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .v small{font-size:12px;color:var(--mut);margin-left:3px}
-.tile .s{font-size:11px;color:var(--dim);margin-top:4px}
+.tile .s{font-size:11px;color:var(--dim);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v.good{color:var(--good)}.v.acc{color:var(--acc)}.v.small{font-size:14px;margin-top:10px}
-.dot.acc{background:var(--acc)}.tip{margin:0}.msg.flat{margin:0}.hex.mini{width:18px;height:18px}
+.dot.acc{background:var(--acc)}.tip{margin:0}.msg.flat{margin:0}
 .meter{height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
 .meter i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--acc2),var(--acc));transition:width .6s cubic-bezier(.2,.8,.2,1)}
 /* mix */
@@ -117,7 +158,7 @@ summary:hover{color:var(--txt)}
 .sw[aria-checked=true]{background:linear-gradient(90deg,var(--acc2),var(--acc));border-color:transparent}
 .sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff6ea;transition:.2s}
 .sw[aria-checked=true]::after{transform:translateX(20px)}
-.toggle{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--edge);border-radius:12px;background:var(--panel2);margin-top:12px}
+.toggle{display:flex;align-items:center;gap:12px;padding:9px 12px;border:1px solid var(--edge);border-radius:12px;background:var(--panel2);margin-top:10px}
 .toggle .tx{flex:1;font-size:12px;color:var(--mut)}.toggle .tx b{display:block;color:var(--txt);font-size:13px}
 pre{background:#120d18;border:1px solid var(--edge);border-radius:10px;padding:10px 12px;font:11.5px/1.6 var(--mono);color:#e8dccf;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:8px 0 0}
 /* right column */
@@ -127,11 +168,11 @@ pre{background:#120d18;border:1px solid var(--edge);border-radius:10px;padding:1
 .holders label{display:grid;grid-template-columns:74px 1fr;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
 .holders input{padding:6px 9px;font-size:12.5px}
 .big{font:600 34px var(--mono);line-height:1;text-shadow:0 0 24px var(--glow)}
-.kofn{text-align:center;padding:10px 0 14px}
+.kofn{text-align:center;padding:4px 0 10px}
 .kofn small{display:block;color:var(--mut);font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;margin-top:6px}
 .warnbox{margin-top:12px;padding:10px 12px;border:1px dashed var(--edge2);border-radius:12px;background:rgba(226,178,74,.05);color:var(--mut);font-size:12px}
 /* output */
-#out{margin-top:14px;position:relative;overflow:hidden}
+#out{position:relative;overflow:hidden}
 #out.flash::before{content:"";position:absolute;left:50%;top:40px;width:20px;height:20px;border-radius:50%;border:2px solid var(--acc);transform:translate(-50%,-50%);animation:burst 1.1s ease-out forwards;pointer-events:none}
 @keyframes burst{to{width:900px;height:900px;opacity:0}}
 .addr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--edge)}
@@ -141,37 +182,39 @@ pre{background:#120d18;border:1px solid var(--edge);border-radius:10px;padding:1
 .files a{border-color:rgba(143,208,106,.4)}
 .files a.done{color:var(--good)}
 .share{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
-.share .lab{margin-right:4px}
+.share .lab{margin-right:4px}.shtool{padding:12px 16px}
 .share .btn{padding:6px 10px;font-size:12px}
 .share .btn i{width:8px;height:8px;border-radius:50%;display:inline-block}
 .i-wa{background:#25d366}.i-tg{background:#2aabee}.i-sg{background:#3a76f0}.i-dc{background:#5865f2}.i-sl{background:#e01e5a}.i-em{background:var(--acc)}.i-sh{background:var(--good)}
 .secretrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .secretrow .btn{border-color:rgba(255,106,90,.45);font-size:12px;padding:6px 10px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2b2136;border:1px solid var(--edge2);color:var(--txt);border-radius:10px;padding:9px 14px;font-size:13px;box-shadow:0 12px 30px -12px #000;z-index:9;max-width:90vw}
-.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:14px}
-footer{display:flex;align-items:center;gap:9px;justify-content:center;margin-top:24px;padding-top:16px;border-top:1px solid var(--edge);color:var(--dim);font-size:12px;text-align:center;flex-wrap:wrap}
+
+footer{display:flex;align-items:center;gap:9px;justify-content:center;margin-top:16px;padding-top:12px;border-top:1px solid var(--edge);color:var(--dim);font-size:12px;text-align:center;flex-wrap:wrap}
 footer b{color:var(--mut)}
-@media(max-width:1060px){.main,.two{grid-template-columns:1fr}.tiles6{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:560px){.wrap{padding:12px 10px 28px}.pill{white-space:normal}.top>.pill:first-of-type{flex:1 1 100%}.tiles6{grid-template-columns:repeat(2,minmax(0,1fr))}#stage{height:200px}
-.mixrow{grid-template-columns:1fr;gap:5px}.mixrow .op{text-align:left}.top .tag{display:none}.brand h1{font-size:14.5px}.big{font-size:28px}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:1060px){.layout{display:flex;flex-direction:column}.col{display:contents}.o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}.tiles6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.wrap{padding:12px 10px 28px}.pill{white-space:normal}.top>.pill:first-of-type{flex:1 1 100%}.tiles6{grid-template-columns:repeat(2,minmax(0,1fr))}#stage{height:180px}
+.mixrow{grid-template-columns:1fr;gap:5px}.mixrow .op{text-align:left}.top .tag{display:none}.brand h1{font-size:14.5px}.flagwrap{width:26px;height:26px}.big{font-size:28px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#out.flash::before{display:none}}
 </style>
 </head>
 <body data-state="loading">
 <div class="wrap">
 <header class="top">
   <div class="brand">
-    <svg class="hex" viewBox="0 0 100 100" aria-hidden="true"><circle class="r1" cx="50" cy="50" r="46"/><circle class="r2" cx="50" cy="50" r="38"/><path class="core" d="M50 22 74 36v28L50 78 26 64V36z"/></svg>
-    <div><h1>ChloHen TNWG · offline wallet maker</h1><small>Zcash Testnet · v0.2.1 · runs only in this page</small></div>
+    <span class="flagwrap" id="flagwrap"><svg class="flag" id="flag" viewBox="0 0 60 60" role="img" aria-label="Rose, AI assistant: this page was made with AI assistance"><title>AI-assisted · Rose</title><defs><clipPath id="fc"><circle cx="30" cy="30" r="30"/></clipPath><radialGradient id="fg" cx="32%" cy="26%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#1b2445" stop-opacity=".18"/></radialGradient></defs><g clip-path="url(#fc)"><rect width="60" height="60" fill="#2d4275"/><path class="fp f-sa" d="M30 30L-4 -4" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sa" d="M30 30L64 -4" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sa" d="M30 30L64 64" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sa" d="M30 30L-4 64" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sp" d="M30 30L-4 -4" stroke="#d04a68" stroke-width="4"/><path class="fp f-sp" d="M30 30L64 -4" stroke="#d04a68" stroke-width="4"/><path class="fp f-sp" d="M30 30L64 64" stroke="#d04a68" stroke-width="4"/><path class="fp f-sp" d="M30 30L-4 64" stroke="#d04a68" stroke-width="4"/><path class="fp f-gw" d="M30 30L30 -4" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gw" d="M30 30L64 30" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gw" d="M30 30L30 64" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gw" d="M30 30L-4 30" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gr" d="M30 30L30 -4" stroke="#d04a68" stroke-width="10"/><path class="fp f-gr" d="M30 30L64 30" stroke="#d04a68" stroke-width="10"/><path class="fp f-gr" d="M30 30L30 64" stroke="#d04a68" stroke-width="10"/><path class="fp f-gr" d="M30 30L-4 30" stroke="#d04a68" stroke-width="10"/><circle cx="30" cy="30" r="30" fill="url(#fg)"/></g><circle cx="30" cy="30" r="29.4" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1.2"/></svg></span>
+    <div><h1>Zcash wallet generator · offline</h1><small>ChloHen TNWG v0.2.2 · Zcash Testnet · runs only in this page</small></div>
   </div>
   <span class="pill" id="status" role="status"><i class="dot"></i><span>Starting…</span></span>
   <span class="pill"><i class="dot acc"></i>Zcash Testnet</span>
   <span class="tag">connect-src 'none'</span>
 </header>
+<p class="intro">Make a free Zcash Testnet wallet and 24-word seed phrase from <b>dice</b>, <b>coin flips</b> or your device's randomness, or bring <b>your own seed phrase</b>, then split it into ChloHen backup sections. Open source, one file, no network.</p>
 <noscript><p class="card pad">This page needs JavaScript and WebAssembly. It never uses the network.</p></noscript>
 
-<div class="grid main">
-  <section class="card pad" aria-labelledby="h-src">
+<div class="layout">
+<div class="col">
+  <section class="card pad o1" aria-labelledby="h-src">
     <div class="head">
       <h2 class="lab" id="h-src">1 · Your randomness</h2>
       <div class="seg" role="group" aria-label="Where the seed comes from">
@@ -195,6 +238,7 @@ footer b{color:var(--mut)}
           <button type="button" id="b-add" aria-label="One more">+</button>
         </div>
         <span class="hint tip" id="tip">Real dice mean you need not trust this device alone.</span>
+        <svg class="hex spinner" id="spinner" viewBox="0 0 100 100" aria-hidden="true"><circle class="r1" cx="50" cy="50" r="46"/><circle class="r2" cx="50" cy="50" r="38"/><path class="core" d="M50 22 74 36v28L50 78 26 64V36z"/></svg>
       </div>
       <details id="manybox">
         <summary id="many-sum">Throwing many real dice? Type them all</summary>
@@ -214,28 +258,15 @@ footer b{color:var(--mut)}
     </div>
 
     <div class="grid tiles6">
-      <div class="card tile"><div class="lab">Device</div><div class="v" id="t-dev">256<small>bits</small></div><div class="s">browser generator</div></div>
+      <div class="card tile"><div class="lab">Device</div><div class="v" id="t-dev">256<small>bits</small></div><div class="s">browser RNG</div></div>
       <div class="card tile"><div class="lab" id="t-thr-l">Throws</div><div class="v" id="t-thr">0</div><div class="s" id="t-thr-s">not thrown yet</div></div>
       <div class="card tile"><div class="lab">From you</div><div class="v acc" id="t-bits">0<small>bits</small></div><div class="meter"><i id="t-meter"></i></div></div>
       <div class="card tile"><div class="lab">Source</div><div class="v small" id="t-src">dev ⊕ dice</div><div class="s" id="t-src-s">random if either is</div></div>
       <div class="card tile"><div class="lab">Sections</div><div class="v" id="t-kofn">2<small>of 3</small></div><div class="s">needed to rebuild</div></div>
-      <div class="card tile"><div class="lab">Fingerprint</div><div class="v good small" id="t-fp">–</div><div class="s">public, never the seed</div></div>
+      <div class="card tile"><div class="lab">Fingerprint</div><div class="v good small" id="t-fp">–</div><div class="s">public only</div></div>
     </div>
   </section>
-
-  <aside class="card pad" aria-labelledby="h-sec">
-    <h2 class="lab" id="h-sec">2 · Split into sections</h2>
-    <div class="kofn"><div class="big" id="kofn-big">2 of 3</div><small>sections rebuild the wallet</small></div>
-    <div class="field"><span>Sections</span><div class="seg" role="group" aria-label="Sections" id="totals"></div></div>
-    <div class="field"><span>Needed to rebuild</span><div class="seg" role="group" aria-label="Needed to rebuild" id="needs"></div></div>
-    <div class="holders" id="holders"></div>
-    <button class="go" type="button" id="b-make" disabled>Make my wallet</button>
-    <p class="msg" id="make-msg" role="status" aria-live="polite"></p>
-    <div class="warnbox">Testnet only: never send real ZEC to these addresses. Save every file when the wallet is made; nothing is kept anywhere.</div>
-  </aside>
-</div>
-
-<section class="card pad" id="out" hidden aria-labelledby="h-out">
+<section class="card pad o3" id="out" hidden aria-labelledby="h-out">
   <div class="head"><h2 class="lab" id="h-out">3 · Your Testnet wallet</h2><span class="msg ok flat" id="out-msg"></span></div>
   <div id="addrs"></div>
   <div class="share" id="share-addr" aria-label="Share your receiving address"></div>
@@ -246,9 +277,7 @@ footer b{color:var(--mut)}
   <div class="words" id="words"></div>
   <div class="secretrow" id="copywords" hidden><button class="btn" type="button" id="b-copywords">Copy the 24 words (secret)</button></div>
 </section>
-
-<div class="grid two">
-  <section class="card pad" aria-labelledby="h-mix">
+  <section class="card pad o4" aria-labelledby="h-mix">
     <h2 class="lab" id="h-mix">The mix, step by step</h2>
     <div class="mixrow"><span class="k">Device bytes</span><div class="bytes" id="b-sys" aria-hidden="true"></div><button class="btn" type="button" id="b-new">New</button></div>
     <div class="mixrow"><span class="k" id="rec-l">Throws record</span><span class="rec" id="rec">–</span><button class="btn" type="button" id="b-copyrec">Copy</button></div>
@@ -263,8 +292,19 @@ footer b{color:var(--mut)}
       <p class="hint">Red values are secret: with them anyone can rebuild the wallet. Hide them when you are done.</p>
     </div>
   </section>
-
-  <section class="card pad" aria-labelledby="h-rb">
+</div>
+<div class="col">
+  <aside class="card pad o2" aria-labelledby="h-sec">
+    <h2 class="lab" id="h-sec">2 · Split into sections</h2>
+    <div class="kofn"><div class="big" id="kofn-big">2 of 3</div><small>sections rebuild the wallet</small></div>
+    <div class="field"><span>Sections</span><div class="seg" role="group" aria-label="Sections" id="totals"></div></div>
+    <div class="field"><span>Needed to rebuild</span><div class="seg" role="group" aria-label="Needed to rebuild" id="needs"></div></div>
+    <div class="holders" id="holders"></div>
+    <button class="go" type="button" id="b-make" disabled>Make my wallet</button>
+    <p class="msg" id="make-msg" role="status" aria-live="polite"></p>
+    <div class="warnbox">Testnet only: never send real ZEC to these addresses. Save every file when the wallet is made; nothing is kept anywhere.</div>
+  </aside>
+  <section class="card pad o5" aria-labelledby="h-rb">
     <h2 class="lab" id="h-rb">Check or rebuild a wallet</h2>
     <p class="hint">Choose a public file and enough section files, from this page or from <code>tnwg.py</code>. The sections are checked against the public file and the addresses are rebuilt here.</p>
     <div class="row mt"><input type="file" id="rb-files" multiple accept=".json,application/json" aria-label="Public and section files"><button class="btn" type="button" id="b-rb">Check</button></div>
@@ -284,13 +324,12 @@ TNWG.call({op: "rebuild", public, sections})</pre>
       <p class="hint">Status lives in <code>body[data-state]</code> (loading, ready, made, error) and in the live regions. The page has no network access: results stay in the page until you save them. The command-line twin is <code>tnwg.py</code> (<code>--dice</code>, <code>--coins</code>, <code>--phrase-stdin</code>).</p>
     </details>
   </section>
+<div class="share card pad shtool o6" id="share-tool" aria-label="Share this tool"></div>
 </div>
-
-<div class="share card pad" id="share-tool" aria-label="Share this tool"></div>
+</div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <footer>
-  <svg class="hex mini" viewBox="0 0 100 100" aria-hidden="true"><path class="core" d="M50 22 74 36v28L50 78 26 64V36z"/></svg>
-  <span><b>ChloHen TNWG 0.2.1</b> · keys from the official Zcash key library (zcash_keys), compiled into this page · no network, ever · Testnet only · not independently audited · Apache-2.0 · <a href="https://jacknrose.co.uk/tnwg">jacknrose.co.uk/tnwg</a> · AiA (AI-assisted)</span>
+  <span><b>ChloHen TNWG 0.2.2</b> · keys from the official Zcash key library (zcash_keys), compiled into this page · no network, ever · Testnet only · not independently audited · Apache-2.0 · <a href="https://jacknrose.co.uk/tnwg">jacknrose.co.uk/tnwg</a></span>
 </footer>
 </div>
 <script>
@@ -302,6 +341,32 @@ TNWG.call({op: "rebuild", public, sections})</pre>
   let W = null, sys = new Uint8Array(32), mode = "dice", made = null, typed = null, words = null, lastFp = null, pcheck = null, lastRec = null;
   const S = { dice: [0, 0, 0, 0], coins: [0, 0, 0, 0, 0, 0, 0, 0] };   // 0 = not thrown yet; coins: 1 heads, 2 tails
   let total = 3, need = 2, busy = false, sysUsed = false;   // sysUsed: these device bytes made a wallet; draw new ones before the next
+
+  /* ---------- the AI-Rose mark: random section moves, as in the Jack n Rose AI Chat, a little longer ---------- */
+  const FX = ["fx-swing", "fx-swing-r", "fx-spin", "fx-shrink", "fx-fade", "fx-flip", "fx-extend", "fx-wobble", "fx-pop",
+    "fx-orbit", "fx-orbit-r", "fx-swap", "fx-redraw", "fx-jitter", "fx-stretch"];
+  const FXW = ["fxw-spin", "fxw-flip", "fxw-tilt", "fxw-glow"];   // rare: the whole flag
+  let fxTimer = null, fxUntil = 0;
+  function fxTick() {
+    const svg = $("flag"), wrap = $("flagwrap");
+    if (Date.now() > fxUntil && !busy) { clearInterval(fxTimer); fxTimer = null; wrap.classList.remove("live"); document.body.classList.remove("working"); return; }
+    wrap.classList.add("live"); document.body.classList.add("working");
+    const free = [...svg.querySelectorAll(".fp:not([data-fx])")];
+    if (Math.random() < 0.08 && !svg.dataset.fxw) {
+      const w = FXW[Math.floor(Math.random() * FXW.length)]; svg.dataset.fxw = w; svg.classList.add(w);
+      setTimeout(() => { svg.classList.remove(w); delete svg.dataset.fxw; }, 1800);
+    }
+    for (let k = 0, n = 1 + (Math.random() < 0.45) + (Math.random() < 0.15); k < n; k++) {
+      const p = free.splice(Math.floor(Math.random() * free.length), 1)[0]; if (!p) break;
+      const fx = FX[Math.floor(Math.random() * FX.length)]; p.dataset.fx = fx; p.classList.add(fx);
+      setTimeout(() => { p.classList.remove(fx); delete p.dataset.fx; }, 1750);
+    }
+  }
+  function rose(ms) {   // animate the mark for at least ms (and while anything is busy)
+    if (reduce()) return;
+    fxUntil = Math.max(fxUntil, Date.now() + ms);
+    if (!fxTimer) { fxTick(); fxTimer = setInterval(fxTick, 340); }
+  }
 
   /* ---------- WebAssembly bridge ---------- */
   function call(req) {
@@ -416,7 +481,7 @@ TNWG.call({op: "rebuild", public, sections})</pre>
   }
   async function throwAll(vals) {
     const { Wd, Ht } = canvasCtx(); const { s, pts } = layout(vals.length, Wd, Ht);
-    const dur = reduce() ? 0 : 1500; busy = true; document.body.classList.add("busy");
+    const dur = reduce() ? 0 : 1500; busy = true; document.body.classList.add("busy"); rose(dur + 2600);
     view.tilts = vals.map(() => (Math.random() - 0.5) * 0.6);
     const fromLeft = Math.random() < 0.5;
     const D = vals.map((v, i) => ({ x0: fromLeft ? -s * 2 - i * s * 1.6 : Wd + s * 2 + i * s * 1.6, x1: pts[i][0], y1: pts[i][1], delay: i * Math.min(90, dur * 0.06),
@@ -472,7 +537,7 @@ TNWG.call({op: "rebuild", public, sections})</pre>
       b.onclick = () => bump(i); box.append(b);
     });
   }
-  function bump(i) { freshIfUsed(); const max = mode === "coins" ? 2 : 6; S[mode][i] = (S[mode][i] % max) + 1; update(); }
+  function bump(i) { freshIfUsed(); rose(1200); const max = mode === "coins" ? 2 : 6; S[mode][i] = (S[mode][i] % max) + 1; update(); }
   function update() {
     chips(); paint();
     const rd = ready(); $("b-make").disabled = !rd;
@@ -528,6 +593,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     for (const w of pcheck.words || []) { const s = document.createElement("span"); s.className = w.ok ? "ok" : "bad"; s.textContent = w.w; box.append(s); }
     const m = $("pmsg"); m.textContent = pcheck.message.charAt(0).toUpperCase() + pcheck.message.slice(1) + (pcheck.valid ? `. Fingerprint ${pcheck.seed_fingerprint.slice(0, 12)}…` : ".");
     m.className = "msg " + (pcheck.valid ? "ok" : (pcheck.words || []).some((w) => !w.ok) || /checksum/.test(pcheck.message) ? "bad" : "warn");
+    if (pcheck.valid) rose(2600);
     suggest(); update(); return { valid: pcheck.valid, message: pcheck.message, words: pcheck.words, seed_fingerprint: pcheck.seed_fingerprint };
   }
   function lastToken() { const t = $("phrase").value, m = /([a-z]+)$/i.exec(t); return m && !/\s$/.test(t) ? m[1].toLowerCase() : ""; }
@@ -599,7 +665,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     const r = call(Object.assign(base, mode === "phrase" ? { phrase: $("phrase").value } : Object.assign({ system: hex(sys) }, throwsReq())));
     const m = $("make-msg");
     if (r.error) { m.className = "msg bad"; m.textContent = r.message; document.body.dataset.state = "error"; return r; }
-    made = r; m.className = "msg ok"; m.textContent = "Made. Save every file below.";
+    made = r; m.className = "msg ok"; m.textContent = "Made. Save every file below."; rose(4200);
     const out = $("out"); out.hidden = false; out.classList.remove("flash"); void out.offsetWidth; out.classList.add("flash");
     $("out-msg").textContent = `Any ${need} of the ${total} sections rebuild it · fingerprint ${r.public.seed_fingerprint.slice(0, 16)}…`;
     showAddrs($("addrs"), r.public.addresses);
@@ -609,7 +675,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     pubCopy.onclick = () => copy(JSON.stringify(r.public, null, 1), pubCopy); files.append(pubCopy);
     const cs = $("copysecs"); cs.replaceChildren();
     for (const s of r.sections) { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = `Copy section ${s.x}${s.holder ? " (" + s.holder + ")" : ""}`;
-      b.title = "Secret: only for this section's holder"; b.onclick = () => copyText(JSON.stringify(s, null, 1)).then(() => toast(`Section ${s.x} copied. It is a secret: paste it only where its holder keeps it.`)); cs.append(b); }
+      b.title = "Secret: only for this section's holder"; b.onclick = () => copyText(JSON.stringify(s, null, 1)).then(() => toast(`Section ${s.x} copied. It is a secret: paste it only where its holder keeps it.`), () => toast("Copy failed here: use the Save button instead.")); cs.append(b); }
     const ua = r.public.addresses[0].unified;
     shareBar($("share-addr"), "Share address", `My Zcash Testnet address: ${ua}\n(Testnet only. Made offline with ChloHen TNWG: ${TOOL})`, "My Zcash Testnet address");
     $("words").replaceChildren(); $("copywords").hidden = true; $("b-phrase").setAttribute("aria-checked", "false");
@@ -641,7 +707,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     if (!pub) { msg.className = "msg bad"; msg.textContent = "No public file (tnwg.public.json) among the files you chose."; return; }
     const r = call({ op: "rebuild", public: pub, sections: secs, count: Math.min(pub.addresses ? pub.addresses.length : 1, 20) || 1 });
     if (r.error) { msg.className = "msg bad"; msg.textContent = r.message.charAt(0).toUpperCase() + r.message.slice(1) + "."; return; }
-    msg.className = "msg ok"; msg.textContent = `The sections rebuild this wallet. Seed fingerprint ${r.seed_fingerprint.slice(0, 16)}…`;
+    rose(2600); msg.className = "msg ok"; msg.textContent = `The sections rebuild this wallet. Seed fingerprint ${r.seed_fingerprint.slice(0, 16)}…`;
     showAddrs($("rb-addrs"), r.addresses);
   }
 
@@ -675,7 +741,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     }
     if (!vals.length || vals.length > 1000) { msg.className = "msg bad"; msg.textContent = "Give 1 to 1000 throws."; return { error: "bad-count" }; }
     if (vals.length <= 12 && mode === "dice" || vals.length <= 16 && mode === "coins") { S[mode] = vals; typed = null; } else typed = vals;
-    msg.className = "msg ok"; msg.textContent = `${vals.length} ${mode === "coins" ? "flips" : "throws"} in use.`;
+    msg.className = "msg ok"; msg.textContent = `${vals.length} ${mode === "coins" ? "flips" : "throws"} in use.`; rose(1800);
     view.tilts = []; update(); return state();
   }
   async function roll() {
@@ -691,7 +757,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
   }
   function state() {
     const s = { mode, ready: !!ready(), throws: mode === "phrase" ? null : values().slice(), record: mode === "phrase" || !ready() ? null : lastRec,
-      fingerprint: lastFp, sections: { total, need }, made: !!made, version: "0.2.1" };
+      fingerprint: lastFp, sections: { total, need }, made: !!made, version: "0.2.2" };
     if (document.body.dataset.state !== "made" && document.body.dataset.state !== "error") document.body.dataset.state = W ? "ready" : "loading";
     return s;
   }
@@ -710,12 +776,12 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
       st.classList.add("no"); st.lastChild.textContent = "This browser could not start the wallet maker (WebAssembly is needed).";
       document.body.dataset.state = "error"; return;
     }
-    words = call({ op: "wordlist" }).words;
+    words = call({ op: "wordlist" }).words; rose(4500);   // Rose says hello
     sectionsUI(); newSys();
     $("m-dice").onclick = () => setMode("dice"); $("m-coins").onclick = () => setMode("coins"); $("m-phrase").onclick = () => setMode("phrase");
     $("b-roll").onclick = () => roll();
     $("b-add").onclick = () => resize(1); $("b-remove").onclick = () => resize(-1);
-    $("b-new").onclick = newSys;
+    $("b-new").onclick = () => { newSys(); rose(1800); };
     $("b-many").onclick = () => setThrows($("many").value);
     $("b-many-clear").onclick = () => { $("many").value = ""; setThrows(""); };
     $("b-make").onclick = () => make();
@@ -725,7 +791,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     $("b-rb").onclick = rebuildFromFiles;
     $("b-copyrec").onclick = () => lastRec ? copy(lastRec, $("b-copyrec")) : toast("Throw first.");
     $("b-copyfp").onclick = () => (lastFp ? copy(lastFp, $("b-copyfp")) : toast("No fingerprint yet."));
-    $("b-copywords").onclick = () => copyText([...$("words").children].map((x) => x.textContent).join(" ")).then(() => toast("The 24 words are copied. Clear your clipboard when you are done."));
+    $("b-copywords").onclick = () => copyText([...$("words").children].map((x) => x.textContent).join(" ")).then(() => toast("The 24 words are copied. Clear your clipboard when you are done."), () => toast("Copy failed here: write the words down instead."));
     shareBar($("share-tool"), "Share this tool", `Make a Zcash Testnet wallet offline, from your own dice or coins, split into ChloHen sections: ${TOOL}`, "An offline Zcash Testnet wallet maker");
     $("phrase").addEventListener("input", checkPhrase);
     $("phrase").addEventListener("keydown", (e) => { if (e.key === "Tab" && !e.shiftKey) { const b = $("sugg").querySelector("button"); if (b && lastToken()) { e.preventDefault(); complete(b.textContent); } } });
@@ -737,7 +803,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     });
     cv.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); roll(); } });
     addEventListener("resize", () => paint());
-    window.TNWG = Object.freeze({ version: "0.2.1", call: (req) => call(req), state, setMode, setThrows, roll, setPhrase: (p) => { setMode("phrase"); $("phrase").value = String(p || ""); return checkPhrase(); },
+    window.TNWG = Object.freeze({ version: "0.2.2", call: (req) => call(req), state, setMode, setThrows, roll, setPhrase: (p) => { setMode("phrase"); $("phrase").value = String(p || ""); return checkPhrase(); },
       check: () => (mode === "phrase" ? checkPhrase() : state()), setSections, make });
     state();
   }

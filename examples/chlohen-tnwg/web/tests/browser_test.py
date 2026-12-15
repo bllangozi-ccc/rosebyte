@@ -103,6 +103,11 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     pg.keyboard.press("Enter")
     settle(pg)
     check("Enter on the tray rolls again", pg.evaluate("TNWG.state().ready"))
+    pg.click("#b-roll")
+    pg.wait_for_timeout(250)
+    check("the hex and the AI-Rose mark work while a button's action runs",
+          pg.evaluate("document.body.classList.contains('working') && document.getElementById('flagwrap').classList.contains('live')"))
+    settle(pg)
 
     # check the mix by hand
     pg.click("#b-reveal")
@@ -168,7 +173,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
           sorted(saved) == ["tnwg.public.json", "tnwg.section-1.json", "tnwg.section-2.json", "tnwg.section-3.json"])
     pub = json.load(open(saved["tnwg.public.json"]))
     check("holder name and randomness recorded", pub["holders"].get("1") == "Alice" and pub["randomness"]["dice"] == "d6"
-          and pub["tool"].startswith("chlohen-tnwg-web 0.2.1"))
+          and pub["tool"].startswith("chlohen-tnwg-web 0.2.2"))
     r = tnwg("derive", saved["tnwg.public.json"], saved["tnwg.section-2.json"], saved["tnwg.section-3.json"], "--count", "2")
     check("tnwg.py rebuilds the browser wallet from sections 2+3",
           r.returncode == 0 and json.loads(r.stdout)["addresses"] == pub["addresses"])

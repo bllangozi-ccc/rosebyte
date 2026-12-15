@@ -105,7 +105,7 @@ fn op_new(r: &Value) -> Result<Value, Value> {
         "seed_fingerprint": fp, "need": need, "total": total, "sections": checks,
         "holders": holders, "account": 0, "ufvk": info["ufvk"], "uivk": info["uivk"],
         "addresses": info["addresses"], "created": r["created"].as_u64().unwrap_or(0),
-        "tool": "chlohen-tnwg-web 0.2.1 (zcash_keys 0.17.0, offline browser)",
+        "tool": "chlohen-tnwg-web 0.2.2 (zcash_keys 0.17.0, offline browser)",
         "randomness": if rec.is_empty() { json!({"source": "existing-phrase"}) }
             else { json!({"mix": "chlohen-tnwg-mix-1", "dice": rec.split(':').next().unwrap_or("")}) }});
     Ok(json!({"public": public, "sections": secs, "dice_record": rec}))
@@ -166,6 +166,12 @@ fn op_rebuild(r: &Value) -> Result<Value, Value> {
     Ok(out)
 }
 
+/// Is this a valid BIP 39 phrase of any length (12..24 words)? Only used to explain why a shorter one is refused.
+fn bip39_ok(p: &str) -> bool {
+    let words = p.split_whitespace().map(|w| w.to_lowercase()).collect::<Vec<_>>().join(" ");
+    chlohen_tnwg::bip39_valid(&words)
+}
+
 fn op_phrase_check(r: &Value) -> Value {
     let p = r["phrase"].as_str().unwrap_or("");
     let words: Vec<Value> = phrase_words(p).into_iter().map(|(w, ok)| json!({"w": w, "ok": ok})).collect();
@@ -176,6 +182,8 @@ fn op_phrase_check(r: &Value) -> Value {
         "type or paste your 24 words".to_string()
     } else if unknown > 0 {
         format!("{} word{} not on the BIP 39 list", unknown, if unknown == 1 { " is" } else { "s are" })
+    } else if n != 24 && [12, 15, 18, 21].contains(&n) && Seed::from_phrase(p).is_err() && bip39_ok(p) {
+        format!("a valid {}-word phrase, but TNWG only splits 24-word phrases (32 bytes)", n)
     } else if n != 24 {
         format!("{} of 24 words", n)
     } else {

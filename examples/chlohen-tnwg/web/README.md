@@ -25,6 +25,10 @@ recompute them. Those values are secret and are cleared when you switch it off.
 words. Share buttons (your device's share sheet, WhatsApp, Telegram, email; Signal, Discord and Slack copy the text to
 paste) only ever carry your address or the page link, never a section or the words.
 
+**0.2.2: the AI-Rose mark.** The header shows the round Union Jack from the Jack n Rose AI Chat; its sections move
+at random while the page works (on load, while dice or coins are thrown, and when a wallet is made), which also tells you
+the page was made with AI assistance (it carries that as its accessible label).
+
 **For AI agents.** Everything is also a call on `window.TNWG`: `state()`, `setMode()`, `setThrows()`, `roll()`,
 `setPhrase()`, `check()`, `setSections()`, `make()` and `call()` (the raw JSON interface below). Status is in
 `body[data-state]`.

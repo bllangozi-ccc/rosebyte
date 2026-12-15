@@ -80,6 +80,7 @@ with tempfile.TemporaryDirectory() as d:
     words = tnwg._run(["phrase"], stdin).split()
     check("phrase is 24 words", len(words) == 24)
     check("phrase rebuilds the same keys", json.loads(tnwg._run(["derive"], " ".join(words)))["ufvk"] == pub["ufvk"])
+    check("a phrase in capitals gives the same keys", json.loads(tnwg._run(["derive"], " ".join(words).upper()))["ufvk"] == pub["ufvk"])
     refuses("Mainnet refused", "testnet-only", lambda: tnwg._run(["derive", "--network", "mainnet"], stdin))
     refuses("short entropy refused", "bad-entropy", lambda: tnwg._run(["derive"], "entropy:00ff"))
     refuses("bad phrase refused", "bad-phrase", lambda: tnwg._run(["derive"], " ".join(words[:23] + ["zoo"])))

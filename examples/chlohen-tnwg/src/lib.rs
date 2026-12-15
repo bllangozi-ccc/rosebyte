@@ -50,7 +50,8 @@ impl Seed {
         Ok(Seed { entropy: e })
     }
     pub fn from_phrase(p: &str) -> Result<Self, Error> {
-        let words = p.split_whitespace().collect::<Vec<_>>().join(" ");
+        // BIP 39 words are lowercase; read capitals (autocorrect, block letters) as the same words
+        let words = p.split_whitespace().map(|w| w.to_lowercase()).collect::<Vec<_>>().join(" ");
         let m = Mnemonic::<English>::from_phrase(words)
             .map_err(|x| err("bad-phrase", x.to_string()))?;
         Self::from_entropy(m.entropy())
@@ -170,6 +171,11 @@ pub fn phrase_words(p: &str) -> Vec<(String, bool)> {
             (w, ok)
         })
         .collect()
+}
+
+/// Whether a phrase is valid BIP 39 English of any standard length (checksum included).
+pub fn bip39_valid(p: &str) -> bool {
+    Mnemonic::<English>::from_phrase(p.to_string()).is_ok()
 }
 
 /// The BIP 39 English word list, for autocomplete.
