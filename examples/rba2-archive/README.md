@@ -1,4 +1,4 @@
-# RBA2 — RoseByte archive format (spec rev 2.6, tools 2.6.0)
+# RBA2 — RoseByte archive format (spec rev 2.6, tools 2.6.1)
 
 A self-contained archive for text and code: open one file without unpacking the rest, big files
 in chunks, a SHA-256 fingerprint on every file and chunk, duplicates stored once, and optional
@@ -26,6 +26,8 @@ file). `--strong` tries LZMA2 per chunk too. `rba2 measure` prints a "Packed wit
 your own data, with gzip and xz beside it. `rba2 update-check` asks for the latest version only when
 you run it; it sends nothing about you or your files. K-of-N approvers sign one statement with
 `rba2 sign FILE --cosign FIRST.sig` (before 2.6, approvals made in different seconds did not combine).
+
+**2.6.1.** `rba2 --version` and `rba2-mcp --version` print the version; the MCP server reports its real version.
 
 ## RoseByte packs, ChloHen seals
 

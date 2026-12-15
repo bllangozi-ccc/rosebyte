@@ -146,7 +146,7 @@ def handle(msg):
     if method == "initialize":
         return {"protocolVersion": params.get("protocolVersion") or PROTOCOL,
                 "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": "rba2", "title": "RoseByte RBA2 archives", "version": "2.3.0"},
+                "serverInfo": {"name": "rba2", "title": "RoseByte RBA2 archives", "version": rba2.TOOL_VERSION},
                 "instructions": "Pack, list, verify and unpack RBA2 archives inside RBA2_ROOT. Never put passphrases "
                                 "in arguments; use passphrase_env."}
     if method == "ping":
@@ -163,6 +163,8 @@ def handle(msg):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] in ("-V", "--version"):
+        print("rba2-mcp " + rba2.TOOL_VERSION); return
     for line in sys.stdin:
         line = line.strip()
         if not line:

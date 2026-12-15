@@ -39,7 +39,7 @@ except ImportError:
     import rbsd3, chlohen_key, chlohen_sign                          # run from a folder
 
 MAGIC, VERSION = b"RBA2", 2
-TOOL_VERSION = "2.6.0"
+TOOL_VERSION = "2.6.1"
 UPDATE_URL = "https://jacknrose.co.uk/downloads/rba2-latest.json"
 FLAG_SEALED = 0x01
 PRELUDE = 12                                                      # magic4 ver1 flags1 rsv2 hlen4
@@ -616,6 +616,7 @@ def update_check(url=UPDATE_URL, timeout=5):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("-V", "--version", action="version", version="rba2 " + TOOL_VERSION)
     sub = ap.add_subparsers(dest="cmd", required=True)
     pk = sub.add_parser("pack"); pk.add_argument("src"); pk.add_argument("out")
     pk.add_argument("--dict", default=None, help="dictionary file (optional)")
