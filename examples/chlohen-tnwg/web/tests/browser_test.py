@@ -174,7 +174,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
           sorted(saved) == ["tnwg.public.json", "tnwg.section-1.json", "tnwg.section-2.json", "tnwg.section-3.json"])
     pub = json.load(open(saved["tnwg.public.json"]))
     check("holder name and randomness recorded", pub["holders"].get("1") == "Alice" and pub["randomness"]["dice"] == "d6"
-          and pub["tool"].startswith("chlohen-tnwg-web 0.3.0"))
+          and pub["tool"].startswith("chlohen-tnwg-web 0.3.1"))
     r = tnwg("derive", saved["tnwg.public.json"], saved["tnwg.section-2.json"], saved["tnwg.section-3.json"], "--count", "2")
     check("tnwg.py rebuilds the browser wallet from sections 2+3",
           r.returncode == 0 and json.loads(r.stdout)["addresses"] == pub["addresses"])
@@ -205,8 +205,18 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     pg.click("#share-addr [data-share=Discord]")
     clip = pg.evaluate("navigator.clipboard.readText()")
     check("Discord copies the address message to paste", ua in clip and "Testnet" in clip and "Paste it into Discord" in pg.inner_text("#toast"))
-    pg.click("#copysecs button >> nth=1")
-    check("copy section 2 copies exactly section 2", json.loads(pg.evaluate("navigator.clipboard.readText()")) == json.load(open(saved["tnwg.section-2.json"])))
+    pg.click("#send-sec .secpick button >> nth=1")
+    pg.click("#send-sec [data-share=Copy]")
+    msg2 = pg.evaluate("navigator.clipboard.readText()")
+    check("send section 2 copies a message holding exactly section 2", json.loads(msg2[msg2.index("{"):]) == json.load(open(saved["tnwg.section-2.json"]))
+          and "section 2 of" in msg2)
+    check("section sender has no web links, only app buttons", pg.eval_on_selector_all("#send-sec a", "a => a.length") == 0
+          and all(n in pg.eval_on_selector_all("#send-sec [data-share]", "a => a.map(x => x.dataset.share)") for n in ["Copy", "Email", "WhatsApp", "Signal", "Discord", "Slack"]))
+    pg.click("#send-sec [data-share=Signal]")
+    check("Signal copies the section message to paste privately", pg.evaluate("navigator.clipboard.readText()") == msg2 and "private message" in pg.inner_text("#toast"))
+    check("the header has a share tool button", pg.is_visible("#b-hdshare"))
+    check("the header Help button opens the forum guide in a new tab", pg.get_attribute("#b-help", "href") == "https://jacknrose.co.uk/community/p/25"
+          and pg.get_attribute("#b-help", "target") == "_blank")
     pg.click("#files button:has-text('Copy public file')")
     check("copy public file copies the public file", json.loads(pg.evaluate("navigator.clipboard.readText()")) == pub)
     tool = pg.eval_on_selector_all("#share-tool [data-share]", "a => a.map(x => x.dataset.share)")
@@ -305,6 +315,8 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
         people.append((q, commit, q.inner_text("#g-reveal")))
     check("Bob's roll button says flip", people[1][0].inner_text("#b-roll") == "Flip the coins")
     share = people[0][0].eval_on_selector_all("#share-commit a", "a => a.map(x => decodeURIComponent(x.href))")
+    check("the reveal code sender has no web links", people[0][0].eval_on_selector_all("#share-reveal a", "a => a.length") == 0
+          and people[0][0].eval_on_selector_all("#share-reveal [data-share]", "a => a.length") >= 5)
     check("sharing a commit code never carries the reveal code", share and all(people[0][1] in h and people[0][2].split(":")[1] not in h for h in share))
     co = people[0][0]
     co.fill("#g-commits", "\n".join(c for _, c, _ in people))
