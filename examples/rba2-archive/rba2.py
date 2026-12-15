@@ -39,7 +39,7 @@ except ImportError:
     import rbsd3, chlohen_key, chlohen_sign                          # run from a folder
 
 MAGIC, VERSION = b"RBA2", 2
-TOOL_VERSION = "2.6.1"
+TOOL_VERSION = "2.6.2"
 UPDATE_URL = "https://jacknrose.co.uk/downloads/rba2-latest.json"
 FLAG_SEALED = 0x01
 PRELUDE = 12                                                      # magic4 ver1 flags1 rsv2 hlen4
