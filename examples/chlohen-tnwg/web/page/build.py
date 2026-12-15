@@ -26,7 +26,7 @@ def main(tpl, wasm, out):
         f.write(page)
     csp = (
         f"default-src 'none'; script-src {sha(scripts[0])} 'wasm-unsafe-eval'; style-src {sha(styles[0])}; "
-        "img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+        "img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
     )
     with open(out + ".csp", "w", encoding="utf-8") as f:
         f.write(csp)
