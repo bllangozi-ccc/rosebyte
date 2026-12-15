@@ -124,6 +124,41 @@ try:
         check("symlinks not followed or stored", not (tmp / "s.out/link").exists() and not (tmp / "s.out/sub/hosts").exists())
     except (OSError, NotImplementedError):
         print("SKIP  symlink test (not supported on this filesystem)")
+    # ---- 2.6: content-defined cuts, --strong, measure, update-check
+    import random
+    rnd = random.Random(7)
+    v = tmp / "versions"; v.mkdir()
+    lines = [("line %d " % i + "".join(rnd.choice("abcdefghij ") for _ in range(rnd.randint(10, 70)))).encode() for i in range(60000)]
+    (v / "a.txt").write_bytes(b"\n".join(lines))
+    (v / "b.txt").write_bytes(b"\n".join(lines[:40] + [b"inserted near the top"] + lines[40:]))
+    r_fixed = rba2.pack(v, tmp / "fx.rba2", cdc=False, created=0)
+    r_cdc = rba2.pack(v, tmp / "cd.rba2", created=0)
+    check("2.6 content-defined cuts: an edited second version is mostly stored once (%d vs %d bytes)" % (r_cdc["archive_bytes"], r_fixed["archive_bytes"]),
+          r_cdc["dedup_saved_bytes"] > 0.6 * (v / "a.txt").stat().st_size and r_cdc["archive_bytes"] < 0.75 * r_fixed["archive_bytes"])
+    o = tmp / "cd.out"; rba2.unpack(tmp / "cd.rba2", o)
+    check("2.6 content-defined archive round-trips", tree_hashes(v) == tree_hashes(o))
+    check("2.6 minimal reader opens a content-defined archive", len(mini.read(tmp / "cd.rba2")) == 2)
+    r_st = rba2.pack(v, tmp / "st.rba2", created=0, strong=True)
+    o = tmp / "st.out"; rba2.unpack(tmp / "st.rba2", o)
+    hdr = rba2.listing(tmp / "st.rba2")
+    check("2.6 --strong is smaller, round-trips and is marked spec 2.6", r_st["archive_bytes"] < r_cdc["archive_bytes"] and tree_hashes(v) == tree_hashes(o))
+    check("2.6 minimal reader opens a --strong archive", len(mini.read(tmp / "st.rba2")) == 2)
+    for dict_mode in ("embed", "external"):
+        a = tmp / ("st-%s.rba2" % dict_mode)
+        rba2.pack(u, a, DEMO, strong=True, external=dict_mode == "external", seal_pass=PW)
+        o = tmp / (a.name + ".out"); rba2.unpack(a, o, PW, DEMO if dict_mode == "external" else None)
+        b = tmp / ("plain-%s.rba2" % dict_mode); rba2.pack(u, b, DEMO, external=dict_mode == "external")
+        ob = tmp / (b.name + ".out"); rba2.unpack(b, ob, None, DEMO if dict_mode == "external" else None)
+        check("2.6 --strong with dictionary=%s, sealed, round-trips" % dict_mode, tree_hashes(ob) == tree_hashes(o) and len(tree_hashes(o)) > 0)
+    utf = tmp / "utf"; utf.mkdir(); (utf / "u.txt").write_bytes(("é" * 200000).encode())     # no line ends at all
+    rba2.pack(utf, tmp / "utf.rba2", created=0); o = tmp / "utf.out"; rba2.unpack(tmp / "utf.rba2", o)
+    check("2.6 a long text with no line ends never splits a character", tree_hashes(utf) == tree_hashes(o))
+    m = rba2.measure(v)
+    check("2.6 measure reports gzip, xz, rba2 and a 'Packed with RoseByte' line", all(k in m for k in ("gzip_9", "xz_9", "rba2", "rba2_strong")) and m["line"].startswith("Packed with RoseByte"))
+    lf = tmp / "latest.json"; lf.write_text(json.dumps({"version": "9.9.9", "how": "pip install -U rosebyte-rba2"}))
+    up = rba2.update_check(lf.as_uri())
+    lf.write_text(json.dumps({"version": rba2.TOOL_VERSION}))
+    check("2.6 update-check reads the version file and says up to date when it is", up["update"] and not rba2.update_check(lf.as_uri())["update"])
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

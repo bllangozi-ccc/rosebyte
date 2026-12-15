@@ -226,7 +226,8 @@ def verify_bundle(b, policy, content=None):
     st, ok = b.get("statement"), []
     for s in b.get("signatures") or []:
         if s.get("statement") != st:
-            raise SignError("the signatures in this bundle do not all sign the same statement")
+            raise SignError("the signatures in this bundle do not all sign the same statement "
+                            "(later approvers sign with: rba2 sign FILE --cosign FIRST.sig)")
         if s.get("signer") not in allowed:
             continue                                       # not in the policy: ignored, never counted
         if s.get("public") != allowed[s["signer"]]["public"]:

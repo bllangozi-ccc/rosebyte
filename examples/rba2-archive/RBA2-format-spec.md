@@ -173,11 +173,25 @@ dictionary when the files it extracts have no `sd` chunks.
 | `store` | the original bytes | use as‑is |
 | `d` | raw‑DEFLATE of the original | inflate |
 | `sd` | raw‑DEFLATE of the RBSD v3 shorthand (UTF‑8) of the original | inflate → UTF‑8 decode → expand (§7) → UTF‑8 encode |
+| `x` (2.6) | raw LZMA2 (preset 9, no container) of the original | LZMA2‑decompress |
+| `sx` (2.6) | raw LZMA2 of the RBSD v3 shorthand (UTF‑8) of the original | LZMA2‑decompress → UTF‑8 decode → expand (§7) → UTF‑8 encode |
 
 After decoding, a reader MUST check length == `usize` and SHA‑256 == `sha256`. Writers choose
 per chunk: `store` for compressed/binary data; for text, whichever of `sd`/`d` is smaller than
 `store` and decodes back exactly, else `store`. For `sd`, a writer MUST cut text chunks on UTF‑8
 character boundaries so each chunk decodes on its own.
+
+**2.6.** `x` and `sx` appear only in archives packed with `--strong`; such archives set `spec` to `2.6`,
+and readers older than 2.6 refuse them with "unknown chunk method". Without `--strong` a 2.6 writer
+emits only `store`/`d`/`sd`, so its archives open in every 2.2+ reader, including the browser viewer.
+
+**Content‑defined cuts (2.6, writer behaviour, no format change).** A 2.6 writer cuts text files
+where the content says so rather than every `chunk_size` bytes: after a line end, once the piece is at
+least 64 KiB, when the CRC‑32 of that line and the line before falls below a threshold set for an
+average piece of 256 KiB; never above `chunk_size`, and never inside a UTF‑8 character. An insertion
+near the start of a file then moves only nearby cuts, so a second version of a file shares almost every
+chunk with the first and dedup stores it once. Readers need nothing new: each chunk carries its own
+`usize` and `sha256`, and `chunk_size` is only the largest piece a writer will make.
 
 ---
 
@@ -371,6 +385,12 @@ Run everything: `python3 run_tests.py` (reference reader and spec‑only reader,
 ---
 
 ## 13. Changelog
+
+- **2.6**: content‑defined cuts for text (writer only; an edited second version of a 6 MB file is
+  stored mostly once: 41% smaller than fixed cuts in our test); optional `--strong` LZMA2 chunks
+  `x`/`sx` (about a fifth smaller than DEFLATE, slower to pack; spec `2.6`); `rba2 measure` (bytes saved
+  against gzip -9 and xz -9 on your own files); opt‑in `rba2 update-check`; `rba2 sign --cosign` so
+  K‑of‑N approvers sign one statement. Every earlier archive opens unchanged.
 
 - **2.4**: quantum‑safe sealing to a ChloHen‑PQ key (X‑Wing: ML‑KEM‑768 + X25519, §8d,
   `CHLOHEN-PQ.md`); share commitments that name a forged section; holder labels for tracing;

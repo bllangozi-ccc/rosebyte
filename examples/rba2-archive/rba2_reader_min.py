@@ -93,6 +93,11 @@ def read(path, passphrase=None, dict_path=None, key=None):
                 b = zlib.decompress(b, -15)
             elif c["m"] == "sd":
                 b = expand(zlib.decompress(b, -15).decode(), snip, codes).encode()
+            elif c["m"] in ("x", "sx"):                         # spec 2.6: raw LZMA2, preset 9
+                import lzma
+                b = lzma.decompress(b, format=lzma.FORMAT_RAW, filters=[{"id": lzma.FILTER_LZMA2, "preset": 9}])
+                if c["m"] == "sx":
+                    b = expand(b.decode(), snip, codes).encode()
             assert hashlib.sha256(b).hexdigest() == c["sha256"]
             whole.update(b)
         assert whole.hexdigest() == e["sha256"]

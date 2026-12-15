@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """ChloHen-PQ Sign checks: NIST ACVP ML-DSA-65 vectors, the fixed ChloHen-PQ Sign vector, split-key
 backup of signing keys, K-of-N approval, every way verification must refuse, and the rba2 CLI."""
-import copy, hashlib, itertools, json, os, shutil, subprocess, sys, tempfile
+import time, copy, hashlib, itertools, json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -121,7 +121,16 @@ try:
     r6 = run("sign", doc, "--key", T / "ka/key.public.json", T / "ka/section-1.json")
     check("CLI: signing with too few sections fails", r6.returncode != 0 and "needs 2" in r6.stderr)
     rp = run("policy", T / "ka/key.public.json", T / "kb/key.public.json", T / "kc/key.public.json", "--need", "2", "--name", "Release", "--out", T / "policy.json")
-    run("sign", doc, "--key", T / "kc/key.public.json", T / "kc/section-2.json", T / "kc/section-3.json", "--out", T / "c.sig")
+    run("sign", doc, "--key", T / "kc/key.public.json", T / "kc/section-2.json", T / "kc/section-3.json", "--out", T / "c.sig",
+        "--cosign", T / "release-1.0.tar.gz.sig")
+    time.sleep(1.1)                                               # a later approver, a second later: must still combine
+    run("sign", doc, "--key", T / "kb/key.public.json", T / "kb/section-1.json", T / "kb/section-3.json", "--out", T / "b2.sig",
+        "--cosign", T / "release-1.0.tar.gz.sig")
+    r7b = run("checksig", doc, T / "release-1.0.tar.gz.sig", T / "b2.sig", "--policy", T / "policy.json")
+    check("CLI: --cosign a second later still combines into a 2-of-3 approval", r7b.returncode == 0 and '"approved_by"' in r7b.stdout)
+    rbad = run("sign", T / "policy.json", "--key", T / "kb/key.public.json", T / "kb/section-1.json", T / "kb/section-3.json", "--out", T / "x.sig",
+        "--cosign", T / "release-1.0.tar.gz.sig")
+    check("CLI: --cosign refuses a signature made for a different file", rbad.returncode != 0 and "different file" in rbad.stderr)
     r7 = run("checksig", doc, T / "release-1.0.tar.gz.sig", T / "c.sig", "--policy", T / "policy.json")
     check("CLI: 2-of-3 approval passes", rp.returncode == 0 and r7.returncode == 0 and '"approved_by"' in r7.stdout)
     r8 = run("checksig", doc, T / "c.sig", "--policy", T / "policy.json")

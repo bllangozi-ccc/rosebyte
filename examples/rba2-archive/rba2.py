@@ -29,15 +29,18 @@ RBA2-format-spec.md is the source of truth; where this code and the spec disagre
 --seal prompts for the passphrase on the terminal (never on the command line, never logged).
 --seal-to seals to a ChloHen public key: anyone holding the public file can seal, only `need` sections can open.
 """
-import sys, os, json, zlib, hashlib, hmac, struct, argparse, time, getpass, tempfile, shutil
+import sys, os, json, zlib, lzma, hashlib, hmac, struct, argparse, time, getpass, tempfile, shutil
 from pathlib import Path, PurePosixPath
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import rbsd3
-import chlohen_key
-import chlohen_sign
+try:
+    from . import rbsd3, chlohen_key, chlohen_sign                   # installed package
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import rbsd3, chlohen_key, chlohen_sign                          # run from a folder
 
 MAGIC, VERSION = b"RBA2", 2
+TOOL_VERSION = "2.6.0"
+UPDATE_URL = "https://jacknrose.co.uk/downloads/rba2-latest.json"
 FLAG_SEALED = 0x01
 PRELUDE = 12                                                      # magic4 ver1 flags1 rsv2 hlen4
 DEFAULT_CHUNK = 8 * 1024 * 1024
@@ -99,7 +102,23 @@ def safe_relpath(p):
 
 
 # ---- chunk codec ------------------------------------------------------------------------------
+# ---- LZMA2 for --strong archives (2.6): about a fifth smaller than DEFLATE on text and code, slower to pack.
+LZMA2 = [{"id": lzma.FILTER_LZMA2, "preset": 9}]
+
+
+def _xz(b):
+    return lzma.compress(b, format=lzma.FORMAT_RAW, filters=LZMA2)
+
+
+def _unxz(b):
+    return lzma.decompress(b, format=lzma.FORMAT_RAW, filters=LZMA2)
+
+
 def _decode_chunk(m, blob, d):
+    if m == "x":
+        return _unxz(blob)
+    if m == "sx":
+        return rbsd3.expand(_unxz(blob).decode("utf-8"), d).encode("utf-8")
     if m == "sd":
         return rbsd3.expand(_inflate(blob).decode("utf-8"), d).encode("utf-8")
     if m == "d":
@@ -109,26 +128,62 @@ def _decode_chunk(m, blob, d):
     raise RBAError("unknown chunk method %r" % (m,))
 
 
-def _encode_chunk(src, is_text, d):
+# ---- content-defined cuts for text (2.6) -------------------------------------------------------
+# A text file is cut where its content says so, not every chunk_size bytes: after a line whose CRC-32 (with the line
+# before it) falls below a threshold, once the piece is at least CDC_MIN bytes. An insertion near the start of a file
+# then moves only the cuts around it, so a second version of a file shares almost every chunk with the first and is
+# stored once (dedup). Readers need nothing new: every chunk already carries its own usize and sha256.
+CDC_MIN, CDC_AVG = 64 * 1024, 256 * 1024
+
+
+def _cdc_cut(buf, eof, max_size):
+    """Where to cut the next text piece in buf (bytes). Returns a length, always on a line end when one exists."""
+    if len(buf) <= CDC_MIN:
+        return len(buf) if eof else 0
+    # one cut per CDC_AVG bytes on average, whatever the line length
+    nl = buf.count(b"\n", 0, min(len(buf), CDC_MIN)) or 1
+    thresh = min(0xFFFFFFFF, int(0x100000000 * (CDC_MIN / nl) / max(1, CDC_AVG - CDC_MIN)))
+    prev = buf.rfind(b"\n", 0, CDC_MIN) + 1
+    i = buf.find(b"\n", CDC_MIN)
+    while i != -1 and i + 1 <= max_size:
+        line_start = buf.rfind(b"\n", 0, i) + 1
+        if zlib.crc32(buf[prev:i]) < thresh:
+            return i + 1
+        prev = line_start
+        i = buf.find(b"\n", i + 1)
+    if eof and len(buf) <= max_size:
+        return len(buf)
+    last = buf.rfind(b"\n", 0, max_size)
+    if last >= CDC_MIN:
+        return last + 1
+    return _utf8_safe_cut(buf[:max_size]) or min(len(buf), max_size)   # no line end: never split a character
+
+
+def _encode_chunk(src, is_text, d, strong=False):
     m, blob = "store", src
     if is_text and src:
         try:
             short = rbsd3.shorten(src.decode("utf-8"), d).encode("utf-8")
         except UnicodeDecodeError:
-            return m, blob
-        for cm, cb in (("sd", _deflate(short)), ("d", _deflate(src))):
+            return _encode_chunk_plain(src, is_text, strong)
+        cands = [("sd", _deflate(short)), ("d", _deflate(src))]
+        if strong:
+            cands += [("sx", _xz(short)), ("x", _xz(src))]
+        for cm, cb in cands:
             if len(cb) < len(blob) and _decode_chunk(cm, cb, d) == src:
                 m, blob = cm, cb
     return m, blob
 
 
-def _encode_chunk_plain(src, is_text=False):
-    """No dictionary: DEFLATE when it is smaller, else store."""
+def _encode_chunk_plain(src, is_text=False, strong=False):
+    """No dictionary: the smallest of DEFLATE (and LZMA2 with --strong), else store."""
+    m, blob = "store", src
     if src:
-        cb = _deflate(src)
-        if len(cb) < len(src) and _inflate(cb) == src:
-            return "d", cb
-    return "store", src
+        cands = [("d", _deflate(src))] + ([("x", _xz(src))] if strong else [])
+        for cm, cb in cands:
+            if len(cb) < len(blob) and _decode_chunk(cm, cb, None) == src:
+                m, blob = cm, cb
+    return m, blob
 
 
 # ---- sealing ----------------------------------------------------------------------------------
@@ -184,7 +239,7 @@ def _walk(src):
 
 
 def pack(src, out, dictfile=None, chunk_size=DEFAULT_CHUNK, seal_pass=None, _fixed_seal=None, created=None, external=False,
-         seal_to=None):
+         seal_to=None, cdc=True, strong=False):
     """seal_pass: passphrase seal. seal_to: 32-byte X25519 public key (a ChloHen key) to seal to."""
     if chunk_size < 16:
         raise RBAError("chunk size must be at least 16 bytes")
@@ -246,7 +301,7 @@ def pack(src, out, dictfile=None, chunk_size=DEFAULT_CHUNK, seal_pass=None, _fix
         if csha in seen:                                          # dedup: same bytes -> same stored chunk
             dup += len(piece)
             return dict(seen[csha])
-        m, blob = _encode_chunk(piece, is_text, d) if d is not None else _encode_chunk_plain(piece, is_text)
+        m, blob = _encode_chunk(piece, is_text, d, strong) if d is not None else _encode_chunk_plain(piece, is_text, strong)
         rec = {"m": m, "off": offset, "usize": len(piece), "sha256": csha}
         if gcm is not None:
             if counter >= 2 ** 32:
@@ -273,7 +328,10 @@ def pack(src, out, dictfile=None, chunk_size=DEFAULT_CHUNK, seal_pass=None, _fix
                         if not buf:
                             break
                         eof = len(buf) < chunk_size
-                        cut = len(buf) if (eof or not is_text) else (_utf8_safe_cut(buf) or len(buf))
+                        if is_text and cdc:
+                            cut = _cdc_cut(buf, eof, chunk_size) or len(buf)
+                        else:
+                            cut = len(buf) if (eof or not is_text) else (_utf8_safe_cut(buf) or len(buf))
                         piece, carry = buf[:cut], buf[cut:]
                         whole.update(piece); size += len(piece)
                         chunks.append(emit(body, piece, hashlib.sha256(piece).hexdigest(), is_text))
@@ -283,7 +341,10 @@ def pack(src, out, dictfile=None, chunk_size=DEFAULT_CHUNK, seal_pass=None, _fix
                     chunks.append(emit(body, b"", hashlib.sha256(b"").hexdigest(), False))
                 entries.append({"path": rel, "size": size, "sha256": whole.hexdigest(), "chunks": chunks})
 
-        header = {"format": "RBA2", "spec": ("2.4" if seal_hdr and seal_hdr["kdf"] == SEAL_XWING else "2.3") if seal_to is not None else "2.2", "chunk_size": chunk_size, "dict": dict_hdr,
+        spec = ("2.4" if seal_hdr and seal_hdr["kdf"] == SEAL_XWING else "2.3") if seal_to is not None else "2.2"
+        if any(c["m"] in ("x", "sx") for e in entries for c in e["chunks"]):
+            spec = "2.6"                                          # LZMA2 chunks: readers older than 2.6 cannot open
+        header = {"format": "RBA2", "spec": spec, "chunk_size": chunk_size, "dict": dict_hdr,
                   "seal": seal_hdr, "created": int(time.time()) if created is None else int(created),
                   "entries": entries}
         hjson = json.dumps(header, separators=(",", ":"), sort_keys=True).encode("utf-8")
@@ -410,8 +471,8 @@ class Archive:
             except Exception:
                 raise RBAError("chunk failed authentication")
         try:
-            data = _decode_chunk(c["m"], stored, self.dictionary() if c["m"] == "sd" else None)
-        except (zlib.error, ValueError, UnicodeDecodeError) as e:
+            data = _decode_chunk(c["m"], stored, self.dictionary() if c["m"] in ("sd", "sx") else None)
+        except (zlib.error, lzma.LZMAError, ValueError, UnicodeDecodeError) as e:
             raise RBAError("chunk failed to decode: %s" % e)
         if len(data) != c["usize"] or hashlib.sha256(data).hexdigest() != c["sha256"]:
             raise RBAError("chunk checksum mismatch")
@@ -513,6 +574,46 @@ def _read_key(paths):
     return k
 
 
+# ---- measure: how many bytes RoseByte saves on your own files (2.6) --------------------------------
+def measure(src, strong=True):
+    """Packs src (a file or folder) the normal way and with --strong, and compares with gzip -9 and xz -9 of the
+    same bytes. Nothing leaves your machine."""
+    import gzip
+    src = Path(src)
+    files = [src] if src.is_file() else list(_walk(src))
+    raw = b"".join(f.read_bytes() for f in files)
+    folder = src if src.is_dir() else None
+    with tempfile.TemporaryDirectory() as td:
+        if folder is None:
+            folder = Path(td) / "in"; folder.mkdir(); shutil.copy2(src, folder / src.name)
+        out = {"files": len(files), "original_bytes": len(raw), "gzip_9": len(gzip.compress(raw, 9)),
+               "xz_9": len(lzma.compress(raw, preset=9)) if raw else 0}
+        out["rba2"] = pack(folder, Path(td) / "a.rba2", created=0)["archive_bytes"]
+        if strong:
+            out["rba2_strong"] = pack(folder, Path(td) / "b.rba2", created=0, strong=True)["archive_bytes"]
+    best = min(v for k, v in out.items() if k.startswith("rba2"))
+    pct = lambda a: "%.1f%%" % (100 * (1 - a / out["original_bytes"])) if out["original_bytes"] else "0%"
+    out["line"] = ("Packed with RoseByte: %s -> %s bytes (%s smaller; gzip -9: %s, xz -9: %s). "
+                   "Every file checked by SHA-256." % (format(out["original_bytes"], ","), format(best, ","), pct(best),
+                                                        pct(out["gzip_9"]), pct(out["xz_9"])))
+    return out
+
+
+# ---- update check: opt-in, only when you run it (2.6) ----------------------------------------------
+def update_check(url=UPDATE_URL, timeout=5):
+    """Asks jacknrose.co.uk for the latest version number. It sends nothing about you or your files: one plain
+    request for a public file, which the site counts like any download. Never runs on its own."""
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "rba2/" + TOOL_VERSION})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        latest = json.loads(r.read(4096))
+    ver = lambda v: tuple(int(x) for x in str(v).split(".")[:3])
+    newer = ver(latest["version"]) > ver(TOOL_VERSION)
+    return {"installed": TOOL_VERSION, "latest": latest["version"], "update": newer,
+            "how": latest.get("how", "pip install -U rosebyte-rba2") if newer else "up to date",
+            "notes": latest.get("notes", "")}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -521,6 +622,11 @@ def main():
     pk.add_argument("--external", action="store_true", help="name the dictionary instead of embedding it")
     pk.add_argument("--chunk", type=int, default=DEFAULT_CHUNK); pk.add_argument("--seal", action="store_true")
     pk.add_argument("--seal-to", default=None, metavar="KEY.public.json", help="seal to a ChloHen public key")
+    pk.add_argument("--strong", action="store_true", help="also try LZMA2 per chunk: smaller, slower; needs an RBA2 2.6 reader")
+    pk.add_argument("--fixed-chunks", action="store_true", help="cut text every --chunk bytes as before 2.6 (no content-defined cuts)")
+    ms = sub.add_parser("measure", help="how many bytes RoseByte saves on a file or folder, against gzip and xz"); ms.add_argument("src")
+    ms.add_argument("--quick", action="store_true", help="skip the --strong pack")
+    sub.add_parser("update-check", help="ask jacknrose.co.uk if a newer version exists (only when you run it)")
     up = sub.add_parser("unpack"); up.add_argument("archive"); up.add_argument("dest")
     vf = sub.add_parser("verify"); vf.add_argument("archive")
     gt = sub.add_parser("get"); gt.add_argument("archive"); gt.add_argument("path"); gt.add_argument("outfile")
@@ -539,6 +645,7 @@ def main():
     sg = sub.add_parser("sign", help="sign a file (writes FILE.sig)"); sg.add_argument("file")
     sg.add_argument("--key", nargs="+", required=True, metavar="FILE", help="the signing key's public file and enough sections")
     sg.add_argument("--label", default=None); sg.add_argument("--purpose", default="sign"); sg.add_argument("--out", default=None)
+    sg.add_argument("--cosign", default=None, metavar="FIRST.sig", help="approve the same statement as an existing signature (K-of-N approval)")
     cs = sub.add_parser("checksig", help="check one signature, or K-of-N approval with --policy"); cs.add_argument("file")
     cs.add_argument("sig", nargs="+"); cs.add_argument("--signer", default=None, metavar="KEY.public.json")
     cs.add_argument("--policy", default=None, metavar="POLICY.json")
@@ -571,6 +678,14 @@ def main():
             else:
                 _read_key(a.sections); r = {"ok": True, "note": "these sections rebuild the key and fit its public key"}
             print(json.dumps(r, indent=1)); return
+        if a.cmd == "measure":
+            r = measure(a.src, strong=not a.quick); print(json.dumps(r, indent=1)); return
+        if a.cmd == "update-check":
+            try:
+                r = update_check()
+            except Exception as e:
+                raise RBAError("could not reach jacknrose.co.uk: %s" % e)
+            print(json.dumps(r, indent=1)); return
         if a.cmd == "sign":
             docs = [json.loads(Path(p).read_text()) for p in a.key]
             pubs = [d for d in docs if d.get("format") == chlohen_sign.PUB_FMT]
@@ -580,7 +695,12 @@ def main():
             answers = {s["x"]: getpass.getpass("Answer for section %d: " % s["x"]) for s in secs if s.get("locked")}
             seed = chlohen_sign.rebuild_seed(pubs[0], secs, answers)
             data = Path(a.file).read_bytes()
-            st = chlohen_sign.statement(data, label=a.label if a.label is not None else Path(a.file).name, purpose=a.purpose)
+            if a.cosign:                                          # sign exactly the statement the first approver signed
+                st = json.loads(Path(a.cosign).read_text()).get("statement") or {}
+                if st.get("sha256") != hashlib.sha256(data).hexdigest():
+                    raise RBAError("--cosign: that signature is for a different file (its SHA-256 does not match)")
+            else:
+                st = chlohen_sign.statement(data, label=a.label if a.label is not None else Path(a.file).name, purpose=a.purpose)
             out = Path(a.out or (a.file + ".sig"))
             out.write_text(json.dumps(chlohen_sign.sign(seed, st), indent=1) + "\n")
             print(json.dumps({"signed": a.file, "sha256": st["sha256"], "signer": pubs[0]["key"], "signature": str(out)}, indent=1)); return
@@ -617,7 +737,7 @@ def main():
                     Y = bytes.fromhex(pub["public"])
                 else:
                     raise RBAError("--seal-to needs a ChloHen key.public.json")
-            r = pack(a.src, a.out, a.dict, a.chunk, sp, external=a.external, seal_to=Y)
+            r = pack(a.src, a.out, a.dict, a.chunk, sp, external=a.external, seal_to=Y, cdc=not a.fixed_chunks, strong=a.strong)
         elif a.cmd == "unpack":
             r = unpack(a.archive, a.dest, sp, a.dict, k)
         elif a.cmd == "verify":

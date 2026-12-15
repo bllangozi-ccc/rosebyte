@@ -1,4 +1,4 @@
-# RBA2 — RoseByte archive format (spec rev 2.3, tools 2.3.0)
+# RBA2 — RoseByte archive format (spec rev 2.6, tools 2.6.0)
 
 A self-contained archive for text and code: open one file without unpacking the rest, big files
 in chunks, a SHA-256 fingerprint on every file and chunk, duplicates stored once, and optional
@@ -12,10 +12,20 @@ python3 rba2.py list    my.rba2                       # what's inside
 python3 rba2.py get     my.rba2  notes/todo.txt todo.txt   # one file, without unpacking the rest
 python3 rba2.py unpack  my.rba2  restored/            # everything, checked byte for byte
 python3 rba2.py verify  my.rba2                       # check without writing
-python3 run_tests.py && python3 test_chlohen.py && python3 test_chlohen_pq.py   # 45 + 31 + 37 checks
+python3 rba2.py measure my-folder                     # bytes saved against gzip -9 and xz -9, on your own files
+python3 rba2.py pack    my-folder  my.rba2 --strong   # smaller (LZMA2), slower; opens in 2.6+ readers
+python3 rba2.py update-check                          # only when you run it: is there a newer version?
+python3 run_tests.py && python3 test_chlohen.py && python3 test_chlohen_pq.py && python3 test_chlohen_sign.py   # 55 + 31 + 37 + 44 checks
 ```
 
 Python 3.9+. Sealing (`--seal`, prompts for a passphrase) also needs `pip install cryptography`.
+
+**New in 2.6.** Edited versions of a file are stored almost once: text is cut where its content
+says, so an insertion moves only nearby cuts (41% smaller than before on two versions of a 6 MB
+file). `--strong` tries LZMA2 per chunk too. `rba2 measure` prints a "Packed with RoseByte" line for
+your own data, with gzip and xz beside it. `rba2 update-check` asks for the latest version only when
+you run it; it sends nothing about you or your files. K-of-N approvers sign one statement with
+`rba2 sign FILE --cosign FIRST.sig` (before 2.6, approvals made in different seconds did not combine).
 
 ## RoseByte packs, ChloHen seals
 
