@@ -92,5 +92,25 @@ with tempfile.TemporaryDirectory() as d:
     r = subprocess.run([sys.executable, str(HERE / "tnwg.py"), "derive", pub_path, secs[2]], capture_output=True, text=True)
     check("CLI reports the code", r.returncode == 1 and r.stderr.startswith("error [not-enough]"))
 
+    # 0.2.1: coin flips, and splitting an existing phrase
+    cpub, _, cp = tnwg.new(str(d / "coins"), coins="H T H T 1 0")
+    check("coin flips are recorded as a two-sided die", cp["randomness"] == {"mix": "chlohen-tnwg-mix-1", "dice": "d2"})
+    refuses("a non-coin letter is refused", "bad-coins", lambda: tnwg.new(str(d / "coins2"), coins="H X"))
+    refuses("dice and an existing phrase together are refused", "bad-arg",
+            lambda: tnwg.new(str(d / "both"), dice="1 2", phrase=" ".join(words)))
+    ppub, psecs, pp2 = tnwg.new(str(d / "phrase"), total=5, need=3, phrase=" ".join(words))
+    check("an existing phrase splits into a 3-of-5 that keeps the same keys",
+          pp2["ufvk"] == pub["ufvk"] and pp2["randomness"] == {"source": "existing-phrase"})
+    check("any 3 of its 5 sections rebuild it", all(tnwg.rebuild(ppub, list(c))[0]["ufvk"] == pub["ufvk"]
+                                                   for c in itertools.combinations(psecs, 3)))
+    wl = (HERE / "tests" / "bip39-english.txt").read_text().split()
+    for w in wl:  # a last word that is on the list but breaks the checksum (255 of every 256 do)
+        try:
+            tnwg._run(["derive"], " ".join(words[:23] + [w]))
+        except tnwg.TnwgError:
+            break
+    refuses("a phrase with a wrong checksum is refused", "bad-phrase",
+            lambda: tnwg.new(str(d / "badsum"), phrase=" ".join(words[:23] + [w])))
+
 print("%d passed, %d failed" % (ok, fails))
 sys.exit(1 if fails else 0)

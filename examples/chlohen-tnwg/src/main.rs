@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 the RoseByte authors. See NOTICE.
 //! ChloHen TNWG command line. Testnet only: the network is fixed in this file.
-use chlohen_tnwg::{derive, dice_record, mix_entropy, Error, Seed};
+use chlohen_tnwg::{coin_record, derive, dice_record, mix_entropy, Error, Seed};
 use serde_json::json;
 use std::io::Read;
 use zcash_protocol::consensus::TEST_NETWORK;
 
 const USAGE: &str = "chlohen-tnwg — Zcash TESTNET wallet key and address generator
 
-  chlohen-tnwg new --out FILE [--dice '3 6 1 4' [--sides 6]]
+  chlohen-tnwg new --out FILE [--dice '3 6 1 4' [--sides 6] | --coins 'H T H']
                                          make a new seed; entropy goes to FILE (mode 600), never the screen.
-                                         With --dice, your own dice throws are mixed into the system randomness.
+                                         With --dice or --coins, your own throws are mixed into the system randomness.
+  chlohen-tnwg new --out FILE --from-stdin   use an existing seed instead (stdin: 24 words or entropy:HEX)
   chlohen-tnwg derive [--account N] [--count K]   seed on stdin (entropy:HEX or 24 words) → viewing keys + addresses
   chlohen-tnwg phrase                    seed on stdin → the 24 words, to import into a Testnet wallet
 
@@ -48,14 +49,27 @@ fn run(args: Vec<String>) -> Result<(), Error> {
                 .position(|a| a == "--out")
                 .and_then(|i| args.get(i + 1))
                 .ok_or(Error("bad-arg", "new needs --out FILE".into()))?;
-            let mut seed = Seed::generate()?;
+            let from_stdin = args.iter().any(|a| a == "--from-stdin");
+            let mut seed = if from_stdin { read_stdin_seed()? } else { Seed::generate()? };
             let mut rec = None;
-            if let Some(i) = args.iter().position(|a| a == "--dice") {
+            let throws = if let Some(i) = args.iter().position(|a| a == "--dice") {
                 let dice = args.get(i + 1).ok_or(Error(
                     "bad-arg",
                     "--dice needs the throws, e.g. \"3 6 1 4\"".into(),
                 ))?;
-                let r = dice_record(dice, arg(&args, "--sides", 6)?)?;
+                Some(dice_record(dice, arg(&args, "--sides", 6)?)?)
+            } else if let Some(i) = args.iter().position(|a| a == "--coins") {
+                let c = args
+                    .get(i + 1)
+                    .ok_or(Error("bad-arg", "--coins needs the flips, e.g. \"H T H\"".into()))?;
+                Some(coin_record(c)?)
+            } else {
+                None
+            };
+            if from_stdin && throws.is_some() {
+                return Err(Error("bad-arg", "--from-stdin keeps your seed as it is: leave out --dice and --coins".into()));
+            }
+            if let Some(r) = throws {
                 let sys: [u8; chlohen_tnwg::ENTROPY_LEN] = hex::decode(seed.entropy_hex().as_str())
                     .expect("hex")
                     .try_into()

@@ -12,7 +12,16 @@
 //!   {"op":"rebuild","public":{...},"sections":[{...},...],"phrase":false,"count":3}
 //!     -> {"ok":true,"addresses":[...],"phrase":"..."(only if asked)}
 //!   {"op":"mix","system":HEX32,"dice":"...","sides":6}  -> {"dice_record":...,"seed_fingerprint":...}
-use chlohen_tnwg::{derive, dice_record, mix_entropy, sections, Seed, ENTROPY_LEN};
+//!     add "reveal":true to also get "system_hash", "dice_hash" and "entropy" (their XOR = the seed), to check by hand
+//!   Instead of "dice", "coins":"H T H" (or bits "1 0 1") mixes coin flips, recorded as a two-sided die (d2).
+//!   "new" also takes "phrase":"24 words" instead of system+dice: an existing seed is split as it is.
+//!   {"op":"phrase_check","phrase":"...","count":2} -> {"words":[{"w","ok"}],"valid":bool,"message",
+//!     "seed_fingerprint","addresses"}   (no seed or entropy; the words come back only to mark unknown ones)
+//!   {"op":"wordlist"} -> {"words":[2048 BIP 39 English words]}
+use chlohen_tnwg::{
+    coin_record, derive, dice_record, mix_entropy, mix_parts, phrase_words, sections, word_list, Seed,
+    ENTROPY_LEN,
+};
 use serde_json::{json, Value};
 use zcash_protocol::consensus::TEST_NETWORK;
 
@@ -34,13 +43,41 @@ fn hex_field(v: &Value, k: &str) -> Result<Vec<u8>, Value> {
         .ok_or_else(|| fail("bad-request", format!("{} must be hex", k)))
 }
 
-fn op_new(r: &Value) -> Result<Value, Value> {
-    let sys = hex_field(r, "system")?;
-    let sys: [u8; ENTROPY_LEN] = sys
-        .try_into()
-        .map_err(|_| fail("bad-request", "system must be 32 bytes"))?;
+/// The throws record: coin flips if "coins" is given, otherwise dice.
+fn throws_record(r: &Value) -> Result<String, Value> {
+    if let Some(c) = r["coins"].as_str() {
+        return coin_record(c).map_err(|e| fail(e.0, e.1));
+    }
     let sides = r["sides"].as_u64().unwrap_or(6) as u32;
-    let rec = dice_record(r["dice"].as_str().unwrap_or(""), sides).map_err(|e| fail(e.0, e.1))?;
+    dice_record(r["dice"].as_str().unwrap_or(""), sides).map_err(|e| fail(e.0, e.1))
+}
+
+fn system_bytes(r: &Value) -> Result<[u8; ENTROPY_LEN], Value> {
+    hex_field(r, "system")?
+        .try_into()
+        .map_err(|_| fail("bad-request", "system must be 32 bytes"))
+}
+
+fn op_new(r: &Value) -> Result<Value, Value> {
+    let from_phrase = r["phrase"].as_str();
+    if from_phrase.is_some() && (r.get("dice").is_some() || r.get("coins").is_some()) {
+        return Err(fail("bad-request", "an existing phrase is split as it is: send no dice or coins with it"));
+    }
+    let (ent, rec) = match from_phrase {
+        Some(p) => {
+            let seed = Seed::from_phrase(p).map_err(|e| fail(e.0, e.1))?;
+            let e: [u8; ENTROPY_LEN] = hex::decode(seed.entropy_hex().as_str())
+                .expect("hex")
+                .try_into()
+                .expect("32 bytes");
+            (zeroize::Zeroizing::new(e), String::new())
+        }
+        None => {
+            let sys = system_bytes(r)?;
+            let rec = throws_record(r)?;
+            (mix_entropy(&sys, &rec), rec)
+        }
+    };
     let need = r["need"].as_u64().unwrap_or(2);
     let total = r["total"].as_u64().unwrap_or(3);
     if !(2 <= need && need <= total && total <= 255) {
@@ -50,7 +87,6 @@ fn op_new(r: &Value) -> Result<Value, Value> {
     if coef.len() != ENTROPY_LEN * (need as usize - 1) {
         return Err(fail("bad-request", "coef must be 32*(need-1) random bytes"));
     }
-    let ent = mix_entropy(&sys, &rec);
     let seed = Seed::from_entropy(&ent[..]).map_err(|e| fail(e.0, e.1))?;
     let count = r["count"].as_u64().unwrap_or(1).clamp(1, 20) as u32;
     let info = derive(&TEST_NETWORK, &*seed.zip32_seed(), 0, count).map_err(|e| fail(e.0, e.1))?;
@@ -69,8 +105,9 @@ fn op_new(r: &Value) -> Result<Value, Value> {
         "seed_fingerprint": fp, "need": need, "total": total, "sections": checks,
         "holders": holders, "account": 0, "ufvk": info["ufvk"], "uivk": info["uivk"],
         "addresses": info["addresses"], "created": r["created"].as_u64().unwrap_or(0),
-        "tool": "chlohen-tnwg-web 0.2.0 (zcash_keys 0.17.0, offline browser)",
-        "randomness": {"mix": "chlohen-tnwg-mix-1", "dice": rec.split(':').next().unwrap_or("")}});
+        "tool": "chlohen-tnwg-web 0.2.1 (zcash_keys 0.17.0, offline browser)",
+        "randomness": if rec.is_empty() { json!({"source": "existing-phrase"}) }
+            else { json!({"mix": "chlohen-tnwg-mix-1", "dice": rec.split(':').next().unwrap_or("")}) }});
     Ok(json!({"public": public, "sections": secs, "dice_record": rec}))
 }
 
@@ -129,6 +166,38 @@ fn op_rebuild(r: &Value) -> Result<Value, Value> {
     Ok(out)
 }
 
+fn op_phrase_check(r: &Value) -> Value {
+    let p = r["phrase"].as_str().unwrap_or("");
+    let words: Vec<Value> = phrase_words(p).into_iter().map(|(w, ok)| json!({"w": w, "ok": ok})).collect();
+    let n = words.len();
+    let unknown = words.iter().filter(|w| w["ok"] == false).count();
+    let mut out = json!({"words": words, "count": n, "valid": false});
+    out["message"] = json!(if n == 0 {
+        "type or paste your 24 words".to_string()
+    } else if unknown > 0 {
+        format!("{} word{} not on the BIP 39 list", unknown, if unknown == 1 { " is" } else { "s are" })
+    } else if n != 24 {
+        format!("{} of 24 words", n)
+    } else {
+        match Seed::from_phrase(p) {
+            Err(_) => "all 24 words are on the list, but the checksum does not match: a word is wrong or out of order".to_string(),
+            Ok(seed) => {
+                let count = r["count"].as_u64().unwrap_or(1).clamp(1, 20) as u32;
+                match derive(&TEST_NETWORK, &*seed.zip32_seed(), 0, count) {
+                    Ok(info) => {
+                        out["valid"] = json!(true);
+                        out["seed_fingerprint"] = info["seed_fingerprint"].clone();
+                        out["addresses"] = info["addresses"].clone();
+                        "a valid 24-word phrase".to_string()
+                    }
+                    Err(e) => e.1,
+                }
+            }
+        }
+    });
+    out
+}
+
 /// Handle one JSON request (also used by the tests).
 pub fn handle(req: &str) -> String {
     let r: Value = match serde_json::from_str(req) {
@@ -139,21 +208,22 @@ pub fn handle(req: &str) -> String {
         Some("new") => op_new(&r),
         Some("rebuild") => op_rebuild(&r),
         Some("mix") => (|| {
-            let sys = hex_field(&r, "system")?;
-            let sys: [u8; ENTROPY_LEN] = sys
-                .try_into()
-                .map_err(|_| fail("bad-request", "system must be 32 bytes"))?;
-            let rec = dice_record(
-                r["dice"].as_str().unwrap_or(""),
-                r["sides"].as_u64().unwrap_or(6) as u32,
-            )
-            .map_err(|e| fail(e.0, e.1))?;
+            let sys = system_bytes(&r)?;
+            let rec = throws_record(&r)?;
             let ent = mix_entropy(&sys, &rec);
             let seed = Seed::from_entropy(&ent[..]).map_err(|e| fail(e.0, e.1))?;
-            Ok(
-                json!({"dice_record": rec, "seed_fingerprint": chlohen_tnwg::seed_fingerprint(&*seed.zip32_seed())}),
-            )
+            let mut out = json!({"dice_record": rec,
+                "seed_fingerprint": chlohen_tnwg::seed_fingerprint(&*seed.zip32_seed())});
+            if r["reveal"].as_bool() == Some(true) {
+                let (a, b) = mix_parts(&sys, &rec);
+                out["system_hash"] = json!(hex::encode(&a[..]));
+                out["dice_hash"] = json!(hex::encode(b));
+                out["entropy"] = json!(hex::encode(&ent[..]));
+            }
+            Ok(out)
         })(),
+        Some("phrase_check") => Ok(op_phrase_check(&r)),
+        Some("wordlist") => Ok(json!({"words": word_list()})),
         _ => Err(fail("bad-request", "unknown op")),
     };
     match out {

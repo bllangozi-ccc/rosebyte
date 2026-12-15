@@ -3,7 +3,8 @@
 # Copyright 2026 the RoseByte authors. See NOTICE.
 """ChloHen TNWG: Zcash TESTNET wallet keys whose seed exists only as ChloHen sections.
 
-  python3 tnwg.py new --out DIR [--sections 3] [--need 2] [--holder X=NAME ...] [--dice "3 6 1 4"]
+  python3 tnwg.py new --out DIR [--sections 3] [--need 2] [--holder X=NAME ...] [--dice "3 6 1 4" | --coins "H T H"]
+  python3 tnwg.py new --out DIR --phrase-stdin ...   (split an existing 24-word phrase instead of making a seed)
       Makes a new seed, splits it into sections (any NEED of them rebuild it), writes
       DIR/tnwg.public.json (viewing keys, addresses, section checks) and one file per section.
       The whole seed is never written to disk or shown.
@@ -49,6 +50,8 @@ def _run(args, stdin=None):
     if p.returncode:
         msg = p.stderr.strip()
         code = msg[msg.find("[") + 1:msg.find("]")] if msg.startswith("error [") else "tool"
+        if msg.startswith("error ["):
+            msg = msg[msg.find("]") + 1:].lstrip(": ")
         raise TnwgError(code, msg)
     return p.stdout
 
@@ -57,7 +60,7 @@ def commitment(fp, x, y):
     return hashlib.sha256(b"chlohen-tnwg-share-1|" + fp.encode() + b"|" + bytes([x]) + b"|" + y).hexdigest()
 
 
-def new(out, total=3, need=2, holders=None, dice=None, sides=6):
+def new(out, total=3, need=2, holders=None, dice=None, sides=6, coins=None, phrase=None):
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
     pub_path = out / "tnwg.public.json"
     if pub_path.exists():
@@ -67,7 +70,16 @@ def new(out, total=3, need=2, holders=None, dice=None, sides=6):
     # The Rust tool writes the fresh entropy to a private temp file; we read it, split it, wipe it.
     fd, tmp = tempfile.mkstemp(prefix=".tnwg-", dir=str(out)); os.close(fd); os.unlink(tmp)
     try:
-        info = json.loads(_run(["new", "--out", tmp] + (["--dice", dice, "--sides", str(sides)] if dice else [])))
+        if phrase is not None and (dice or coins):
+            raise TnwgError("bad-arg", "an existing phrase is split as it is: leave out --dice and --coins")
+        args = ["new", "--out", tmp]
+        if dice:
+            args += ["--dice", dice, "--sides", str(sides)]
+        elif coins:
+            args += ["--coins", coins]
+        elif phrase is not None:
+            args += ["--from-stdin"]
+        info = json.loads(_run(args, phrase))
         with open(tmp) as f:
             ent = bytes.fromhex(f.read().strip().split(":", 1)[1])
     finally:
@@ -93,9 +105,11 @@ def new(out, total=3, need=2, holders=None, dice=None, sides=6):
            "sections": {str(x): commitment(fp, x, y) for x, y in shares},
            "holders": {str(k): v for k, v in holders.items()},
            "account": 0, "ufvk": info["ufvk"], "uivk": info["uivk"], "addresses": info["addresses"],
-           "created": int(time.time()), "tool": "chlohen-tnwg 0.2.0 (zcash_keys 0.17.0)"}
-    if dice:
+           "created": int(time.time()), "tool": "chlohen-tnwg 0.2.1 (zcash_keys 0.17.0)"}
+    if dice or coins:
         pub["randomness"] = {"mix": "chlohen-tnwg-mix-1", "dice": info.get("dice", "")}
+    elif phrase is not None:
+        pub["randomness"] = {"source": "existing-phrase"}
     with open(pub_path, "x") as f:
         json.dump(pub, f, indent=1)
     return str(pub_path), files, pub
@@ -140,6 +154,9 @@ def main(argv=None):
     n.add_argument("--holder", action="append", default=[], metavar="X=NAME")
     n.add_argument("--dice", help='your own dice throws, mixed into the system randomness, e.g. "3 6 1 4"')
     n.add_argument("--sides", type=int, default=6, help="sides on each die (default 6)")
+    n.add_argument("--coins", help='your own coin flips, mixed in like dice, e.g. "H T H" or bits "1 0 1"')
+    n.add_argument("--phrase-stdin", action="store_true",
+                   help="split an existing 24-word phrase read from stdin instead of making a new seed")
     for name in ("derive", "phrase"):
         d = sub.add_parser(name); d.add_argument("public"); d.add_argument("sections", nargs="+")
         if name == "derive":
@@ -150,7 +167,8 @@ def main(argv=None):
             holders = {}
             for h in a.holder:
                 x, _, nm = h.partition("="); holders[int(x)] = nm
-            pub_path, files, pub = new(a.out, a.sections, a.need, holders, a.dice, a.sides)
+            phrase = sys.stdin.read() if a.phrase_stdin else None
+            pub_path, files, pub = new(a.out, a.sections, a.need, holders, a.dice, a.sides, a.coins, phrase)
             print(json.dumps({"public": pub_path, "sections": files, "need": pub["need"],
                               "seed_fingerprint": pub["seed_fingerprint"], "addresses": pub["addresses"],
                               "next": "Give each section to a different holder. Any %d rebuild the seed." % pub["need"]},

@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Drive the offline page in Chromium under its real CSP: roll, make a wallet, save files, rebuild, and
-check the saved files with tnwg.py. Records every network request (AiA)."""
+"""Drive the offline page (0.2.1) in Chromium under its real CSP, as a person would and as an AI agent would:
+roll dice, flip coins, type throws, check the mix by hand, make a wallet, save the files, show the words,
+split an existing phrase, rebuild from files, and check every result against tnwg.py.
+Records every network request and every page error (AiA)."""
 
+import hashlib
 import http.server
 import json
 import os
@@ -17,6 +20,8 @@ PAGE, TN = sys.argv[1], sys.argv[2]
 CSP = open(PAGE + ".csp").read()
 HTML = open(PAGE, "rb").read()
 NATIVE = os.path.join(TN, "target", "release", "chlohen-tnwg")
+ENV = dict(os.environ, TNWG_BIN=NATIVE)
+OUT = os.path.dirname(os.path.abspath(PAGE))
 
 
 class H(http.server.BaseHTTPRequestHandler):
@@ -43,119 +48,232 @@ def check(name, cond):
     bad += not cond
 
 
+def tnwg(*args, stdin=None):
+    return subprocess.run([sys.executable, os.path.join(TN, "tnwg.py")] + list(args), input=stdin,
+                          capture_output=True, text=True, env=ENV)
+
+
+def wait(pg, js, timeout=20.0):
+    """Poll a condition. (wait_for_function would use eval, which this page's policy forbids.)"""
+    import time
+    end = time.time() + timeout
+    while time.time() < end:
+        if pg.evaluate(js):
+            return True
+        pg.wait_for_timeout(100)
+    raise TimeoutError(js)
+
+
+def ready(pg):
+    pg.goto("http://127.0.0.1:8765/tnwg/offline")
+    wait(pg, "document.body.dataset.state === 'ready'")
+
+
+def settle(pg):
+    pg.wait_for_timeout(60)
+    wait(pg, "!document.body.classList.contains('busy')", 10)
+
+
 with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     b = p.chromium.launch()
-    pg = b.new_page(accept_downloads=True, viewport={"width": 900, "height": 1000})
+    ctx = b.new_context(accept_downloads=True, viewport={"width": 1300, "height": 1000},
+                        permissions=["clipboard-read", "clipboard-write"])
+    pg = ctx.new_page()
     reqs, errors = [], []
     pg.on("request", lambda r: reqs.append(r.url))
     pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     pg.on("pageerror", lambda e: errors.append(str(e)))
-    pg.goto("http://127.0.0.1:8765/tnwg/offline")
-    pg.wait_for_function("document.getElementById('status').textContent.includes('offline')", timeout=20000)
-    check("wallet maker starts under the strict policy", "nothing" in pg.inner_text("#status"))
+    ready(pg)
+    check("wallet maker starts under the strict policy", "nothing on this page can send" in pg.inner_text("#status"))
     check("make is disabled until every die is thrown", pg.is_disabled("#b-make"))
+
+    # dice, as a person: roll, then change one die to match a real throw
     pg.click("#b-roll")
-    pg.wait_for_timeout(1000)
-    vals = pg.eval_on_selector_all(".die", "ds => ds.map(d => +d.dataset.v)")
-    check("four dice rolled to 1..6", len(vals) == 4 and all(1 <= v <= 6 for v in vals))
-    check("dice record shown", pg.inner_text("#rec") == "d6:" + ",".join(map(str, vals)))
-    pg.screenshot(path=os.path.join(os.path.dirname(PAGE), "shot-dice.png"), full_page=False)
-    before = pg.eval_on_selector_all("#t-mix span", "s => s.map(x => x.style.background).join()")
-    pg.click(".die >> nth=0")
-    after = pg.eval_on_selector_all("#t-mix span", "s => s.map(x => x.style.background).join()")
-    check("changing one die changes the mixed seed", before != after)
-    pg.select_option("#total", "3")
-    pg.select_option("#need", "2")
+    settle(pg)
+    st = pg.evaluate("TNWG.state()")
+    check("four dice rolled to 1..6", len(st["throws"]) == 4 and all(1 <= v <= 6 for v in st["throws"]))
+    check("dice record shown and in the state", pg.inner_text("#rec") == st["record"] == "d6:" + ",".join(map(str, st["throws"])))
+    chips = pg.eval_on_selector_all("#chips .chip", "c => c.map(x => +x.textContent)")
+    check("the chips show the same throws", chips == st["throws"])
+    pg.screenshot(path=os.path.join(OUT, "shot-dice.png"), full_page=False)
+    pg.click("#chips .chip >> nth=0")
+    st2 = pg.evaluate("TNWG.state()")
+    check("changing one die changes the seed", st2["throws"][0] == st["throws"][0] % 6 + 1 and st2["fingerprint"] != st["fingerprint"])
+    pg.focus("#stage")
+    pg.keyboard.press("Enter")
+    settle(pg)
+    check("Enter on the tray rolls again", pg.evaluate("TNWG.state().ready"))
+
+    # check the mix by hand
+    pg.click("#b-reveal")
+    a, bb, x = (pg.inner_text(i).strip() for i in ("#h-a", "#h-b", "#h-x"))
+    rec = pg.evaluate("TNWG.state().record")
+    check("throws hash = SHA-256(label|record)", bb == hashlib.sha256(b"chlohen-tnwg-mix-1|dice|" + rec.encode()).hexdigest())
+    check("the XOR shown is the XOR of the two hashes",
+          x == bytes(i ^ j for i, j in zip(bytes.fromhex(a), bytes.fromhex(bb))).hex())
+    howto = pg.inner_text("#howto")
+    dev = howto.split("echo ")[1].split(" ")[0]
+    check("device hash = SHA-256(label|device bytes)", a == hashlib.sha256(b"chlohen-tnwg-mix-1|system|" + bytes.fromhex(dev)).hexdigest())
+    pg.click("#b-reveal")
+    check("hiding the mix clears the secret values", pg.inner_text("#h-x") == "" and pg.is_hidden("#reveal"))
+
+    # coins
+    pg.click("#m-coins")
+    pg.click("#b-roll")
+    settle(pg)
+    st = pg.evaluate("TNWG.state()")
+    check("eight coins flipped, recorded as a two-sided die", len(st["throws"]) == 8 and st["record"].startswith("d2:")
+          and st["record"] == "d2:" + ",".join(map(str, st["throws"])))
+    pg.screenshot(path=os.path.join(OUT, "shot-coins.png"), full_page=False)
+    pg.click("#manybox summary")
+    pg.fill("#many", "H T X")
+    pg.click("#b-many")
+    check("a letter other than H/T is refused", "not a flip" in pg.inner_text("#many-msg"))
+    pg.fill("#many", " ".join("1" if i % 3 else "0" for i in range(256)))
+    pg.click("#b-many")
+    st = pg.evaluate("TNWG.state()")
+    check("256 typed bits are accepted (a full 256 bits from you)", len(st["throws"]) == 256 and pg.inner_text("#t-bits").startswith("256"))
+
+    # dice typed in
+    pg.click("#m-dice")
+    if not pg.evaluate("document.getElementById('manybox').open"):
+        pg.click("#manybox summary")
+    pg.fill("#many", " ".join(["3"] * 99 + ["7"]))
+    pg.click("#b-many")
+    check("a 7 among typed throws is refused", "1 to 6" in pg.inner_text("#many-msg"))
+    pg.fill("#many", " ".join(str((i * 7) % 6 + 1) for i in range(100)))
+    pg.click("#b-many")
+    st = pg.evaluate("TNWG.state()")
+    check("100 typed throws are accepted", len(st["throws"]) == 100 and st["record"].startswith("d6:") and not pg.is_disabled("#b-make"))
+
+    # make a wallet, as a person
+    pg.click("#totals button:has-text('3')")
+    pg.click("#needs button:has-text('2')")
     pg.fill("#holders label:nth-child(1) input", "Alice")
     pg.click("#b-make")
-    pg.wait_for_selector("#out:not([hidden])")
+    wait(pg, "!document.getElementById('out').hidden")
+    check("the fingerprint tile shows the wallet just made",
+          pg.evaluate("TNWG.state().fingerprint") == pg.evaluate("document.getElementById('out-msg').textContent").split("fingerprint ")[1][:16]
+          or pg.evaluate("TNWG.state().fingerprint").startswith(pg.inner_text("#out-msg").split("fingerprint ")[1][:16]))
     addrs = pg.inner_text("#addrs")
     check("a Testnet unified and transparent address are shown", "utest1" in addrs and "\ntm" in addrs)
     saved = {}
-    for a in pg.query_selector_all("#files a"):
+    for el in pg.query_selector_all("#files a"):
         with pg.expect_download() as dl:
-            a.click()
+            el.click()
         f = os.path.join(d, dl.value.suggested_filename)
         dl.value.save_as(f)
         saved[dl.value.suggested_filename] = f
-    check(
-        "public file and 3 section files saved",
-        sorted(saved) == ["tnwg.public.json", "tnwg.section-1.json", "tnwg.section-2.json", "tnwg.section-3.json"],
-    )
+    check("public file and 3 section files saved",
+          sorted(saved) == ["tnwg.public.json", "tnwg.section-1.json", "tnwg.section-2.json", "tnwg.section-3.json"])
     pub = json.load(open(saved["tnwg.public.json"]))
-    check("holder name recorded", pub["holders"].get("1") == "Alice")
-    env = dict(os.environ, TNWG_BIN=NATIVE)
-    r = subprocess.run(
-        [
-            sys.executable,
-            os.path.join(TN, "tnwg.py"),
-            "derive",
-            saved["tnwg.public.json"],
-            saved["tnwg.section-2.json"],
-            saved["tnwg.section-3.json"],
-            "--count",
-            "2",
-        ],
-        capture_output=True,
-        text=True,
-        env=env,
-    )
-    check(
-        "tnwg.py rebuilds the browser wallet from sections 2+3",
-        r.returncode == 0 and json.loads(r.stdout)["addresses"] == pub["addresses"],
-    )
-    pg.click("#phrase-box summary")
+    check("holder name and randomness recorded", pub["holders"].get("1") == "Alice" and pub["randomness"]["dice"] == "d6"
+          and pub["tool"].startswith("chlohen-tnwg-web 0.2.1"))
+    r = tnwg("derive", saved["tnwg.public.json"], saved["tnwg.section-2.json"], saved["tnwg.section-3.json"], "--count", "2")
+    check("tnwg.py rebuilds the browser wallet from sections 2+3",
+          r.returncode == 0 and json.loads(r.stdout)["addresses"] == pub["addresses"])
     pg.click("#b-phrase")
     words = pg.eval_on_selector_all("#words span", "s => s.map(x => x.textContent)")
-    r = subprocess.run(
-        [
-            sys.executable,
-            os.path.join(TN, "tnwg.py"),
-            "phrase",
-            saved["tnwg.public.json"],
-            saved["tnwg.section-1.json"],
-            saved["tnwg.section-3.json"],
-        ],
-        capture_output=True,
-        text=True,
-        env=env,
-    )
-    check("the 24 words match tnwg.py", len(words) == 24 and " ".join(words) == r.stdout.strip().splitlines()[0])
-    pg.click("#b-hide")
+    r = tnwg("phrase", saved["tnwg.public.json"], saved["tnwg.section-1.json"], saved["tnwg.section-3.json"])
+    phrase = r.stdout.strip().splitlines()[0]
+    check("the 24 words match tnwg.py", len(words) == 24 and " ".join(words) == phrase)
+    pg.click("#b-copywords")
+    check("copy the words copies exactly the 24 words", pg.evaluate("navigator.clipboard.readText()") == phrase)
+    pg.click("#b-phrase")
     check("hiding the words removes them from the page", pg.eval_on_selector_all("#words span", "s => s.length") == 0)
-    pg.set_input_files(
-        "#rb-files", [saved["tnwg.public.json"], saved["tnwg.section-1.json"], saved["tnwg.section-2.json"]]
-    )
+    pg.screenshot(path=os.path.join(OUT, "shot-made.png"), full_page=True)
+
+    # copy and share: share links carry the address only, never a section or the words
+    ua = pub["addresses"][0]["unified"]
+    hrefs = pg.eval_on_selector_all("#share-addr a", "a => a.map(x => [x.dataset.share, x.href])")
+    names = [n for n, _ in hrefs]
+    check("WhatsApp, Telegram and email share links for the address", names == ["WhatsApp", "Telegram", "Email"])
+    secrets = [json.load(open(saved[f]))["y"] for f in saved if "section" in f] + phrase.split()
+    from urllib.parse import unquote
+    flat = " ".join(unquote(h) for _, h in hrefs)
+    check("every share link holds the address", all(ua in unquote(h) for _, h in hrefs))
+    check("no share link holds a section or any of the 24 words",
+          not any(sec in flat for sec in secrets[:3]) and not any(f" {w} " in f" {flat} " for w in phrase.split() if len(w) > 5))
+    check("share links open in a new tab without referrer", pg.eval_on_selector_all(
+        "#share-addr a", "a => a.every(x => x.target === '_blank' && x.rel.includes('noreferrer'))"))
+    pg.click("#share-addr [data-share=Discord]")
+    clip = pg.evaluate("navigator.clipboard.readText()")
+    check("Discord copies the address message to paste", ua in clip and "Testnet" in clip and "Paste it into Discord" in pg.inner_text("#toast"))
+    pg.click("#copysecs button >> nth=1")
+    check("copy section 2 copies exactly section 2", json.loads(pg.evaluate("navigator.clipboard.readText()")) == json.load(open(saved["tnwg.section-2.json"])))
+    pg.click("#files button:has-text('Copy public file')")
+    check("copy public file copies the public file", json.loads(pg.evaluate("navigator.clipboard.readText()")) == pub)
+    tool = pg.eval_on_selector_all("#share-tool [data-share]", "a => a.map(x => x.dataset.share)")
+    check("the tool can be shared to WhatsApp, Telegram, Signal, Discord, Slack and email",
+          all(n in tool for n in ["Copy", "WhatsApp", "Telegram", "Signal", "Discord", "Slack", "Email"]))
+
+    # the seed-phrase box: an unknown word, then the real phrase, split 3-of-5
+    pg.click("#m-phrase")
+    pg.fill("#phrase", " ".join(phrase.split()[:23] + ["qwerty"]))
+    check("an unknown word is marked", pg.eval_on_selector_all("#pwords span.bad", "s => s.map(x => x.textContent)") == ["qwerty"]
+          and "not on the BIP 39 list" in pg.inner_text("#pmsg") and pg.is_disabled("#b-make"))
+    last = phrase.split()[23]
+    if len(last) > 4:   # BIP 39 words are unique in their first 4 letters
+        pg.fill("#phrase", " ".join(phrase.split()[:23]) + " " + last[:4])
+        sugg = pg.eval_on_selector_all("#sugg button", "s => s.map(x => x.textContent)")
+        check("4 letters suggest exactly the last word", sugg == [last])
+        pg.click(f"#sugg button:text-is('{last}')")
+    else:
+        pg.fill("#phrase", " ".join(phrase.split()[:23]) + " " + last[:2])
+        sugg = pg.eval_on_selector_all("#sugg button", "s => s.map(x => x.textContent)")
+        check("2 letters suggest words starting with them", sugg and all(w.startswith(last[:2]) for w in sugg))
+        pg.fill("#phrase", phrase)
+    check("the completed phrase is valid", "valid 24-word phrase" in pg.inner_text("#pmsg") and not pg.is_disabled("#b-make"))
+    pg.click("#totals button:has-text('5')")
+    pg.click("#needs button:has-text('3')")
+    pg.click("#b-make")
+    wait(pg, "document.getElementById('make-msg').textContent.startsWith('Made')")
+    sp = {}
+    for el in pg.query_selector_all("#files a"):
+        with pg.expect_download() as dl:
+            el.click()
+        f = os.path.join(d, "p-" + dl.value.suggested_filename)
+        dl.value.save_as(f)
+        sp[dl.value.suggested_filename] = f
+    ppub = json.load(open(sp["tnwg.public.json"]))
+    check("an existing phrase becomes a 3-of-5 with the same keys",
+          len(sp) == 6 and ppub["ufvk"] == pub["ufvk"] and ppub["randomness"] == {"source": "existing-phrase"} and ppub["need"] == 3)
+    r = tnwg("derive", sp["tnwg.public.json"], sp["tnwg.section-1.json"], sp["tnwg.section-4.json"], sp["tnwg.section-5.json"])
+    check("tnwg.py rebuilds it from sections 1, 4 and 5", r.returncode == 0 and json.loads(r.stdout)["ufvk"] == pub["ufvk"])
+
+    # rebuild from files
+    pg.set_input_files("#rb-files", [saved["tnwg.public.json"], saved["tnwg.section-1.json"], saved["tnwg.section-2.json"]])
     pg.click("#b-rb")
-    for _ in range(100):
-        if pg.inner_text("#rb-msg").strip():
-            break
-        pg.wait_for_timeout(100)
-    print("   rebuild message:", pg.inner_text("#rb-msg"))
+    wait(pg, "document.getElementById('rb-msg').textContent.trim() !== ''")
     check("rebuild in the page succeeds", "rebuild this wallet" in pg.inner_text("#rb-msg"))
     pg.set_input_files("#rb-files", [saved["tnwg.public.json"], saved["tnwg.section-1.json"]])
     pg.eval_on_selector("#rb-msg", "e => { e.textContent = '' }")
     pg.click("#b-rb")
-    for _ in range(100):
-        if pg.inner_text("#rb-msg").strip():
-            break
-        pg.wait_for_timeout(100)
+    wait(pg, "document.getElementById('rb-msg').textContent.trim() !== ''")
     check("one section is refused with a clear message", "Need 2 different sections" in pg.inner_text("#rb-msg"))
-    pg.click("details:not(#phrase-box) summary")
-    pg.fill("#many", " ".join(["3"] * 99 + ["7"]))
-    pg.click("#many ~ .row button")
-    check("a 7 among typed throws is refused", "1 to 6" in pg.inner_text("#rec"))
-    pg.fill("#many", " ".join(str((i * 7) % 6 + 1) for i in range(100)))
-    pg.click("#many ~ .row button")
-    check("100 typed throws are accepted", pg.inner_text("#rec").startswith("d6:") and not pg.is_disabled("#b-make"))
-    pg.screenshot(path=os.path.join(os.path.dirname(PAGE), "shot-full.png"), full_page=True)
-    m = b.new_page(viewport={"width": 380, "height": 800})
-    m.goto("http://127.0.0.1:8765/tnwg/offline")
-    m.wait_for_function("document.getElementById('status').textContent.includes('offline')", timeout=20000)
+
+    # as an AI agent would: only the TNWG calls
+    ag = pg.evaluate("""() => {
+      TNWG.setMode('coins'); const t = TNWG.setThrows('H T H T H H T T');
+      TNWG.setSections(4, 3); const m = TNWG.make({holders: {'2': 'Bob'}});
+      return {t, m, s: TNWG.state(), body: document.body.dataset.state};
+    }""")
+    fp1 = ag["m"]["public"]["seed_fingerprint"]
+    fp2 = pg.evaluate("TNWG.make().public.seed_fingerprint")
+    check("making again with the same throws gives a new wallet (fresh device bytes)", fp1 != fp2)
+    check("an agent can make a wallet with calls alone", ag["t"]["record"] == "d2:1,2,1,2,1,1,2,2" and len(ag["m"]["sections"]) == 4
+          and ag["m"]["public"]["need"] == 3 and ag["m"]["public"]["holders"] == {"2": "Bob"} and ag["body"] == "made")
+    check("an agent gets clear errors", pg.evaluate("TNWG.setThrows('H Q').error") == "bad-coins"
+          and pg.evaluate("(() => { try { TNWG.setMode('mainnet'); return 'no' } catch (e) { return 'refused' } })()") == "refused")
+    check("the API cannot be replaced by page code", pg.evaluate("Object.isFrozen(TNWG)"))
+
+    m = b.new_page(viewport={"width": 375, "height": 800})
+    m.on("pageerror", lambda e: errors.append(str(e)))
+    ready(m)
     m.click("#b-roll")
-    m.wait_for_timeout(1000)
-    m.screenshot(path=os.path.join(os.path.dirname(PAGE), "shot-mobile.png"), full_page=False)
-    check("no horizontal scrolling on a phone", m.evaluate("document.documentElement.scrollWidth <= 381"))
+    settle(m)
+    m.screenshot(path=os.path.join(OUT, "shot-mobile.png"), full_page=False)
+    check("no horizontal scrolling on a phone", m.evaluate("document.documentElement.scrollWidth <= 375"))
     others = [u for u in reqs if not u.startswith("http://127.0.0.1:8765/tnwg/offline") and not u.startswith("blob:")]
     check("no network request except loading the page itself", not others)
     check("no errors in the page", not errors)
@@ -163,3 +281,4 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
         print(errors[:5], others[:5])
     b.close()
 print(f"{ok} passed, {bad} failed")
+sys.exit(1 if bad else 0)

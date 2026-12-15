@@ -111,20 +111,71 @@ pub fn dice_record(input: &str, sides: u32) -> Result<String, Error> {
 /// Mix the system's randomness with a dice record: SHA-256 of each, each under its own label, XORed.
 /// The result is uniformly random if either input is, so the dice can only add randomness, never remove it.
 pub fn mix_entropy(system: &[u8; ENTROPY_LEN], dice_record: &str) -> Zeroizing<[u8; ENTROPY_LEN]> {
-    use sha2::{Digest, Sha256};
-    let a = Sha256::new()
-        .chain_update(b"chlohen-tnwg-mix-1|system|")
-        .chain_update(system)
-        .finalize();
-    let b = Sha256::new()
-        .chain_update(b"chlohen-tnwg-mix-1|dice|")
-        .chain_update(dice_record.as_bytes())
-        .finalize();
+    let (a, b) = mix_parts(system, dice_record);
     let mut out = Zeroizing::new([0u8; ENTROPY_LEN]);
     for i in 0..ENTROPY_LEN {
         out[i] = a[i] ^ b[i];
     }
     out
+}
+
+/// The two halves of the mix, so anyone can check it by hand:
+/// `SHA-256("chlohen-tnwg-mix-1|system|" ‖ system)` and `SHA-256("chlohen-tnwg-mix-1|dice|" ‖ record)`.
+/// The seed entropy is their XOR. Both halves are secret while the other one is known.
+pub fn mix_parts(
+    system: &[u8; ENTROPY_LEN],
+    dice_record: &str,
+) -> (Zeroizing<[u8; ENTROPY_LEN]>, [u8; ENTROPY_LEN]) {
+    use sha2::{Digest, Sha256};
+    let a: [u8; ENTROPY_LEN] = Sha256::new()
+        .chain_update(b"chlohen-tnwg-mix-1|system|")
+        .chain_update(system)
+        .finalize()
+        .into();
+    let b: [u8; ENTROPY_LEN] = Sha256::new()
+        .chain_update(b"chlohen-tnwg-mix-1|dice|")
+        .chain_update(dice_record.as_bytes())
+        .finalize()
+        .into();
+    (Zeroizing::new(a), b)
+}
+
+/// Coin flips as a two-sided die: heads is 1, tails is 2, so `"H T H"` gives the record `d2:1,2,1`.
+/// Also accepts bits (1 = heads, 0 = tails); anything else separates flips.
+pub fn coin_record(input: &str) -> Result<String, Error> {
+    let mut vals = Vec::new();
+    for ch in input.chars() {
+        match ch.to_ascii_uppercase() {
+            'H' | '1' => vals.push("1"),
+            'T' | '0' => vals.push("2"),
+            c if c.is_ascii_alphanumeric() => {
+                return Err(err("bad-coins", format!("'{}' is not a coin flip: use H or T (or 1 and 0)", ch)))
+            }
+            _ => {}
+        }
+    }
+    if vals.is_empty() || vals.len() > 1000 {
+        return Err(err("bad-coins", "give 1 to 1000 coin flips"));
+    }
+    Ok(format!("d2:{}", vals.join(",")))
+}
+
+/// Check each word of a phrase against the BIP 39 English list: (word, known?) in order.
+pub fn phrase_words(p: &str) -> Vec<(String, bool)> {
+    use bip0039::Language;
+    p.split_whitespace()
+        .map(|w| {
+            let w = w.to_lowercase();
+            let ok = English::index_of(&w).is_some();
+            (w, ok)
+        })
+        .collect()
+}
+
+/// The BIP 39 English word list, for autocomplete.
+pub fn word_list() -> &'static [&'static str] {
+    use bip0039::Language;
+    English::WORD_LIST
 }
 
 /// ChloHen sections: Shamir secret sharing over GF(2^8) (polynomial 0x11b, generator 3), byte for byte the

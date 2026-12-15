@@ -182,5 +182,42 @@ for i in range(25):
     nn = native(mix(s, rec), count=2)
     same += w["public"]["ufvk"] == nn["ufvk"] and w["public"]["addresses"] == nn["addresses"]
 check("25 random system+dice draws: browser = native every time", same == 25)
+# 0.2.1: the mix shown in full, coin flips, the seed-phrase box, and splitting an existing phrase
+m = web({"op": "mix", "system": system.hex(), "dice": "3 6 1 4", "reveal": True})
+check("revealed system hash = SHA-256(label|system)",
+      m["system_hash"] == hashlib.sha256(b"chlohen-tnwg-mix-1|system|" + system).hexdigest())
+check("revealed dice hash = SHA-256(label|record)",
+      m["dice_hash"] == hashlib.sha256(b"chlohen-tnwg-mix-1|dice|d6:3,6,1,4").hexdigest())
+check("revealed entropy = their XOR = the wallet's seed", m["entropy"] == mix(system, "d6:3,6,1,4").hex())
+check("the mix is not revealed unless asked", "entropy" not in web({"op": "mix", "system": system.hex(), "dice": "1"}))
+c1 = web({"op": "mix", "system": system.hex(), "coins": "H T T H"})
+c2 = web({"op": "mix", "system": system.hex(), "coins": "1 0 0 1"})
+c3 = web({"op": "mix", "system": system.hex(), "dice": "1 2 2 1", "sides": 2})
+check("coins H T T H = bits 1 0 0 1 = record d2:1,2,2,1", c1["dice_record"] == c2["dice_record"] == "d2:1,2,2,1"
+      and c1["seed_fingerprint"] == c2["seed_fingerprint"] == c3["seed_fingerprint"])
+check("a coin letter other than H/T is refused", web({"op": "mix", "system": system.hex(), "coins": "H Q"}).get("error") == "bad-coins")
+wc = web({"op": "new", "system": system.hex(), "coins": "H T T H", "need": 2, "total": 3, "count": 2})
+check("coin wallet = native wallet from the same mix", wc["public"]["ufvk"] == native(mix(system, "d2:1,2,2,1"), count=2)["ufvk"]
+      and wc["public"]["randomness"]["dice"] == "d2")
+words = cli_phrase.split()
+pc = web({"op": "phrase_check", "phrase": cli_phrase, "count": 3})
+check("a valid phrase is accepted and gives the wallet's addresses", pc["valid"] and pc["addresses"] == pub["addresses"])
+check("the phrase check returns no seed, entropy or phrase field", not ({"entropy", "phrase", "seed"} & set(pc)))
+pu = web({"op": "phrase_check", "phrase": " ".join(words[:23] + ["qwerty"])})
+check("an unknown word is pointed out", not pu["valid"] and pu["words"][23]["ok"] is False and "not on the BIP 39 list" in pu["message"])
+wl = web({"op": "wordlist"})["words"]
+check("word list is the 2048 BIP 39 English words",
+      wl == open(os.path.join(TN, "tests", "bip39-english.txt")).read().split())
+for w in wl:  # a last word on the list that breaks the checksum
+    if not web({"op": "phrase_check", "phrase": " ".join(words[:23] + [w])})["valid"]:
+        break
+pk = web({"op": "phrase_check", "phrase": " ".join(words[:23] + [w])})
+check("a wrong checksum is explained", not pk["valid"] and "checksum" in pk["message"])
+check("23 words are counted", "23 of 24" in web({"op": "phrase_check", "phrase": " ".join(words[:23])})["message"])
+wp = web({"op": "new", "phrase": cli_phrase, "need": 3, "total": 5, "count": 3})
+check("an existing phrase splits 3-of-5 and keeps its keys", wp["public"]["ufvk"] == pub["ufvk"]
+      and wp["public"]["randomness"] == {"source": "existing-phrase"} and len(wp["sections"]) == 5)
+check("any 3 of the 5 rebuild it", web({"op": "rebuild", "public": wp["public"], "sections": wp["sections"][2:5]}).get("ok"))
+check("a phrase with dice is refused", web({"op": "new", "phrase": cli_phrase, "dice": "1", "need": 2, "total": 3}).get("error") == "bad-request")
 print(f"{ok} passed, {bad} failed")
 sys.exit(1 if bad else 0)
