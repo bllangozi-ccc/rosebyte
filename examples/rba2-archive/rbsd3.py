@@ -70,18 +70,18 @@ def build(raw):
     """Tables from a dictionary object (e.g. test-vectors/rbsd_demo.json)."""
     codes, words = {}, {}
     for e in raw['words']:
-        w, c = (e if isinstance(e, list) else (e['w'], e['c']))
+        w, c = ((e[0], e[1]) if isinstance(e, list) else (e['w'], e['c']))
         codes[c] = w
         if len(c) + 1 < len(w) and (w not in words or len(c) < len(words[w])):
             words[w] = c
     snip_codes = {}
     cand = {}                       # text -> (code, needs_non_alnum_after)
     for e in raw['snippets']:
-        t, c = (e if isinstance(e, list) else (e['s'], e['c']))
+        t, c = ((e[0], e[1]) if isinstance(e, list) else (e['s'], e['c']))
         snip_codes[c] = t
         cand.setdefault(t, (c, False))
     for e in raw.get('phrases', []):
-        t, c = (e if isinstance(e, list) else (e['p'], e['c']))
+        t, c = ((e[0], e[1]) if isinstance(e, list) else (e['p'], e['c']))
         codes[c] = t
         cand.setdefault(t, (c, True))
     order = sorted(cand, key=len, reverse=True)

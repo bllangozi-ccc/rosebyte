@@ -96,6 +96,10 @@ try:
     d = rbsd3.load(DEMO); sv = json.loads((TV / "shorthand/vectors.json").read_text())
     check("shorthand: %d cases exact both ways" % len(sv["cases"]),
           all(rbsd3.shorten(c["input"], d) == c["shorthand"] and rbsd3.expand(c["shorthand"], d) == c["input"] for c in sv["cases"]))
+    # dictionaries served today carry extra fields per entry (counts, tags); the codec must read them (bug found 15 Dec 2026)
+    xd = rbsd3.build({"words": [["function", "fn", 9, "js py"]], "snippets": [[" class=\"", "00", 164]], "phrases": [["if err != nil {", "Qx", 5, "go"]]})
+    xt = 'function f() { if err != nil {\n} <a class="x">'
+    check("shorthand reads dictionary entries that carry extra fields", rbsd3.expand(rbsd3.shorten(xt, xd), xd) == xt and "~fn" in rbsd3.shorten(xt, xd))
 
     check("random access: one file from the sealed archive",
           rba2.extract_one(vec(TV / "sealed/tree.sealed.rba2"), "src/long.py", PW) == (fixture_tree() / "src/long.py").read_bytes())
