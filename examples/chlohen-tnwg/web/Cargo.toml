@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 [package]
 name = "chlohen-tnwg-web"
-version = "0.2.2"
+version = "0.3.0"
 edition = "2021"
 license = "Apache-2.0"
 description = "ChloHen TNWG in the browser (offline): Zcash Testnet keys from system randomness mixed with dice"

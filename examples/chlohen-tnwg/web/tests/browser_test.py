@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
@@ -173,7 +174,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
           sorted(saved) == ["tnwg.public.json", "tnwg.section-1.json", "tnwg.section-2.json", "tnwg.section-3.json"])
     pub = json.load(open(saved["tnwg.public.json"]))
     check("holder name and randomness recorded", pub["holders"].get("1") == "Alice" and pub["randomness"]["dice"] == "d6"
-          and pub["tool"].startswith("chlohen-tnwg-web 0.2.2"))
+          and pub["tool"].startswith("chlohen-tnwg-web 0.3.0"))
     r = tnwg("derive", saved["tnwg.public.json"], saved["tnwg.section-2.json"], saved["tnwg.section-3.json"], "--count", "2")
     check("tnwg.py rebuilds the browser wallet from sections 2+3",
           r.returncode == 0 and json.loads(r.stdout)["addresses"] == pub["addresses"])
@@ -271,6 +272,73 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     check("an agent gets clear errors", pg.evaluate("TNWG.setThrows('H Q').error") == "bad-coins"
           and pg.evaluate("(() => { try { TNWG.setMode('mainnet'); return 'no' } catch (e) { return 'refused' } })()") == "refused")
     check("the API cannot be replaced by page code", pg.evaluate("Object.isFrozen(TNWG)"))
+
+    # 0.3.0: the randomness check, as a person sees it
+    pg.click("#m-dice")
+    if not pg.evaluate("document.getElementById('manybox').open"):
+        pg.click("#manybox summary")
+    pg.fill("#many", " ".join(str(i % 6 + 1) for i in range(60)))
+    pg.click("#b-many")
+    check("typed 1 2 3 4 5 6 … is flagged as made up", "look made up" in pg.inner_text("#rcheck") and "counting up" in pg.inner_text("#rcheck"))
+    import random as _r
+    pg.fill("#many", " ".join(str(_r.SystemRandom().randint(1, 6)) for _ in range(100)))
+    pg.click("#b-many")
+    check("100 real random throws pass the check", pg.inner_text("#rcheck").startswith("✓"))
+    check("the warning never blocks or changes anything (make still allowed)", not pg.is_disabled("#b-make"))
+
+    # 0.3.0: a group ceremony across three separate browsers (three people), as people do it
+    people = []
+    for i, (name, kind) in enumerate((("Alice", "dice"), ("Bob", "coins"), ("Carol", "dice"))):
+        q = b.new_context(viewport={"width": 1300, "height": 1000}, permissions=["clipboard-read", "clipboard-write"]).new_page()
+        q.on("pageerror", lambda e: errors.append(str(e)))
+        ready(q)
+        q.click("#m-group")
+        q.click("#g-" + kind)
+        q.click("#b-roll")
+        settle(q)
+        q.fill("#g-name", name)
+        q.click("#b-part")
+        commit = q.inner_text("#g-commit")
+        check(f"{name} gets a commit code and no reveal code on screen", commit.startswith("TNWG-C1:") and commit.endswith(":" + name)
+              and q.inner_text("#g-reveal") == "")
+        q.click("#b-greveal")
+        people.append((q, commit, q.inner_text("#g-reveal")))
+    check("Bob's roll button says flip", people[1][0].inner_text("#b-roll") == "Flip the coins")
+    share = people[0][0].eval_on_selector_all("#share-commit a", "a => a.map(x => decodeURIComponent(x.href))")
+    check("sharing a commit code never carries the reveal code", share and all(people[0][1] in h and people[0][2].split(":")[1] not in h for h in share))
+    co = people[0][0]
+    co.fill("#g-commits", "\n".join(c for _, c, _ in people))
+    co.click("#b-gcheck")
+    check("commits only: the coordinator waits for reveals", "0 of 3" in co.inner_text("#g-msg") and co.is_disabled("#b-make"))
+    co.fill("#g-reveals", "\n".join(r for _, _, r in people[:2]))
+    co.click("#b-gcheck")
+    check("2 of 3 reveals: still waiting, Carol marked", "2 of 3" in co.inner_text("#g-msg") and "… Carol" in co.inner_text("#g-list"))
+    tampered = people[2][2][:12] + ("0" if people[2][2][12] != "0" else "1") + people[2][2][13:]
+    co.fill("#g-reveals", "\n".join([r for _, _, r in people[:2]] + [tampered]))
+    co.click("#b-gcheck")
+    check("a changed reveal code is caught", "no commit code" in co.inner_text("#g-msg") and co.is_disabled("#b-make"))
+    co.fill("#g-reveals", "\n".join(r for _, _, r in people))
+    co.click("#b-gcheck")
+    check("all three check out", "All 3 people" in co.inner_text("#g-msg") and not co.is_disabled("#b-make"))
+    with co.expect_download() as dl:
+        co.click("#b-make")
+        wait(co, "!document.getElementById('out').hidden")
+        co.click("#files a >> nth=0")
+    gp = json.load(open(dl.value.path()))
+    sys.path.insert(0, TN)
+    import tnwg as T
+    pairs = [(bytes.fromhex(c.split(":")[1]), bytes.fromhex(r.split(":")[1])) for _, c, r in people]
+    ent = T.ceremony_seed(pairs)
+    nat = json.loads(subprocess.run([NATIVE, "derive", "--count", "1"], input="entropy:" + ent.hex(), capture_output=True, text=True).stdout)
+    check("the group wallet = the seed from everyone's codes (Python + native tool)", gp["ufvk"] == nat["ufvk"] and gp["randomness"]["source"] == "ceremony")
+    check("the public file has the 3 commit codes and no reveal code",
+          len(gp["randomness"]["commits"]) == 3 and not any(r.split(":")[1] in json.dumps(gp) for _, _, r in people))
+    with tempfile.TemporaryDirectory() as cd:
+        (Path(cd) / "codes.txt").write_text("\n".join(c + "\n" + r for _, c, r in people))
+        r = tnwg("ceremony", "new", "--out", cd + "/w", "--codes", cd + "/codes.txt")
+        check("tnwg.py makes the same wallet from the same codes", r.returncode == 0 and json.load(open(cd + "/w/tnwg.public.json"))["ufvk"] == gp["ufvk"])
+    ag = people[1][0].evaluate("""() => { const s = TNWG.group.codes(%s, %s); return s; }""" % (json.dumps([c for _, c, _ in people]), json.dumps([r for _, _, r in people])))
+    check("an agent can check the group's codes with one call", ag["ok"] and ag["people"] == 3)
 
     m = b.new_page(viewport={"width": 375, "height": 800})
     m.on("pageerror", lambda e: errors.append(str(e)))

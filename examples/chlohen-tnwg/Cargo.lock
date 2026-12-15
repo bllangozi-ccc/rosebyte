@@ -233,7 +233,7 @@ dependencies = [
 
 [[package]]
 name = "chlohen-tnwg"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "bip0039",
  "getrandom 0.2.17",

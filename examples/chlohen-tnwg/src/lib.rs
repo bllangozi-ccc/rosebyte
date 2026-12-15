@@ -141,6 +141,128 @@ pub fn mix_parts(
     (Zeroizing::new(a), b)
 }
 
+/// Group ceremony (chlohen-tnwg-ceremony-1): several people each add randomness from their own device and throws.
+/// Each makes a secret contribution c = SHA-256(label|part| ‖ device bytes ‖ "|" ‖ throws record) and first sends only
+/// its commitment h = SHA-256(label|commit| ‖ c). When every commitment is in, each sends c. The seed is
+/// SHA-256(label|seed| ‖ count ‖ every c, sorted by its h): unpredictable if any one person is honest, and nobody can
+/// steer it after seeing the others, because every c was fixed by its h before any c was shown.
+pub const CEREMONY: &str = "chlohen-tnwg-ceremony-1";
+
+pub fn ceremony_part(system: &[u8; ENTROPY_LEN], record: &str) -> (Zeroizing<[u8; 32]>, [u8; 32]) {
+    use sha2::{Digest, Sha256};
+    let c: [u8; 32] = Sha256::new()
+        .chain_update(format!("{}|part|", CEREMONY).as_bytes())
+        .chain_update(system)
+        .chain_update(b"|")
+        .chain_update(record.as_bytes())
+        .finalize()
+        .into();
+    (Zeroizing::new(c), ceremony_commit(&c))
+}
+
+pub fn ceremony_commit(c: &[u8; 32]) -> [u8; 32] {
+    use sha2::{Digest, Sha256};
+    Sha256::new().chain_update(format!("{}|commit|", CEREMONY).as_bytes()).chain_update(c).finalize().into()
+}
+
+/// The seed from every (commitment, contribution) pair. Refuses a contribution that does not match its
+/// commitment, a repeated commitment, and fewer than 2 or more than 20 people.
+pub fn ceremony_seed(parts: &[([u8; 32], [u8; 32])]) -> Result<Zeroizing<[u8; ENTROPY_LEN]>, Error> {
+    use sha2::{Digest, Sha256};
+    if parts.len() < 2 || parts.len() > 20 {
+        return Err(err("bad-ceremony", "a ceremony needs 2 to 20 people"));
+    }
+    let mut v: Vec<&([u8; 32], [u8; 32])> = parts.iter().collect();
+    v.sort_by(|a, b| a.0.cmp(&b.0));
+    for w in v.windows(2) {
+        if w[0].0 == w[1].0 {
+            return Err(err("bad-ceremony", "the same commit code appears twice"));
+        }
+    }
+    let mut h = Sha256::new().chain_update(format!("{}|seed|", CEREMONY).as_bytes()).chain_update([v.len() as u8]);
+    for (k, c) in &v {
+        if ceremony_commit(c) != *k {
+            return Err(err("bad-ceremony", "a reveal code does not match its commit code"));
+        }
+        h.update(c);
+    }
+    Ok(Zeroizing::new(h.finalize().into()))
+}
+
+/// A check for throws that a person may have made up. It runs a few standard tests and only ever warns: it cannot
+/// prove randomness, and it never changes the seed. Each test warns at about 1 in 10,000 for real dice, so a fair
+/// sequence is flagged well under 1 time in 500. Returns (number of tests run, warnings).
+pub fn throws_report(values: &[u32], sides: u32) -> (usize, Vec<String>) {
+    let n = values.len();
+    let s = sides as f64;
+    let mut warn = Vec::new();
+    if n < 20 || sides < 2 {
+        return (0, warn);
+    }
+    let z_crit = 3.89; // two-sided p ≈ 0.0001
+    let mut tests = 0;
+    // 1) evenness: chi-square (Wilson–Hilferty), or a z-score for coins
+    let mut counts = vec![0usize; sides as usize];
+    for &v in values {
+        if (1..=sides).contains(&v) {
+            counts[(v - 1) as usize] += 1;
+        }
+    }
+    let e = n as f64 / s;
+    tests += 1;
+    let uneven = if sides == 2 {
+        ((counts[0] as f64 - e) / (n as f64 / 4.0).sqrt()).abs() > z_crit
+    } else {
+        let chi2: f64 = counts.iter().map(|&o| (o as f64 - e).powi(2) / e).sum();
+        let df = s - 1.0;
+        let z = ((chi2 / df).cbrt() - (1.0 - 2.0 / (9.0 * df))) / (2.0 / (9.0 * df)).sqrt();
+        z > 3.72 // one-sided p ≈ 0.0001
+    };
+    if uneven {
+        let (hi, _) = counts.iter().enumerate().max_by_key(|x| x.1).unwrap();
+        let (lo, _) = counts.iter().enumerate().min_by_key(|x| x.1).unwrap();
+        warn.push(format!("uneven: {} comes up far more often than {}", label(hi as u32 + 1, sides), label(lo as u32 + 1, sides)));
+    }
+    // 2) repeats next to each other: people avoid them
+    let m = (n - 1) as f64;
+    let rep = values.windows(2).filter(|w| w[0] == w[1]).count() as f64;
+    let (er, sr) = (m / s, (m * (1.0 / s) * (1.0 - 1.0 / s)).sqrt());
+    tests += 1;
+    let zr = (rep - er) / sr;
+    if zr < -z_crit {
+        warn.push(format!("too few repeats: {} same-as-before out of {}, about {} expected (people typing 'random' numbers avoid repeating)", rep, n - 1, er.round()));
+    } else if zr > z_crit {
+        warn.push(format!("too many repeats: {} same-as-before out of {}, about {} expected", rep, n - 1, er.round()));
+    }
+    // 3) the longest run of one value
+    let mut best = 1;
+    let mut cur = 1;
+    for w in values.windows(2) {
+        cur = if w[0] == w[1] { cur + 1 } else { 1 };
+        best = best.max(cur);
+    }
+    tests += 1;
+    if n as f64 * (1.0 - 1.0 / s) * (1.0 / s).powi(best as i32 - 1) < 0.0001 {
+        warn.push(format!("a run of {} identical throws in a row", best));
+    }
+    // 4) counting up or down by one (1 2 3 4 …): dice only
+    if sides > 2 {
+        let p1 = (s - 1.0) / (s * s);
+        tests += 1;
+        for (dir, name) in [(1i64, "counting up (1 2 3 …)"), (-1, "counting down (… 3 2 1)")] {
+            let k = values.windows(2).filter(|w| w[1] as i64 - w[0] as i64 == dir).count() as f64;
+            if (k - m * p1) / (m * p1 * (1.0 - p1)).sqrt() > z_crit {
+                warn.push(format!("too much {}: {} steps of {} where about {} are expected", name, k, n - 1, (m * p1).round()));
+            }
+        }
+    }
+    (tests, warn)
+}
+
+fn label(v: u32, sides: u32) -> String {
+    if sides == 2 { if v == 1 { "heads".into() } else { "tails".into() } } else { v.to_string() }
+}
+
 /// Coin flips as a two-sided die: heads is 1, tails is 2, so `"H T H"` gives the record `d2:1,2,1`.
 /// Also accepts bits (1 = heads, 0 = tails); anything else separates flips.
 pub fn coin_record(input: &str) -> Result<String, Error> {

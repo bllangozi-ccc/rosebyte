@@ -113,5 +113,28 @@ with tempfile.TemporaryDirectory() as d:
     refuses("a phrase with a wrong checksum is refused", "bad-phrase",
             lambda: tnwg.new(str(d / "badsum"), phrase=" ".join(words[:23] + [w])))
 
+# 0.3.0: a group ceremony from the command line (three people, three reveal files)
+with tempfile.TemporaryDirectory() as td:
+    td = Path(td); codes = []
+    for i, args in enumerate((["--dice", "3 6 1 4"], ["--coins", "H T T H"], ["--dice", "6 6 2"])):
+        r = subprocess.run([sys.executable, str(HERE / "tnwg.py"), "ceremony", "part", "--out", str(td / ("r%d" % i)), "--name", "P%d" % i] + args,
+                           capture_output=True, text=True)
+        codes.append(json.loads(r.stdout)["commit_code"]); codes.append((td / ("r%d" % i)).read_text().strip())
+    check("a reveal file is private (mode 600)", oct(os.stat(td / "r0").st_mode & 0o777) == "0o600")
+    check("codes look like TNWG-C1/TNWG-R1", codes[0].startswith("TNWG-C1:") and codes[1].startswith("TNWG-R1:") and codes[0].endswith(":P0"))
+    (td / "codes.txt").write_text("\n".join(codes))
+    r = subprocess.run([sys.executable, str(HERE / "tnwg.py"), "ceremony", "new", "--out", str(td / "w"), "--codes", str(td / "codes.txt")],
+                       capture_output=True, text=True)
+    out = json.loads(r.stdout) if r.returncode == 0 else {}
+    cpub = load(td / "w" / "tnwg.public.json") if out else {}
+    check("ceremony new makes a wallet from 3 people's codes", out.get("people") == 3 and cpub["randomness"]["source"] == "ceremony")
+    check("the public file holds the commits only", sorted(c.split(":")[1] for c in codes[0::2]) == cpub["randomness"]["commits"]
+          and not any(c.split(":")[1] in json.dumps(cpub) for c in codes[1::2]))
+    secs = sorted(str(p) for p in (td / "w").glob("tnwg.section-*.json"))
+    check("its sections rebuild it", tnwg.rebuild(str(td / "w" / "tnwg.public.json"), secs[:2])[0]["ufvk"] == cpub["ufvk"])
+    (td / "few.txt").write_text("\n".join(codes[:5]))
+    refuses("a missing reveal is refused", "bad-ceremony", lambda: tnwg.new(str(td / "w2"), ceremony=tnwg.read_codes((td / "few.txt").read_text())))
+    bad = codes[:5] + ["TNWG-R1:" + ("00" * 32)]
+    refuses("a changed reveal is refused", "bad-ceremony", lambda: tnwg.new(str(td / "w3"), ceremony=tnwg.read_codes("\n".join(bad))))
 print("%d passed, %d failed" % (ok, fails))
 sys.exit(1 if fails else 0)

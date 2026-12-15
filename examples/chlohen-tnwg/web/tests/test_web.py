@@ -223,5 +223,71 @@ pu2 = web({"op": "phrase_check", "phrase": "  " + cli_phrase.upper().replace(" "
 check("capitals and extra spaces are read as the same phrase", pu2["valid"] and pu2["addresses"] == pub["addresses"])
 p12 = web({"op": "phrase_check", "phrase": "abandon " * 11 + "about"})
 check("a valid 12-word phrase is explained, not just counted", not p12["valid"] and "only splits 24-word" in p12["message"])
+# ---- 0.3.0: group ceremony (chlohen-tnwg-ceremony-1) ----
+sys.path.insert(0, TN)
+import tnwg as T  # noqa: E402
+
+L = "chlohen-tnwg-ceremony-1"
+people = [(bytes(rng.getrandbits(8) for _ in range(32)), t) for t in ({"dice": "3 6 1 4 2"}, {"coins": "H T T H H"}, {"dice": "6 6 1"})]
+parts = [web(dict({"op": "ceremony_part", "system": sysb.hex()}, **t)) for sysb, t in people]
+recs = ["d6:3,6,1,4,2", "d2:1,2,2,1,1", "d6:6,6,1"]
+check("each part's record is canonical", [p["record"] for p in parts] == recs)
+check("contribution = SHA-256(label|part|device|record) (Python)",
+      all(p["contribution"] == hashlib.sha256((L + "|part|").encode() + sb + b"|" + r.encode()).hexdigest() for p, (sb, _), r in zip(parts, people, recs)))
+check("commit = SHA-256(label|commit|contribution)",
+      all(p["commit"] == hashlib.sha256((L + "|commit|").encode() + bytes.fromhex(p["contribution"])).hexdigest() for p in parts))
+C = [p["commit"] for p in parts]; R = [p["contribution"] for p in parts]
+ent = T.ceremony_seed([(bytes.fromhex(h), bytes.fromhex(c)) for h, c in zip(C, R)])
+cc = web({"op": "ceremony_check", "commits": C, "reveals": list(reversed(R))})
+check("all codes check out, in any order", cc["ok"] and cc["people"] == 3)
+wc = web({"op": "new", "ceremony": {"commits": C, "reveals": R[::-1]}, "need": 2, "total": 3, "count": 2})
+nat = native(ent, count=2)
+check("ceremony wallet = native wallet from the Python ceremony seed", wc["public"]["ufvk"] == nat["ufvk"] and wc["public"]["addresses"] == nat["addresses"])
+check("the public file records the commit codes only, never a contribution",
+      wc["public"]["randomness"]["commits"] == sorted(C) and not any(c in json.dumps(wc["public"]) for c in R))
+check("2 of the 3 ceremony sections rebuild it", web({"op": "rebuild", "public": wc["public"], "sections": wc["sections"][:2]}).get("ok"))
+part = web({"op": "ceremony_check", "commits": C, "reveals": R[:2]})
+check("a missing reveal is counted, not accepted", not part["ok"] and part["missing"] == [C[2]] and "2 of 3" in part["message"])
+bad_r = R[:2] + [("00" if R[2][:2] != "00" else "11") + R[2][2:]]
+br = web({"op": "ceremony_check", "commits": C, "reveals": bad_r})
+check("a changed reveal is refused", not br["ok"] and br["stray"] == 1 and "match" in br["message"])
+check("a changed reveal cannot make a wallet", web({"op": "new", "ceremony": {"commits": C, "reveals": bad_r}, "need": 2, "total": 3}).get("error") == "bad-ceremony")
+dup = web({"op": "ceremony_check", "commits": [C[0], C[0], C[1]], "reveals": [R[0], R[0], R[1]]})
+check("a copied commit code is refused (it could cancel someone out)", not dup["ok"] and "twice" in dup["message"])
+check("one person alone is not a ceremony", "at least 2" in web({"op": "ceremony_check", "commits": C[:1], "reveals": R[:1]})["message"])
+fps = set()
+for k in range(3):   # change any one person's throws and the seed changes
+    t = dict(people[k][1]); key = "dice" if "dice" in t else "coins"
+    t[key] = t[key].replace("3", "5", 1) if key == "dice" and "3" in t[key] else (t[key] + " 1" if key == "dice" else t[key] + " T")
+    pk = web(dict({"op": "ceremony_part", "system": people[k][0].hex()}, **t))
+    C2, R2 = list(C), list(R); C2[k], R2[k] = pk["commit"], pk["contribution"]
+    fps.add(web({"op": "ceremony_check", "commits": C2, "reveals": R2})["seed_fingerprint"])
+check("changing any one person's part changes the seed", len(fps) == 3 and cc["seed_fingerprint"] not in fps)
+check("a ceremony and dice together are refused",
+      web({"op": "new", "ceremony": {"commits": C, "reveals": R}, "dice": "1", "need": 2, "total": 3}).get("error") == "bad-request")
+
+# ---- 0.3.0: the randomness check ----
+def reports(seqs, sides):
+    return web([{"op": "throws_report", "values": v, "sides": sides} for v in seqs])
+fair_d = [[rng.randint(1, 6) for _ in range(rng.choice([20, 40, 100, 300]))] for _ in range(1500)]
+fair_c = [[rng.randint(1, 2) for _ in range(rng.choice([20, 64, 256]))] for _ in range(1500)]
+fd = sum(1 for r in reports(fair_d, 6) if r["warnings"]); fc = sum(1 for r in reports(fair_c, 2) if r["warnings"])
+print("   false alarms on fair throws: dice %d/1500, coins %d/1500" % (fd, fc))
+check("real dice almost never trigger a warning (under 0.5%)", fd < 8)
+check("real coins almost never trigger a warning (under 0.5%)", fc < 8)
+human = {
+    "no repeats (people avoid them)": ([(i * 5 + (i // 6)) % 6 + 1 for i in range(100)], 6),
+    "counting up 1 2 3 4 5 6": ([i % 6 + 1 for i in range(60)], 6),
+    "counting down": ([6 - i % 6 for i in range(60)], 6),
+    "mostly 6s": ([6] * 40 + [rng.randint(1, 5) for _ in range(40)], 6),
+    "a long run": ([rng.randint(1, 6) for _ in range(40)] + [4] * 9 + [rng.randint(1, 6) for _ in range(40)], 6),
+    "coins strictly alternating": ([1, 2] * 40, 2),
+    "coins mostly heads": ([1] * 60 + [2] * 20, 2),
+}
+hr = reports([v for v, _ in human.values()][:5], 6) + reports([v for v, _ in human.values()][5:], 2)
+for (name, _), r in zip(human.items(), hr):
+    check("made-up throws flagged: " + name, bool(r["warnings"]))
+print("   e.g.", hr[0]["warnings"][0])
+check("fewer than 20 throws are not judged", web({"op": "throws_report", "values": [1, 2, 3], "sides": 6})["tests"] == 0)
 print(f"{ok} passed, {bad} failed")
 sys.exit(1 if bad else 0)

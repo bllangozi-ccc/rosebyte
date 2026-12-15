@@ -29,6 +29,20 @@ paste) only ever carry your address or the page link, never a section or the wor
 at random while the page works (on load, while dice or coins are thrown, and when a wallet is made), which also tells you
 the page was made with AI assistance (it carries that as its accessible label).
 
+**0.3.0: group ceremony.** Several people each throw dice or coins on their own device. Each page makes a secret
+contribution c = SHA-256("chlohen-tnwg-ceremony-1|part|" ‖ 32 device bytes ‖ "|" ‖ throws record) and shows only its
+commit code h = SHA-256("chlohen-tnwg-ceremony-1|commit|" ‖ c). When every commit code is in, each person sends c (the
+reveal code). The coordinator's page checks every c against its h, refuses a repeated h, and makes the seed
+SHA-256("chlohen-tnwg-ceremony-1|seed|" ‖ count ‖ every c, sorted by h): unpredictable if any one person is honest, and
+nobody can steer it after seeing the others. Whoever collects the reveal codes can compute the seed, as with any wallet
+maker; the ceremony guarantees the randomness, not secrecy from the coordinator. The public file records the commit
+codes only. `tnwg.py ceremony part` and `tnwg.py ceremony new` do the same on the command line.
+
+**0.3.0: randomness check.** Typed throws (20 or more) are checked for signs that a person made them up: uneven
+counts, too few or too many repeats, long runs, counting up or down. Each test warns at about 1 in 10,000 for real
+dice; in testing, fair dice were flagged 16 times in 10,000 sequences and fair coins once. A warning never changes the
+seed or blocks anything; it cannot prove randomness, only catch obvious patterns.
+
 **For AI agents.** Everything is also a call on `window.TNWG`: `state()`, `setMode()`, `setThrows()`, `roll()`,
 `setPhrase()`, `check()`, `setSections()`, `make()` and `call()` (the raw JSON interface below). Status is in
 `body[data-state]`.
@@ -52,8 +66,8 @@ page on our site and in the download.
 
 ## Tests
 
-    python3 tests/test_web.py target/wasm32-unknown-unknown/release/chlohen_tnwg_web.wasm ..    # needs node; 36 checks
-    python3 tests/browser_test.py tnwg-offline.html ..                                         # needs Playwright; 46 checks
+    python3 tests/test_web.py target/wasm32-unknown-unknown/release/chlohen_tnwg_web.wasm ..    # needs node; 62 checks
+    python3 tests/browser_test.py tnwg-offline.html ..                                         # needs Playwright; 63 checks
 
 `test_web.py` checks the browser build against the native tool (same fingerprint, viewing keys and addresses for
 25 random device+dice draws) and against `tnwg.py` (it rebuilds the browser's sections, and gives the same 24 words).

@@ -18,9 +18,14 @@
 //!   {"op":"phrase_check","phrase":"...","count":2} -> {"words":[{"w","ok"}],"valid":bool,"message",
 //!     "seed_fingerprint","addresses"}   (no seed or entropy; the words come back only to mark unknown ones)
 //!   {"op":"wordlist"} -> {"words":[2048 BIP 39 English words]}
+//!   Group ceremony (chlohen-tnwg-ceremony-1):
+//!   {"op":"ceremony_part","system":HEX32,"dice"|"coins":...} -> {"record","contribution","commit"}  (contribution is secret)
+//!   {"op":"ceremony_check","commits":[HEX32...],"reveals":[HEX32...]} -> {"ok","people","missing","message",...}
+//!   "new" also takes "ceremony":{"commits":[...],"reveals":[...]}; the public file records the commits only.
+//!   {"op":"throws_report","values":[1,6,...],"sides":6} -> {"tests","warnings"}  (warns about made-up throws)
 use chlohen_tnwg::{
-    coin_record, derive, dice_record, mix_entropy, mix_parts, phrase_words, sections, word_list, Seed,
-    ENTROPY_LEN,
+    ceremony_commit, ceremony_part, ceremony_seed, coin_record, derive, dice_record, mix_entropy, mix_parts,
+    phrase_words, sections, throws_report, word_list, Seed, CEREMONY, ENTROPY_LEN,
 };
 use serde_json::{json, Value};
 use zcash_protocol::consensus::TEST_NETWORK;
@@ -58,10 +63,82 @@ fn system_bytes(r: &Value) -> Result<[u8; ENTROPY_LEN], Value> {
         .map_err(|_| fail("bad-request", "system must be 32 bytes"))
 }
 
+fn hex32_list(v: &Value, k: &str) -> Result<Vec<[u8; 32]>, Value> {
+    v[k].as_array()
+        .ok_or_else(|| fail("bad-request", format!("{} must be a list", k)))?
+        .iter()
+        .map(|x| {
+            x.as_str()
+                .and_then(|h| hex::decode(h.trim()).ok())
+                .and_then(|b| <[u8; 32]>::try_from(b).ok())
+                .ok_or_else(|| fail("bad-code", format!("a {} code is not 64 hex characters", &k[..k.len() - 1])))
+        })
+        .collect()
+}
+
+/// Match every reveal to its commit (any order). Returns the pairs, the commits still waiting and stray reveals.
+fn ceremony_pairs(r: &Value) -> Result<(Vec<([u8; 32], [u8; 32])>, Vec<String>, usize), Value> {
+    let commits = hex32_list(r, "commits")?;
+    let reveals = hex32_list(r, "reveals")?;
+    let mut pairs = Vec::new();
+    let mut stray = 0;
+    for c in &reveals {
+        let h = ceremony_commit(c);
+        if commits.contains(&h) {
+            if !pairs.iter().any(|(k, _)| *k == h) { pairs.push((h, *c)); }
+        } else {
+            stray += 1;
+        }
+    }
+    let missing = commits.iter().filter(|h| !pairs.iter().any(|(k, _)| k == *h)).map(hex::encode).collect();
+    Ok((pairs, missing, stray))
+}
+
+fn op_ceremony_check(r: &Value) -> Result<Value, Value> {
+    let commits = hex32_list(r, "commits")?;
+    let mut sorted = commits.clone();
+    sorted.sort();
+    sorted.dedup();
+    if sorted.len() != commits.len() {
+        return Ok(json!({"ok": false, "people": commits.len(), "message": "the same commit code appears twice: each person must make their own"}));
+    }
+    let (pairs, missing, stray) = ceremony_pairs(r)?;
+    let mut out = json!({"ok": false, "people": commits.len(), "revealed": pairs.len(), "missing": missing, "stray": stray});
+    out["message"] = json!(if commits.len() < 2 {
+        "a ceremony needs at least 2 people".to_string()
+    } else if stray > 0 {
+        format!("{} reveal code{} match{} no commit code: a reveal was changed, or its commit is missing", stray, if stray == 1 { "" } else { "s" }, if stray == 1 { "es" } else { "" })
+    } else if !out["missing"].as_array().unwrap().is_empty() {
+        format!("{} of {} reveal codes in", pairs.len(), commits.len())
+    } else {
+        match ceremony_seed(&pairs) {
+            Err(e) => e.1,
+            Ok(ent) => {
+                let seed = Seed::from_entropy(&ent[..]).map_err(|e| fail(e.0, e.1))?;
+                out["ok"] = json!(true);
+                out["seed_fingerprint"] = json!(chlohen_tnwg::seed_fingerprint(&*seed.zip32_seed()));
+                format!("all {} people's codes check out", commits.len())
+            }
+        }
+    });
+    Ok(out)
+}
+
 fn op_new(r: &Value) -> Result<Value, Value> {
     let from_phrase = r["phrase"].as_str();
-    if from_phrase.is_some() && (r.get("dice").is_some() || r.get("coins").is_some()) {
-        return Err(fail("bad-request", "an existing phrase is split as it is: send no dice or coins with it"));
+    let sources = [r.get("phrase").is_some(), r.get("ceremony").is_some(), r.get("dice").is_some() || r.get("coins").is_some()];
+    if sources.iter().filter(|x| **x).count() > 1 {
+        return Err(fail("bad-request", "use one source: a phrase, a ceremony, or dice/coins"));
+    }
+    if r.get("ceremony").is_some() {
+        let (pairs, missing, stray) = ceremony_pairs(&r["ceremony"])?;
+        if !missing.is_empty() || stray > 0 {
+            return Err(fail("bad-ceremony", "every commit code needs its matching reveal code, and no other"));
+        }
+        let ent = ceremony_seed(&pairs).map_err(|e| fail(e.0, e.1))?;
+        let mut commits: Vec<String> = pairs.iter().map(|(h, _)| hex::encode(h)).collect();
+        commits.sort();
+        return finish_new(r, ent, String::new(), json!({"source": "ceremony", "ceremony": CEREMONY, "commits": commits}));
     }
     let (ent, rec) = match from_phrase {
         Some(p) => {
@@ -78,6 +155,12 @@ fn op_new(r: &Value) -> Result<Value, Value> {
             (mix_entropy(&sys, &rec), rec)
         }
     };
+    let rnd = if rec.is_empty() { json!({"source": "existing-phrase"}) }
+        else { json!({"mix": "chlohen-tnwg-mix-1", "dice": rec.split(':').next().unwrap_or("")}) };
+    finish_new(r, ent, rec, rnd)
+}
+
+fn finish_new(r: &Value, ent: zeroize::Zeroizing<[u8; ENTROPY_LEN]>, rec: String, rnd: Value) -> Result<Value, Value> {
     let need = r["need"].as_u64().unwrap_or(2);
     let total = r["total"].as_u64().unwrap_or(3);
     if !(2 <= need && need <= total && total <= 255) {
@@ -105,9 +188,8 @@ fn op_new(r: &Value) -> Result<Value, Value> {
         "seed_fingerprint": fp, "need": need, "total": total, "sections": checks,
         "holders": holders, "account": 0, "ufvk": info["ufvk"], "uivk": info["uivk"],
         "addresses": info["addresses"], "created": r["created"].as_u64().unwrap_or(0),
-        "tool": "chlohen-tnwg-web 0.2.2 (zcash_keys 0.17.0, offline browser)",
-        "randomness": if rec.is_empty() { json!({"source": "existing-phrase"}) }
-            else { json!({"mix": "chlohen-tnwg-mix-1", "dice": rec.split(':').next().unwrap_or("")}) }});
+        "tool": "chlohen-tnwg-web 0.3.0 (zcash_keys 0.17.0, offline browser)",
+        "randomness": rnd});
     Ok(json!({"public": public, "sections": secs, "dice_record": rec}))
 }
 
@@ -232,6 +314,20 @@ pub fn handle(req: &str) -> String {
         })(),
         Some("phrase_check") => Ok(op_phrase_check(&r)),
         Some("wordlist") => Ok(json!({"words": word_list()})),
+        Some("ceremony_part") => (|| {
+            let sys = system_bytes(&r)?;
+            let rec = throws_record(&r)?;
+            let (c, h) = ceremony_part(&sys, &rec);
+            Ok(json!({"record": rec, "contribution": hex::encode(&c[..]), "commit": hex::encode(h)}))
+        })(),
+        Some("ceremony_check") => op_ceremony_check(&r),
+        Some("throws_report") => (|| {
+            let sides = r["sides"].as_u64().unwrap_or(6) as u32;
+            let vals: Vec<u32> = r["values"].as_array().cloned().unwrap_or_default().iter()
+                .filter_map(|v| v.as_u64()).map(|v| v as u32).collect();
+            let (tests, warnings) = throws_report(&vals, sides);
+            Ok(json!({"tests": tests, "warnings": warnings, "count": vals.len()}))
+        })(),
         _ => Err(fail("bad-request", "unknown op")),
     };
     match out {
