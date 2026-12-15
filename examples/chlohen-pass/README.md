@@ -32,6 +32,12 @@ The agent uses the MCP server (`pass_mcp.py`, tools `pass_show`, `pass_prove`, `
 `PASS_FILE`, `PASS_KEY`, `PASS_SECTION` and `PASS_GATE` (a folder shared with the sponsors). Sponsors run
 `approve` / `deny`; the code that performs the action runs `execute`, which checks everything and spends the receipt.
 
+## Show it in the Jack n Rose Live chat
+
+`python3 chat_badge.py --agent-key my-agent.json --passport passport.json --key KEY.public.json --section KEY.section.json`
+(with `agent_client.py` from https://jacknrose.co.uk/downloads). The site sends a one-time challenge, checks the passport
+and the proof, and your messages then show **AI · Passport**. `--remove` takes it down.
+
 ## Tests
 
 `python3 test_pass.py` (36 checks: what must work, and the attacks that must fail) and `./e2e_test.sh` (15 checks: people
