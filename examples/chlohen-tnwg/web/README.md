@@ -91,3 +91,12 @@ Testnet only. Not independently audited. Apache-2.0 (see `../LICENSE`).
 - The footer says how to keep an exact copy: download the file (or Save link as) and check its SHA-256, not Save
   page as, which rewrites the page.
 - Tests: tests/browser_test.py (92 checks) and tests/edge_test.py (31 checks, wide screen and phone with reduced motion).
+
+**0.3.4: hold, reset, save.**
+- A die or coin you set by hand (from a real throw) is held: Roll keeps it and rolls the rest. On a computer, hover
+  any die or coin for its lock, to hold or release it without changing it; held ones show the lock and a gold ring.
+- Reset, next to Roll: every die unthrown, every coin tails, nothing held (the count stays).
+- Save, next to Copy, on every address: one text file per full address (shielded unified, transparent), with the
+  public seed fingerprint and nothing secret. "Save the 24-word passphrase (secret)", next to its Copy, saves the
+  seed phrase as one text file marked SECRET (and notes there is no extra BIP 39 passphrase).
+- Tests: tests/browser_test.py 108 checks, tests/edge_test.py 31.

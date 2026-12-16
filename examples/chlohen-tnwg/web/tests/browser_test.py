@@ -175,7 +175,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
           sorted(saved) == ["tnwg.public.json", "tnwg.section-1.json", "tnwg.section-2.json", "tnwg.section-3.json"])
     pub = json.load(open(saved["tnwg.public.json"]))
     check("holder name and randomness recorded", pub["holders"].get("1") == "Alice" and pub["randomness"]["dice"] == "d6"
-          and pub["tool"].startswith("chlohen-tnwg-web 0.3.3"))
+          and pub["tool"].startswith("chlohen-tnwg-web 0.3.4"))
     r = tnwg("derive", saved["tnwg.public.json"], saved["tnwg.section-2.json"], saved["tnwg.section-3.json"], "--count", "2")
     check("tnwg.py rebuilds the browser wallet from sections 2+3",
           r.returncode == 0 and json.loads(r.stdout)["addresses"] == pub["addresses"])
@@ -429,6 +429,76 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     check("editing the phrase clears the wallet shown", z.is_hidden("#out"))
     check("the footer warns against Save page as", "Save page as" in z.inner_text("footer") and "Save link as" in z.inner_text("footer"))
     z.close()
+
+    # ---------- 0.3.4: hold, reset, save each address ----------
+    h = b.new_context(accept_downloads=True, viewport={"width": 1300, "height": 1000}).new_page()
+    h.on("pageerror", lambda e: errors.append(str(e)))
+    ready(h)
+    for _ in range(3):
+        h.click("#chips .chip >> nth=40")          # a die set by hand, from a real throw: shows 3
+    st = h.evaluate("TNWG.state()")
+    check("a die set by hand shows its value and is held", st["throws"][40] == 3 and st["held"] == [40]
+          and "held" in h.get_attribute("#chips .cell >> nth=40", "class"))
+    h.hover("#chips .cell >> nth=40")
+    check("hovering a held die shows its lock", h.is_visible("#chips .cell >> nth=40 >> .hold"))
+    h.click("#b-roll"); settle(h)
+    st = h.evaluate("TNWG.state()")
+    check("rolling keeps the held die and rolls every other one", st["throws"][40] == 3 and all(1 <= v <= 6 for v in st["throws"]) and st["held"] == [40])
+    h.hover("#chips .cell >> nth=7")
+    check("hovering an unheld die shows a lock to hold it", h.is_visible("#chips .cell >> nth=7 >> .hold")
+          and h.get_attribute("#chips .cell >> nth=7 >> .hold", "aria-pressed") == "false")
+    v7 = st["throws"][7]
+    h.click("#chips .cell >> nth=7 >> .hold")
+    st = h.evaluate("TNWG.state()")
+    check("clicking the lock holds it without changing its value", st["throws"][7] == v7 and st["held"] == [7, 40])
+    h.click("#b-roll"); settle(h)
+    st = h.evaluate("TNWG.state()")
+    check("both held dice survive the next roll", st["throws"][7] == v7 and st["throws"][40] == 3)
+    h.hover("#chips .cell >> nth=40"); h.click("#chips .cell >> nth=40 >> .hold")
+    check("clicking the lock again releases it", h.evaluate("TNWG.state()")["held"] == [7])
+    h.click("#b-half")
+    check("fewer dice drop holds past the end", h.evaluate("TNWG.state()")["held"] == [7])
+    h.click("#b-reset")
+    st = h.evaluate("TNWG.state()")
+    check("Reset: every die unthrown, nothing held, count kept, make disabled", set(st["throws"]) == {0} and st["held"] == []
+          and len(st["throws"]) == 50 and h.is_disabled("#b-make"))
+    h.click("#m-coins"); h.click("#chips .chip >> nth=3"); h.click("#b-roll"); settle(h)
+    st = h.evaluate("TNWG.state()")
+    check("coins: a coin tapped to heads is held through a flip", st["throws"][3] == 1 and st["held"] == [3])
+    h.click("#b-reset")
+    st = h.evaluate("TNWG.state()")
+    check("Reset coins: all tails, nothing held", set(st["throws"]) == {2} and st["held"] == [])
+    h.click("#manybox summary"); h.fill("#many", "3 " * 30); h.click("#m-dice"); h.click("#chips .chip >> nth=0")
+    h.fill("#many", " ".join(str(i % 6 + 1) for i in range(60))); h.click("#b-many")
+    check("typed throws replace everything, holds included", h.evaluate("TNWG.state()")["held"] == [])
+    # save each address as a text file
+    h.click("#b-roll"); settle(h); h.click("#b-make"); wait(h, "!document.getElementById('out').hidden")
+    fp = h.evaluate("TNWG.state().fingerprint")
+    rows = h.query_selector_all("#addrs .addr")
+    got = {}
+    for r in rows:
+        addr = r.query_selector(".mono").inner_text()
+        with h.expect_download() as dl:
+            r.query_selector("button:has-text('Save')").click()
+        f = os.path.join(d, "h-" + dl.value.suggested_filename); dl.value.save_as(f)
+        got[dl.value.suggested_filename] = (addr, open(f, encoding="utf-8").read())
+    names = sorted(got)
+    check("each address row has Save, one text file each, named by type", len(rows) >= 2 and len(names) == len(rows)
+          and any("shielded-unified" in n for n in names) and any("transparent" in n for n in names)
+          and all(n.startswith("tnwg-" + fp[:8]) and n.endswith(".txt") for n in names))
+    check("each file holds its address, the fingerprint and the Testnet warning, and no secret",
+          all(a in body and fp in body and "Testnet only" in body and "TNWG-R1" not in body and "uview" not in body for a, body in got.values()))
+    h.click("#b-phrase")
+    w24 = h.eval_on_selector_all("#words span", "s => s.map(x => x.textContent)")
+    with h.expect_download() as dl:
+        h.click("#b-savewords")
+    f = os.path.join(d, "h-" + dl.value.suggested_filename); dl.value.save_as(f); body = open(f, encoding="utf-8").read()
+    check("Save the 24-word passphrase: one SECRET file with exactly these words, beside Copy",
+          dl.value.suggested_filename == f"tnwg-{fp[:8]}-passphrase-24-words-SECRET.txt" and " ".join(w24) in body and len(w24) == 24
+          and "No extra BIP 39 passphrase" in body and h.is_visible("#b-copywords") and h.is_visible("#b-savewords"))
+    h.click("#chips .chip >> nth=1")
+    check("changing the input hides the words and both their buttons", h.is_hidden("#b-savewords") and h.locator("#words span").count() == 0)
+    h.close()
     m = b.new_page(viewport={"width": 375, "height": 800})
     m.on("pageerror", lambda e: errors.append(str(e)))
     ready(m)
