@@ -95,6 +95,8 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     settle(pg)
     st = pg.evaluate("TNWG.state()")
     check("all 100 dice rolled to 1..6", len(st["throws"]) == 100 and all(1 <= v <= 6 for v in st["throws"]))
+    check("the tray shows the count and the bits: 100 dice · 258 bits, formula on hover",
+          pg.inner_text("#tally") == "100 dice · 258 bits" and "100 × log₂ 6 = 258.5 bits" in pg.get_attribute("#tally", "title"))
     check("dice record shown and in the state", st["record"] == "d6:" + ",".join(map(str, st["throws"]))
           and pg.inner_text("#rec").rstrip("…") == st["record"][:len(pg.inner_text("#rec").rstrip("…"))] and len(pg.inner_text("#rec")) <= 90)
     chips = pg.eval_on_selector_all("#chips .chip", "c => c.map(x => +x.textContent)")
@@ -177,7 +179,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
           sorted(saved) == ["tnwg.public.json", "tnwg.section-1.json", "tnwg.section-2.json", "tnwg.section-3.json"])
     pub = json.load(open(saved["tnwg.public.json"]))
     check("holder name and randomness recorded", pub["holders"].get("1") == "Alice" and pub["randomness"]["dice"] == "d6"
-          and pub["tool"].startswith("chlohen-tnwg-web 0.3.5"))
+          and pub["tool"].startswith("chlohen-tnwg-web 0.3.6"))
     r = tnwg("derive", saved["tnwg.public.json"], saved["tnwg.section-2.json"], saved["tnwg.section-3.json"], "--count", "2")
     check("tnwg.py rebuilds the browser wallet from sections 2+3",
           r.returncode == 0 and json.loads(r.stdout)["addresses"] == pub["addresses"])
@@ -366,6 +368,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     st = z.evaluate("TNWG.state()")
     check("coins start as 256 tails in a 16 x 16 grid", len(st["throws"]) == 256 and set(st["throws"]) == {2}
           and z.evaluate("getComputedStyle(document.getElementById('chips')).gridTemplateColumns.split(' ').length") == 16)
+    check("all tails: the tray says 0 bits", z.inner_text("#tally") == "0 H · 256 T · 0 bits")
     check("all tails: no bits claimed, and the page says so", z.inner_text("#t-bits").startswith("0") and "show tails" in z.inner_text("#rcheck")
           and "made up" not in z.inner_text("#rcheck"))
     z.click("#chips .chip >> nth=5")
@@ -476,20 +479,28 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     # save each address as a text file
     h.click("#b-roll"); settle(h); h.click("#b-make"); wait(h, "!document.getElementById('out').hidden")
     fp = h.evaluate("TNWG.state().fingerprint")
-    rows = h.query_selector_all("#addrs .addr")
+    groups = h.query_selector_all("#addrs .agroup")
     got = {}
-    for r in rows:
-        addr = r.query_selector(".mono").inner_text()
+    for g in groups:
+        addrs_in = [x.inner_text() for x in g.query_selector_all(".addr .mono")]
         with h.expect_download() as dl:
-            r.query_selector("button:has-text('Save')").click()
+            g.query_selector(".ahead button").click()
         f = os.path.join(d, "h-" + dl.value.suggested_filename); dl.value.save_as(f)
-        got[dl.value.suggested_filename] = (addr, open(f, encoding="utf-8").read())
+        got[dl.value.suggested_filename] = (addrs_in, open(f, encoding="utf-8").read())
     names = sorted(got)
-    check("each address row has Save, one text file each, named by type", len(rows) >= 2 and len(names) == len(rows)
-          and any("shielded-unified" in n for n in names) and any("transparent" in n for n in names)
-          and all(n.startswith("tnwg-" + fp[:8]) and n.endswith(".txt") for n in names))
-    check("each file holds its address, the fingerprint and the Testnet warning, and no secret",
-          all(a in body and fp in body and "Testnet only" in body and "TNWG-R1" not in body and "uview" not in body for a, body in got.values()))
+    check("one Save per address block, one file each, named by block", len(groups) >= 2 and len(names) == len(groups)
+          and any("address-1-index-" in n for n in names) and all(n.startswith("tnwg-" + fp[:8]) and n.endswith(".txt") for n in names))
+    check("each block's file holds every address in that block (unified and transparent together), the fingerprint, the Testnet warning, no secret",
+          all(len(a) >= 1 and all(x in body for x in a) and fp in body and "Testnet only" in body and "TNWG-R1" not in body and "uview" not in body
+              for a, body in got.values()) and any(len(a) == 2 for a, _ in got.values()))
+    check("address rows have Copy only; Save is one per block", h.locator("#addrs .addr button:has-text('Save')").count() == 0
+          and h.locator("#addrs .addr button:has-text('Copy')").count() == h.locator("#addrs .addr").count())
+    check("the passphrase switch is the first thing in the wallet section",
+          h.evaluate("(() => { const o = document.getElementById('out'), t = o.querySelector('.toggle'), a = document.getElementById('addrs'); return !!(t.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) && t.contains(document.getElementById('b-phrase')); })()"))
+    cols = h.eval_on_selector_all("#addrs .agroup", "gs => gs.map(g => getComputedStyle(g).borderLeftColor)")
+    check("each address block has its own colour", len(set(cols)) == len(cols) and len(cols) >= 2)
+    check("headings say it is one wallet", "Receiving address 1" in h.inner_text("#addrs") and "another address of the same wallet" in h.inner_text("#addrs")
+          and "One wallet: every address above reaches the same funds" in h.inner_text("#addrs"))
     h.click("#b-phrase")
     w24 = h.eval_on_selector_all("#words span", "s => s.map(x => x.textContent)")
     with h.expect_download() as dl:
@@ -562,7 +573,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
               mp["network"] == "mainnet" and mp["coin_type"] == 133 and mp["ufvk"].startswith("uview1") and mp["ufvk"] != tpub_ufvk
               and all(json.load(open(f))["network"] == "mainnet" for n, f in ms.items() if "section" in n))
         with mn.expect_download() as dl:
-            mn.query_selector("#addrs .addr button:has-text('Save')").click()
+            mn.query_selector("#addrs .agroup .ahead button").click()
         check("saved address files are marked MAINNET", dl.value.suggested_filename.startswith("tnwg-MAINNET-"))
         r = tnwg("derive", ms["tnwg-MAINNET.public.json"], ms["tnwg-MAINNET.section-1.json"], ms["tnwg-MAINNET.section-3.json"])
         check("tnwg.py rebuilds the browser's Mainnet wallet", r.returncode == 0 and json.loads(r.stdout)["ufvk"] == mp["ufvk"])

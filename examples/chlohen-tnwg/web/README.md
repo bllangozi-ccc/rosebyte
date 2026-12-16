@@ -121,3 +121,12 @@ Testnet by default; Mainnet only after confirming. Not independently audited. Ap
   "main" (so a folder called "domain" failed) is gone.
 - Tests (released / preview): tests/browser_test.py 125 / 139, tests/test_web.py 68 / 76, test_tnwg.py 45 / 51, tests/edge_test.py 31 / 31.
   Each suite reports which build it tested; on the released build it checks Mainnet is refused at every layer.
+
+**0.3.6: one wallet reads as one wallet.**
+- The 24-word passphrase switch is at the top of "Your wallet".
+- Each receiving address is its own warm-coloured block (address 1 amber, address 2 coral), with a heading saying it is
+  the same wallet, and one "Save both" button that saves the unified and transparent address together in one text file.
+  The index 0 transparent address is a separate dashed yellow block marked "Separate", with its own Save.
+- The tray shows the bits next to the count ("100 dice · 258 bits"); hover it for the formula (n × log₂ sides). The
+  full mix stays in "The mix, step by step".
+- Tests (released): tests/browser_test.py 131, tests/edge_test.py 31, tests/test_web.py 68.

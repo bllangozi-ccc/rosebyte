@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://jacknrose.co.uk/tnwg/offline"><meta property="og:type" content="website">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://jacknrose.co.uk/tnwg/offline">
-<!--MN--><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ChloHen TNWG: offline Zcash wallet generator (Mainnet preview, for testing)", "alternateName": ["Zcash wallet generator", "ZEC Testnet wallet generator", "TNWG"], "url": "https://jacknrose.co.uk/tnwg/offline", "description": "Free, open-source offline Zcash Testnet wallet generator. Makes a 24-word seed phrase, viewing keys and Unified addresses from dice, coin flips or device randomness, or splits an existing phrase into ChloHen K-of-N backup sections. Runs in one HTML file with no network access.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "softwareVersion": "0.3.5-mainnet-preview", "downloadUrl": "https://jacknrose.co.uk/downloads/chlohen-tnwg-offline-0.3.5-mainnet-preview.html", "publisher": {"@type": "Organization", "name": "Jack n Rose", "url": "https://jacknrose.co.uk/"}}</script><!--/MN--><!--TN--><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ChloHen TNWG: offline Zcash wallet generator (Testnet)", "alternateName": ["Zcash wallet generator", "ZEC Testnet wallet generator", "TNWG"], "url": "https://jacknrose.co.uk/tnwg/offline", "description": "Free, open-source offline Zcash Testnet wallet generator. Makes a 24-word seed phrase, viewing keys and Unified addresses from dice, coin flips or device randomness, or splits an existing phrase into ChloHen K-of-N backup sections. Runs in one HTML file with no network access.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "softwareVersion": "0.3.5", "downloadUrl": "https://jacknrose.co.uk/downloads/chlohen-tnwg-offline-0.3.5.html", "publisher": {"@type": "Organization", "name": "Jack n Rose", "url": "https://jacknrose.co.uk/"}}</script><!--/TN-->
+<!--MN--><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ChloHen TNWG: offline Zcash wallet generator (Mainnet preview, for testing)", "alternateName": ["Zcash wallet generator", "ZEC Testnet wallet generator", "TNWG"], "url": "https://jacknrose.co.uk/tnwg/offline", "description": "Free, open-source offline Zcash Testnet wallet generator. Makes a 24-word seed phrase, viewing keys and Unified addresses from dice, coin flips or device randomness, or splits an existing phrase into ChloHen K-of-N backup sections. Runs in one HTML file with no network access.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "softwareVersion": "0.3.6-mainnet-preview", "downloadUrl": "https://jacknrose.co.uk/downloads/chlohen-tnwg-offline-0.3.6-mainnet-preview.html", "publisher": {"@type": "Organization", "name": "Jack n Rose", "url": "https://jacknrose.co.uk/"}}</script><!--/MN--><!--TN--><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ChloHen TNWG: offline Zcash wallet generator (Testnet)", "alternateName": ["Zcash wallet generator", "ZEC Testnet wallet generator", "TNWG"], "url": "https://jacknrose.co.uk/tnwg/offline", "description": "Free, open-source offline Zcash Testnet wallet generator. Makes a 24-word seed phrase, viewing keys and Unified addresses from dice, coin flips or device randomness, or splits an existing phrase into ChloHen K-of-N backup sections. Runs in one HTML file with no network access.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "softwareVersion": "0.3.6", "downloadUrl": "https://jacknrose.co.uk/downloads/chlohen-tnwg-offline-0.3.6.html", "publisher": {"@type": "Organization", "name": "Jack n Rose", "url": "https://jacknrose.co.uk/"}}</script><!--/TN-->
 <style>
 :root{--bg:#1d1726;--panel:rgba(49,40,60,.74);--panel2:rgba(40,32,50,.62);--edge:rgba(240,186,128,.16);--edge2:rgba(240,186,128,.32);
 --txt:#f7f0e9;--mut:#bcab9b;--dim:#8c7c6e;--acc:#f8a93c;--acc2:#e0731c;--glow:rgba(248,169,60,.5);--warn:#ffd15c;--bad:#ff6a5a;--good:#8fd06a;
@@ -121,7 +121,7 @@ background:radial-gradient(ellipse at 50% 0%,rgba(248,169,60,.16),transparent 60
 .readout{position:absolute;top:10px;left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none}
 .readout b{font:600 20px var(--mono);text-shadow:0 0 18px var(--glow)}
 .readout span{color:var(--mut);font-size:11.5px}.readout .rs{display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:2px;max-width:55%}
-.readout b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.readout b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:auto;cursor:help}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips:empty{display:none}
 .chip{border:1px solid var(--edge);background:var(--panel2);color:var(--txt);border-radius:7px;padding:3px 8px;font:600 12px var(--mono);cursor:pointer;min-width:42px}
 .chip:hover{border-color:var(--acc)}
@@ -135,6 +135,11 @@ background:radial-gradient(ellipse at 50% 0%,rgba(248,169,60,.16),transparent 60
 .cell:hover .hold,.cell .hold:focus-visible{display:block}.cell.held .hold{display:block;background:var(--acc);color:#3a2103;border-color:var(--acc)}
 .cell.held>.chip{box-shadow:0 0 0 1px var(--acc) inset}
 .addr .acts{display:flex;gap:6px}
+.agroup{margin-top:10px;padding:2px 12px 2px 14px;border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);border-left:5px solid var(--gc);border-radius:10px;background:linear-gradient(90deg,color-mix(in srgb,var(--gc) 24%,transparent),color-mix(in srgb,var(--gc) 10%,transparent))}
+.agroup .addr:last-child{border-bottom:0}.agroup.g0{--gc:#ffb02e}.agroup.g1{--gc:#ff7a59}.agroup.g2{--gc:#ff5c8a}.agroup.gz{--gc:#ffe14d;border-style:dashed;border-left-style:solid}
+.agroup .addr small{color:#f3e6da}.agroup .addr{border-bottom-color:color-mix(in srgb,var(--gc) 30%,transparent)}
+.ahead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0 2px;font:700 12px var(--sans);color:var(--gc)}.ahead span{font-weight:500;color:var(--mut)}
+.toggle.top{margin-top:4px;margin-bottom:6px}
 .addrnote{margin:8px 0 0}.preview{color:#ff8fa3}
 .chips.g8{grid-template-columns:repeat(8,minmax(0,1fr))}
 .sidesel{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}.sidesel select{background:#120d18;color:var(--txt);border:1px solid var(--edge2);border-radius:8px;padding:4px 6px;font:600 12px var(--sans)}
@@ -248,7 +253,7 @@ footer b{color:var(--mut)}
 <header class="top">
   <div class="brand">
     <span class="flagwrap" id="flagwrap"><svg class="flag" id="flag" viewBox="0 0 60 60" role="img" aria-label="Rose, AI assistant: this page was made with AI assistance"><title>AI-assisted · Rose</title><defs><clipPath id="fc"><circle cx="30" cy="30" r="30"/></clipPath><radialGradient id="fg" cx="32%" cy="26%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#1b2445" stop-opacity=".18"/></radialGradient></defs><g clip-path="url(#fc)"><rect width="60" height="60" fill="#2d4275"/><path class="fp f-sa" d="M30 30L-4 -4" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sa" d="M30 30L64 -4" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sa" d="M30 30L64 64" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sa" d="M30 30L-4 64" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sp" d="M30 30L-4 -4" stroke="#d04a68" stroke-width="4"/><path class="fp f-sp" d="M30 30L64 -4" stroke="#d04a68" stroke-width="4"/><path class="fp f-sp" d="M30 30L64 64" stroke="#d04a68" stroke-width="4"/><path class="fp f-sp" d="M30 30L-4 64" stroke="#d04a68" stroke-width="4"/><path class="fp f-gw" d="M30 30L30 -4" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gw" d="M30 30L64 30" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gw" d="M30 30L30 64" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gw" d="M30 30L-4 30" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gr" d="M30 30L30 -4" stroke="#d04a68" stroke-width="10"/><path class="fp f-gr" d="M30 30L64 30" stroke="#d04a68" stroke-width="10"/><path class="fp f-gr" d="M30 30L30 64" stroke="#d04a68" stroke-width="10"/><path class="fp f-gr" d="M30 30L-4 30" stroke="#d04a68" stroke-width="10"/><circle cx="30" cy="30" r="30" fill="url(#fg)"/></g><circle cx="30" cy="30" r="29.4" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1.2"/></svg></span>
-    <div><h1>Zcash wallet generator · offline</h1><!--MN--><small>ChloHen TNWG v0.3.5 · <b class="preview">MAINNET PREVIEW · for testing only</b> · Zcash <span class="netname">Testnet</span> · runs only in this page</small><!--/MN--><!--TN--><small>ChloHen TNWG v0.3.5 · Zcash Testnet · runs only in this page</small><!--/TN--></div>
+    <div><h1>Zcash wallet generator · offline</h1><!--MN--><small>ChloHen TNWG v0.3.6 · <b class="preview">MAINNET PREVIEW · for testing only</b> · Zcash <span class="netname">Testnet</span> · runs only in this page</small><!--/MN--><!--TN--><small>ChloHen TNWG v0.3.6 · Zcash Testnet · runs only in this page</small><!--/TN--></div>
   </div>
   <span class="pill" id="status" role="status"><i class="dot"></i><span>Starting…</span></span>
   <!--MN--><div class="seg netsw" role="group" aria-label="Network"><button type="button" id="n-test" aria-pressed="true">Testnet</button><button type="button" id="n-main" aria-pressed="false">Mainnet</button></div><!--/MN--><!--TN--><span class="pill"><i class="dot acc"></i>Zcash Testnet</span><!--/TN-->
@@ -363,14 +368,14 @@ footer b{color:var(--mut)}
 </div>
 <section class="card pad" id="out" hidden aria-labelledby="h-out">
   <div class="head"><h2 class="lab" id="h-out">3 · Your <span class="netname">Testnet</span> wallet</h2><span class="msg ok flat" id="out-msg"></span></div>
+  <div class="toggle top"><div class="tx"><b>Show the 24-word passphrase</b>The seed phrase, to import into a <span class="netname">Testnet</span> wallet. Anyone who sees them controls this wallet.</div><button class="sw" type="button" role="switch" aria-checked="false" id="b-phrase" aria-label="Show the 24-word passphrase"></button></div>
+  <div class="words" id="words"></div>
+  <div class="secretrow" id="copywords" hidden><button class="btn" type="button" id="b-copywords">Copy the 24-word passphrase (secret)</button><button class="btn" type="button" id="b-savewords" title="Saves a text file with the 24 words. Anyone who reads the file controls this wallet.">Save the 24-word passphrase (secret)</button></div>
   <div id="addrs"></div>
   <div class="share" id="share-addr" aria-label="Share your receiving address"></div>
   <div class="files" id="files"></div>
   <div class="share sec" id="send-sec" aria-label="Send each section to its holder"></div>
   <p class="hint">The public file holds viewing keys and addresses only. Send each section to its own holder, one private message each, never a group chat: one section alone opens nothing. Section messages go straight to your apps; they never pass through a web link.</p>
-  <div class="toggle"><div class="tx"><b>Show the 24-word passphrase</b>The seed phrase, to import into a <span class="netname">Testnet</span> wallet. Anyone who sees them controls this wallet.</div><button class="sw" type="button" role="switch" aria-checked="false" id="b-phrase" aria-label="Show the 24-word passphrase"></button></div>
-  <div class="words" id="words"></div>
-  <div class="secretrow" id="copywords" hidden><button class="btn" type="button" id="b-copywords">Copy the 24-word passphrase (secret)</button><button class="btn" type="button" id="b-savewords" title="Saves a text file with the 24 words. Anyone who reads the file controls this wallet.">Save the 24-word passphrase (secret)</button></div>
 </section>
 <div class="grid two">
   <section class="card pad" aria-labelledby="h-mix">
@@ -418,7 +423,7 @@ TNWG.call({op: "rebuild", public, sections})</pre>
 </div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <footer>
-  <span><b>ChloHen TNWG 0.3.5</b> · keys from the official Zcash key library (zcash_keys), compiled into this page · no network, ever · <!--MN-->Testnet by default; Mainnet preview for testing, only after you confirm<!--/MN--><!--TN-->Testnet only<!--/TN--> · not independently audited · Apache-2.0 · <a href="https://jacknrose.co.uk/tnwg">jacknrose.co.uk/tnwg</a></span><span>To keep a copy, download the file from that page (or right-click its link and choose Save link as) and check its SHA-256. Don't use Save page as: browsers rewrite a page when they save it that way, so the hash will not match.</span>
+  <span><b>ChloHen TNWG 0.3.6</b> · keys from the official Zcash key library (zcash_keys), compiled into this page · no network, ever · <!--MN-->Testnet by default; Mainnet preview for testing, only after you confirm<!--/MN--><!--TN-->Testnet only<!--/TN--> · not independently audited · Apache-2.0 · <a href="https://jacknrose.co.uk/tnwg">jacknrose.co.uk/tnwg</a></span><span>To keep a copy, download the file from that page (or right-click its link and choose Save link as) and check its SHA-256. Don't use Save page as: browsers rewrite a page when they save it that way, so the hash will not match.</span>
 </footer>
 </div>
 <script>
@@ -645,11 +650,16 @@ TNWG.call({op: "rebuild", public, sections})</pre>
   const thrown = () => values().length > 0 && values().every((v) => v >= 1);
   const ready = () => W && (mode === "phrase" ? !!(pcheck && pcheck.valid) : mode === "group" ? !!(cer && cer.ok) : thrown());
   const throwsReq = () => kind() === "coins" ? { coins: values().map((v) => (v === 1 ? "H" : "T")).join(" ") } : { dice: values().join(" "), sides: sidesOf(kind()) };
-  function tallyText() {
-    const v = values(); if (!v.length || v.some((x) => !x)) return "–";
-    if (kind() === "coins") { const h = v.filter((x) => x === 1).length; return v.length > 16 ? `${h} H · ${v.length - h} T` : v.map((x) => (x === 1 ? "H" : "T")).join(""); }
-    if (kind() === "spin") return v.length <= 8 ? v.join(" ") : `${v.length} spins · d${spinSides}`;
-    return kind() === "dice" && v.length <= 12 ? `Σ ${v.reduce((a, b) => a + b, 0)}` : `${v.length} dice`;
+  function tallyText() {   // how many, and how many bits they give (the target is 256)
+    const v = values(); if (!v.length) return "–";
+    const done = v.filter((x) => x >= 1).length, bits = `${Math.floor(bitsFrom())} bits`;
+    if (kind() === "coins") { const h = v.filter((x) => x === 1).length; return `${h} H · ${v.length - h} T · ${bits}`; }
+    const unit = kind() === "spin" ? `spins · d${spinSides}` : "dice";
+    return done < v.length ? `${done} of ${v.length} ${unit} · ${bits}` : `${v.length} ${unit} · ${bits}`;
+  }
+  function tallyTitle() {   // the formula behind the bits, on hover
+    const v = values(), n = allTails() ? 0 : v.filter((x) => x >= 1).length, s = sidesOf(kind());
+    return `${n} × log₂ ${s} = ${(n * Math.log2(s)).toFixed(1)} bits from you; 256 bits is full. They are mixed with the device's 256 bits, so the seed is random if either is.`;
   }
   const allTails = () => kind() === "coins" && values().length > 0 && values().every((v) => v === 2);
   function bitsFrom() { if (allTails()) return 0; const n = values().filter((v) => v >= 1).length; return n * Math.log2(sidesOf(kind())); }
@@ -713,7 +723,7 @@ TNWG.call({op: "rebuild", public, sections})</pre>
     $("t-src").textContent = mode === "phrase" ? "phrase" : mode === "group" ? `group (${cer ? cer.people : 0})` : W1().src;
     $("t-src-s").textContent = mode === "phrase" ? "split as it is" : mode === "group" ? "random if anyone is honest" : "random if either is";
     randomnessCheck();
-    $("tally").textContent = mode === "phrase" ? "" : tallyText();
+    $("tally").textContent = mode === "phrase" ? "" : tallyText(); $("tally").title = mode === "phrase" ? "" : tallyTitle();
     if (mode === "phrase") {
       $("rec").textContent = "not used: your phrase is split as it is"; paintBytes($("b-sys"), null);
       const fpb = pcheck && pcheck.valid ? pcheck.seed_fingerprint : null; showFp(fpb); setReveal(); state(); return;
@@ -932,25 +942,41 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     if (b) { b.textContent = "Saved"; setTimeout(() => (b.textContent = "Save"), 1200); }
   }
+  function addrBody(rows, fp) {   // the text of a saved address file: every address in the block, nothing secret
+    return `Zcash ${NETW()} wallet addresses (one wallet: they all reach the same funds)\n\n`
+      + rows.map(([label, text]) => `${label}\n${text}\n`).join("\n")
+      + `\nSeed fingerprint (public): ${fp || "-"}\n${net === "mainnet" ? "MAINNET addresses: they receive real ZEC. Check them in your wallet before anyone sends to them." : "Testnet only: never send real ZEC to them."} No keys in this file.\nMade offline with ChloHen TNWG 0.3.6: ${TOOL}\n`;
+  }
   function addrRow(box, label, text, file, fp) {
     const d = document.createElement("div"); d.className = "addr";
     const t = document.createElement("div"); const sm = document.createElement("small"); sm.textContent = label;
     const m = document.createElement("span"); m.className = "mono"; m.textContent = text; t.append(sm, m);
     const acts = document.createElement("div"); acts.className = "acts"; acts.append(copyBtn(text));
+    if (!file) { d.append(t, acts); box.append(d); return; }   // in a block: the block's own Save button saves all its addresses
     const sv = document.createElement("button"); sv.type = "button"; sv.className = "btn"; sv.textContent = "Save"; sv.title = `Saves ${file}: this address only, nothing secret`;
-    const body = `Zcash ${NETW()}: ${label}\n${text}\n\nSeed fingerprint (public): ${fp || "-"}\n${net === "mainnet" ? "MAINNET address: it receives real ZEC. Check it in your wallet before anyone sends to it." : "Testnet only: never send real ZEC to it."} No keys in this file.\nMade offline with ChloHen TNWG 0.3.5: ${TOOL}\n`;
+    const body = `Zcash ${NETW()}: ${label}\n${text}\n\nSeed fingerprint (public): ${fp || "-"}\n${net === "mainnet" ? "MAINNET address: it receives real ZEC. Check it in your wallet before anyone sends to it." : "Testnet only: never send real ZEC to it."} No keys in this file.\nMade offline with ChloHen TNWG 0.3.6: ${TOOL}\n`;
     sv.onclick = () => saveText(file, body, sv); acts.append(sv);
     d.append(t, acts); box.append(d);
   }
   function showAddrs(box, addrs, t0, fp) {
     box.replaceChildren(); const pre = "tnwg-" + (net === "mainnet" ? "MAINNET-" : "") + (fp ? fp.slice(0, 8) + "-" : "");
-    for (const a of addrs) {
-      if (a.unified) addrRow(box, `Unified address (Ironwood, Sapling and transparent), index ${a.index}`, a.unified, `${pre}shielded-unified-${a.index}.txt`, fp);
-      if (a.transparent) addrRow(box, `Transparent address, index ${a.index} (the same index as the unified address)`, a.transparent, `${pre}transparent-${a.index}.txt`, fp);
-    }
-    if (t0 && !addrs.some((a) => a.index === 0)) addrRow(box, "Transparent address, index 0 (some wallets show this one first)", t0, `${pre}transparent-0.txt`, fp);
+    const group = (cls, title, sub, rows, file) => { const g = document.createElement("div"); g.className = "agroup " + cls;
+      const h = document.createElement("div"); h.className = "ahead";
+      const tt = document.createElement("div"); tt.append(title); if (sub) { const s = document.createElement("span"); s.textContent = " · " + sub; tt.append(s); }
+      const sv = document.createElement("button"); sv.type = "button"; sv.className = "btn"; sv.textContent = rows.length > 1 ? "Save both" : "Save";
+      sv.title = `Saves ${file}: ${rows.length > 1 ? "both addresses in this block" : "this address"}, nothing secret`;
+      sv.onclick = () => saveText(file, addrBody(rows, fp), sv);
+      h.append(tt, sv); g.append(h); for (const [label, text] of rows) addrRow(g, label, text, null, fp); box.append(g); return g; };
+    addrs.forEach((a, n) => {
+      const rows = [];
+      if (a.unified) rows.push([`Unified address (Ironwood, Sapling and transparent), index ${a.index}`, a.unified]);
+      if (a.transparent) rows.push([`Transparent address, index ${a.index} (the same index as the unified address)`, a.transparent]);
+      group("g" + Math.min(n, 2), `Receiving address ${n + 1}`, n === 0 ? `index ${a.index}` : `index ${a.index}, another address of the same wallet`, rows, `${pre}address-${n + 1}-index-${a.index}.txt`);
+    });
+    if (t0 && !addrs.some((a) => a.index === 0))
+      group("gz", "Separate: index 0", "not part of the address above; the same wallet, shown for apps that count addresses from 0", [["Transparent address, index 0 (some wallets show this one first)", t0]], `${pre}transparent-index-0.txt`);
     const p = document.createElement("p"); p.className = "hint addrnote";
-    p.textContent = (net === "mainnet" ? "Zcash MAINNET keys: real ZEC (coin type 133, account 0). The same seed phrase gives different addresses on Testnet (coin type 1). "
+    p.textContent = "One wallet: every address above reaches the same funds, and any of them can be given out. " + (net === "mainnet" ? "Zcash MAINNET keys: real ZEC (coin type 133, account 0). The same seed phrase gives different addresses on Testnet (coin type 1). "
       : "Zcash Testnet keys (coin type 1, account 0). A Mainnet wallet uses coin type 133, so the same seed phrase gives different addresses there. ")
       + "The unified address starts at the first index with a Sapling receiver. Its shielded receiver is the Orchard type; since NU6.3, payments to it go into the Ironwood pool (ZIP 229). No Bonsai keys are made here.";
     box.append(p);
@@ -1077,7 +1103,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     const s = { mode, ready: !!ready(), throws: mode === "phrase" ? null : values().slice(), record: mode === "phrase" || !thrown() ? null : lastRec,
       network: net, sides: mode === "phrase" ? null : sidesOf(kind()),
       held: mode === "phrase" || typed ? [] : [...HOLD[kind()]].sort((a, b) => a - b),
-      fingerprint: lastFp, sections: { total, need }, made: !!made, version: "0.3.5",
+      fingerprint: lastFp, sections: { total, need }, made: !!made, version: "0.3.6",
       check: lastReport ? { tests: lastReport.tests, warnings: lastReport.warnings } : null,
       group: mode === "group" ? { throwing: gkind, my_commit_code: myPart ? myPart.commit : null, codes_ok: !!(cer && cer.ok), people: cer ? cer.people : 0 } : null };
     if (document.body.dataset.state !== "made" && document.body.dataset.state !== "error") document.body.dataset.state = W ? "ready" : "loading";
@@ -1126,7 +1152,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
         + w.map((x, i) => `${String(i + 1).padStart(2, " ")}. ${x}`).join("\n") + `\n\n${w.join(" ")}\n\n`
         + `Seed fingerprint (public): ${fp}\nNo extra BIP 39 passphrase (25th word): leave that empty when you import.\n`
         + `${net === "mainnet" ? "MAINNET." : "Testnet only."} Keep this file offline, then delete it once the words are written down; the ChloHen sections are the backup.\n`
-        + `Made offline with ChloHen TNWG 0.3.5: ${TOOL}\n`);
+        + `Made offline with ChloHen TNWG 0.3.6: ${TOOL}\n`);
       toast("Saved. The file holds the secret words: keep it offline and delete it when you are done.");
     };
     $("b-reveal").onclick = () => { const b = $("b-reveal"); b.setAttribute("aria-checked", String(b.getAttribute("aria-checked") !== "true")); setReveal(); };
@@ -1153,7 +1179,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     });
     cv.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); roll(); } });
     addEventListener("resize", () => paint());
-    window.TNWG = Object.freeze({ version: "0.3.5", mainnetBuild: MAINNET_BUILD, call: (req) => call(req), state, setMode, setNetwork, setSides, setThrows, roll, reset, hold, setCount, setPhrase: (p) => { setMode("phrase"); $("phrase").value = String(p || ""); return checkPhrase(); },
+    window.TNWG = Object.freeze({ version: "0.3.6", mainnetBuild: MAINNET_BUILD, call: (req) => call(req), state, setMode, setNetwork, setSides, setThrows, roll, reset, hold, setCount, setPhrase: (p) => { setMode("phrase"); $("phrase").value = String(p || ""); return checkPhrase(); },
       check: () => (mode === "phrase" ? checkPhrase() : mode === "group" ? checkCodes() : state()), setSections, make,
       group: Object.freeze({ throwWith: (k) => { if (!["dice", "coins", "spin"].includes(k)) throw new Error("dice, coins or spin"); setMode("group"); groupKind(k); return state(); },
         myCodes: (name) => makePart(name),
