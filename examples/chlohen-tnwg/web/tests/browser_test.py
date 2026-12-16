@@ -612,7 +612,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     tz.on("request", lambda r: tz_reqs.append(r.url)); ready(tz)
     tz.click("#tazbox summary")
     check("TAZ box: opens beside the tabs with the faucet link (new tab) and our return address",
-          tz.is_visible(".tazpanel") and tz.get_attribute("#taz-go", "href") == "https://jacknrose.co.uk/faucet"
+          tz.is_visible(".tazpanel") and tz.get_attribute("#taz-go", "href") == "https://jacknrose.co.uk/faucet-taz"
           and tz.get_attribute("#taz-go", "target") == "_blank" and tz.inner_text("#taz-ret") == "utest1es0elnnnmte6es3w0w9xxufp043cfjmrkxaulj2n5yr9zk58kv4ujx7fu58q5ws99twfladdt22uk63pwhzx4usky03k68m228exvpw7nqg7krq74jf5eq6e9q8w0lngdv7gerr4qg6us3kw3splhh0wgsldn55zwy4etszdrk206xus4fxs0t3znhg7kumwefm5cz25g5e0slx8sx3")
     check("TAZ box: opening it makes no network request", all(u.startswith("http://127.0.0.1:8765/") or u.startswith("blob:") or u.startswith("data:") for u in tz_reqs))
     if MN:
