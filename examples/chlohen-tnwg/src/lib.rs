@@ -2,9 +2,10 @@
 // Copyright 2026 the RoseByte authors. See NOTICE.
 //! ChloHen TNWG core: derive Zcash keys and addresses from a BIP 39 seed.
 //!
-//! The derivation is generic over the network so the test suite can check it against the
-//! official zcash-test-vectors (which are Mainnet). The command-line tool only ever passes
-//! Testnet parameters; there is no way to ask it for Mainnet.
+//! The derivation is generic over the network, and is checked against the official
+//! zcash-test-vectors (which are Mainnet). Testnet is the default everywhere; Mainnet keys are
+//! made only when asked for by name (`Net::Main`) and, in the tools, only with an explicit
+//! acknowledgement that TNWG is not independently audited.
 
 use bip0039::{English, Mnemonic};
 use serde_json::{json, Value};
@@ -25,6 +26,39 @@ impl std::fmt::Display for Error {
 }
 fn err(code: &'static str, msg: impl Into<String>) -> Error {
     Error(code, msg.into())
+}
+
+/// Which Zcash network keys are made for. Testnet unless Mainnet is asked for by name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Net {
+    Test,
+    Main,
+}
+impl Net {
+    /// "testnet" or "mainnet" (exactly); anything else is refused.
+    pub fn parse(s: &str) -> Result<Net, Error> {
+        match s {
+            "testnet" => Ok(Net::Test),
+            "mainnet" => Ok(Net::Main),
+            _ => Err(err("bad-network", "the network is \"testnet\" or \"mainnet\"")),
+        }
+    }
+    pub fn name(self) -> &'static str {
+        match self {
+            Net::Test => "testnet",
+            Net::Main => "mainnet",
+        }
+    }
+}
+
+/// `derive` for a named network.
+pub fn derive_on(net: Net, seed: &[u8], account: u32, count: u32) -> Result<Value, Error> {
+    let mut v = match net {
+        Net::Test => derive(&zcash_protocol::consensus::TEST_NETWORK, seed, account, count)?,
+        Net::Main => derive(&zcash_protocol::consensus::MAIN_NETWORK, seed, account, count)?,
+    };
+    v["network"] = json!(net.name());
+    Ok(v)
 }
 
 /// The seed material, kept as entropy so ChloHen can split exactly 32 bytes.
@@ -441,7 +475,7 @@ pub fn derive<P: Parameters>(
     // The transparent address at index 0. Some wallets show this one first; the unified
     // address above starts at the first index that has a Sapling receiver (often not 0).
     let t0 = ufvk
-        .transparent()
+        .p2pkh()
         .map(|k| {
             k.derive_external_ivk()
                 .and_then(|ivk| {

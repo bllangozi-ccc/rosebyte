@@ -24,11 +24,10 @@
 //!   "new" also takes "ceremony":{"commits":[...],"reveals":[...]}; the public file records the commits only.
 //!   {"op":"throws_report","values":[1,6,...],"sides":6} -> {"tests","warnings"}  (warns about made-up throws)
 use chlohen_tnwg::{
-    ceremony_commit, ceremony_part, ceremony_seed, coin_record, derive, dice_record, mix_entropy, mix_parts,
-    phrase_words, sections, throws_report, word_list, Seed, CEREMONY, ENTROPY_LEN,
+    ceremony_commit, ceremony_part, ceremony_seed, coin_record, derive_on, dice_record, mix_entropy, mix_parts,
+    phrase_words, sections, throws_report, word_list, Error, Net, Seed, CEREMONY, ENTROPY_LEN,
 };
 use serde_json::{json, Value};
-use zcash_protocol::consensus::TEST_NETWORK;
 
 const PUBLIC_FMT: &str = "chlohen-tnwg-public-1";
 const SECTION_FMT: &str = "chlohen-tnwg-section-1";
@@ -124,7 +123,19 @@ fn op_ceremony_check(r: &Value) -> Result<Value, Value> {
     Ok(out)
 }
 
+/// The network a request asks for: "testnet" (also when left out) or "mainnet".
+fn req_net(r: &Value) -> Result<Net, Value> {
+    match r.get("network") {
+        None | Some(Value::Null) => Ok(Net::Test),
+        Some(v) => Net::parse(v.as_str().unwrap_or("")).map_err(|e| fail(e.0, e.1)),
+    }
+}
+
 fn op_new(r: &Value) -> Result<Value, Value> {
+    let net = req_net(r)?;
+    if net == Net::Main && r["accept_unaudited"].as_bool() != Some(true) {
+        return Err(fail("mainnet-needs-ack", "Mainnet keys need accept_unaudited: true (TNWG is not independently audited)"));
+    }
     let from_phrase = r["phrase"].as_str();
     let sources = [r.get("phrase").is_some(), r.get("ceremony").is_some(), r.get("dice").is_some() || r.get("coins").is_some()];
     if sources.iter().filter(|x| **x).count() > 1 {
@@ -172,7 +183,8 @@ fn finish_new(r: &Value, ent: zeroize::Zeroizing<[u8; ENTROPY_LEN]>, rec: String
     }
     let seed = Seed::from_entropy(&ent[..]).map_err(|e| fail(e.0, e.1))?;
     let count = r["count"].as_u64().unwrap_or(1).clamp(1, 20) as u32;
-    let info = derive(&TEST_NETWORK, &*seed.zip32_seed(), 0, count).map_err(|e| fail(e.0, e.1))?;
+    let net = req_net(r)?;
+    let info = derive_on(net, &*seed.zip32_seed(), 0, count).map_err(|e| fail(e.0, e.1))?;
     let fp = info["seed_fingerprint"].as_str().unwrap().to_string();
     let shares = sections::split(&ent[..], total as u8, need as u8, &coef);
     let holders = r["holders"].as_object().cloned().unwrap_or_default();
@@ -180,23 +192,28 @@ fn finish_new(r: &Value, ent: zeroize::Zeroizing<[u8; ENTROPY_LEN]>, rec: String
     let mut secs = Vec::new();
     for (x, y) in &shares {
         checks.insert(x.to_string(), json!(sections::commitment(&fp, *x, y)));
-        secs.push(json!({"format": SECTION_FMT, "network": "testnet", "seed_fingerprint": fp, "x": x,
+        secs.push(json!({"format": SECTION_FMT, "network": net.name(), "seed_fingerprint": fp, "x": x,
             "need": need, "total": total, "holder": holders.get(&x.to_string()).and_then(|h| h.as_str()).unwrap_or(""),
             "y": hex::encode(y)}));
     }
-    let public = json!({"format": PUBLIC_FMT, "network": "testnet", "coin_type": info["coin_type"],
+    let public = json!({"format": PUBLIC_FMT, "network": net.name(), "coin_type": info["coin_type"],
         "seed_fingerprint": fp, "need": need, "total": total, "sections": checks,
         "holders": holders, "account": 0, "ufvk": info["ufvk"], "uivk": info["uivk"],
         "addresses": info["addresses"], "transparent_index0": info["transparent_index0"], "created": r["created"].as_u64().unwrap_or(0),
-        "tool": "chlohen-tnwg-web 0.3.4 (zcash_keys 0.17.0, offline browser)",
+        "tool": "chlohen-tnwg-web 0.3.5 (zcash_keys 0.17.0, offline browser)",
         "randomness": rnd});
     Ok(json!({"public": public, "sections": secs, "dice_record": rec}))
 }
 
 fn op_rebuild(r: &Value) -> Result<Value, Value> {
     let p = &r["public"];
-    if p["format"] != PUBLIC_FMT || p["network"] != "testnet" {
-        return Err(fail("bad-public", "not a TNWG Testnet public file"));
+    if p["format"] != PUBLIC_FMT {
+        return Err(fail("bad-public", "not a TNWG public file"));
+    }
+    let net = Net::parse(p["network"].as_str().unwrap_or("")).map_err(|_| fail("bad-public", "the public file names no network"))?;
+    if req_net(r)? != net {
+        return Err(fail("wrong-network", format!("this is a {} wallet: switch to {} to check it",
+            if net == Net::Main { "Mainnet" } else { "Testnet" }, if net == Net::Main { "Mainnet" } else { "Testnet" })));
     }
     let fp = p["seed_fingerprint"].as_str().unwrap_or("");
     let need = p["need"].as_u64().unwrap_or(0) as usize;
@@ -204,6 +221,9 @@ fn op_rebuild(r: &Value) -> Result<Value, Value> {
     for s in r["sections"].as_array().cloned().unwrap_or_default() {
         if s["format"] != SECTION_FMT {
             return Err(fail("bad-section", "not a TNWG section"));
+        }
+        if s["network"].as_str() != Some(net.name()) {
+            return Err(fail("wrong-network", "a section is from the other network"));
         }
         if s["seed_fingerprint"].as_str() != Some(fp) {
             return Err(fail("wrong-seed", "a section belongs to a different seed"));
@@ -234,14 +254,14 @@ fn op_rebuild(r: &Value) -> Result<Value, Value> {
     let ent = zeroize::Zeroizing::new(sections::combine(&pts));
     let seed = Seed::from_entropy(&ent).map_err(|e| fail(e.0, e.1))?;
     let count = r["count"].as_u64().unwrap_or(1).clamp(1, 20) as u32;
-    let got = derive(&TEST_NETWORK, &*seed.zip32_seed(), 0, count).map_err(|e| fail(e.0, e.1))?;
+    let got = derive_on(net, &*seed.zip32_seed(), 0, count).map_err(|e| fail(e.0, e.1))?;
     if got["seed_fingerprint"].as_str() != Some(fp) || got["ufvk"] != p["ufvk"] {
         return Err(fail(
             "mismatch",
             "the rebuilt seed does not give this public file's keys",
         ));
     }
-    let mut out = json!({"ok": true, "addresses": got["addresses"], "transparent_index0": got["transparent_index0"], "seed_fingerprint": fp});
+    let mut out = json!({"ok": true, "network": net.name(), "addresses": got["addresses"], "transparent_index0": got["transparent_index0"], "seed_fingerprint": fp});
     if r["phrase"].as_bool() == Some(true) {
         out["phrase"] = json!(seed.phrase().as_str());
     }
@@ -273,7 +293,8 @@ fn op_phrase_check(r: &Value) -> Value {
             Err(_) => "all 24 words are on the list, but the checksum does not match: a word is wrong or out of order".to_string(),
             Ok(seed) => {
                 let count = r["count"].as_u64().unwrap_or(1).clamp(1, 20) as u32;
-                match derive(&TEST_NETWORK, &*seed.zip32_seed(), 0, count) {
+                match req_net(r).map_err(|e| Error("bad-network", e["message"].as_str().unwrap_or("").to_string()))
+                    .and_then(|net| derive_on(net, &*seed.zip32_seed(), 0, count)) {
                     Ok(info) => {
                         out["valid"] = json!(true);
                         out["seed_fingerprint"] = info["seed_fingerprint"].clone();

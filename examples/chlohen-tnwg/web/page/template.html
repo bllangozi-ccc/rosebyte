@@ -2,17 +2,18 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<!--CSP-->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Ccircle cx='30' cy='30' r='30'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url%28%23c%29'%3E%3Crect width='60' height='60' fill='%23012169'/%3E%3Cpath d='M0 0 60 60M60 0 0 60' stroke='%23fff' stroke-width='12'/%3E%3Cpath d='M0 0 60 60M60 0 0 60' stroke='%23C8102E' stroke-width='4'/%3E%3Cpath d='M30 0v60M0 30h60' stroke='%23fff' stroke-width='20'/%3E%3Cpath d='M30 0v60M0 30h60' stroke='%23C8102E' stroke-width='12'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zcash wallet generator, offline: dice, coins or seed phrase (Testnet) · ChloHen TNWG</title>
-<meta name="description" content="Free offline Zcash wallet generator: make a Zcash Testnet wallet and 24-word seed phrase in your browser from dice, coin flips or your device's randomness, or split an existing seed phrase into ChloHen backup sections. Open source, one HTML file, no network.">
+<title>Zcash wallet generator, offline: dice, coins or seed phrase · ChloHen TNWG</title>
+<meta name="description" content="Free offline Zcash wallet generator: make a Zcash wallet (Testnet by default; Mainnet behind a clear warning, not independently audited) and 24-word seed phrase in your browser from dice, coin flips or your device's randomness, or split an existing seed phrase into ChloHen backup sections. Open source, one HTML file, no network.">
 <meta name="keywords" content="Zcash wallet generator, ZEC wallet generator, offline wallet generator, seed phrase generator, dice wallet, coin flip entropy, BIP39, Zcash Testnet, paper wallet, Shamir backup">
-<meta property="og:title" content="Zcash wallet generator, offline (Testnet) · ChloHen TNWG">
-<meta property="og:description" content="Make a Zcash Testnet wallet from dice, coins or your own seed phrase, offline, and split it into backup sections.">
+<meta property="og:title" content="Zcash wallet generator, offline · ChloHen TNWG">
+<meta property="og:description" content="Make a Zcash wallet (Testnet by default, Mainnet behind a warning) from dice, coins or your own seed phrase, offline, and split it into backup sections.">
 <meta property="og:url" content="https://jacknrose.co.uk/tnwg/offline"><meta property="og:type" content="website">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://jacknrose.co.uk/tnwg/offline">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ChloHen TNWG: offline Zcash wallet generator (Testnet)", "alternateName": ["Zcash wallet generator", "ZEC Testnet wallet generator", "TNWG"], "url": "https://jacknrose.co.uk/tnwg/offline", "description": "Free, open-source offline Zcash Testnet wallet generator. Makes a 24-word seed phrase, viewing keys and Unified addresses from dice, coin flips or device randomness, or splits an existing phrase into ChloHen K-of-N backup sections. Runs in one HTML file with no network access.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "softwareVersion": "0.3.4", "downloadUrl": "https://jacknrose.co.uk/downloads/chlohen-tnwg-offline-0.3.4.html", "publisher": {"@type": "Organization", "name": "Jack n Rose", "url": "https://jacknrose.co.uk/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ChloHen TNWG: offline Zcash wallet generator", "alternateName": ["Zcash wallet generator", "ZEC Testnet wallet generator", "TNWG"], "url": "https://jacknrose.co.uk/tnwg/offline", "description": "Free, open-source offline Zcash Testnet wallet generator. Makes a 24-word seed phrase, viewing keys and Unified addresses from dice, coin flips or device randomness, or splits an existing phrase into ChloHen K-of-N backup sections. Runs in one HTML file with no network access.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "softwareVersion": "0.3.5", "downloadUrl": "https://jacknrose.co.uk/downloads/chlohen-tnwg-offline-0.3.5.html", "publisher": {"@type": "Organization", "name": "Jack n Rose", "url": "https://jacknrose.co.uk/"}}</script>
 <style>
 :root{--bg:#1d1726;--panel:rgba(49,40,60,.74);--panel2:rgba(40,32,50,.62);--edge:rgba(240,186,128,.16);--edge2:rgba(240,186,128,.32);
 --txt:#f7f0e9;--mut:#bcab9b;--dim:#8c7c6e;--acc:#f8a93c;--acc2:#e0731c;--glow:rgba(248,169,60,.5);--warn:#ffd15c;--bad:#ff6a5a;--good:#8fd06a;
@@ -135,6 +136,17 @@ background:radial-gradient(ellipse at 50% 0%,rgba(248,169,60,.16),transparent 60
 .cell.held>.chip{box-shadow:0 0 0 1px var(--acc) inset}
 .addr .acts{display:flex;gap:6px}
 .addrnote{margin:8px 0 0}
+.chips.g8{grid-template-columns:repeat(8,minmax(0,1fr))}
+.sidesel{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}.sidesel select{background:#120d18;color:var(--txt);border:1px solid var(--edge2);border-radius:8px;padding:4px 6px;font:600 12px var(--sans)}
+.netsw button{min-width:64px}.netsw #n-main[aria-pressed=true]{background:#b3263f;color:#fff;box-shadow:0 0 0 1px #ff8fa3 inset}
+.mainband{margin:10px 0 0;padding:10px 14px;border-radius:12px;border:1px solid #ff6b86;background:linear-gradient(180deg,#5c0d1d,#3d0914);color:#ffe3e8;font-size:13px;animation:mpulse 1.6s ease-in-out infinite}.mainband b{color:#fff}.mainband .btn{margin-left:8px}
+@keyframes mpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,80,110,.55)}50%{box-shadow:0 0 0 9px rgba(255,80,110,0)}}
+@media(prefers-reduced-motion:reduce){.mainband{animation:none}}
+body.mainnet .card{border-color:rgba(255,107,134,.45)}body.mainnet .warnbox{border-color:#ff6b86;color:#ffd3db}
+dialog#netdlg{max-width:560px;border:1px solid #ff6b86;border-radius:14px;background:#1d1220;color:var(--txt);padding:18px 20px}
+dialog#netdlg::backdrop{background:rgba(8,4,10,.72)}dialog#netdlg h2{margin:0 0 8px;font-size:18px;color:#fff}dialog#netdlg ul{padding-left:18px;margin:8px 0}
+dialog#netdlg .ack{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-weight:600}
+.btn.danger{background:#b3263f;border-color:#ff6b86;color:#fff}.btn.danger:disabled{opacity:.45;cursor:not-allowed}
 textarea,input[type=text]{width:100%;background:#120d18;border:1px solid var(--edge2);border-radius:10px;color:var(--txt);font:13px/1.5 var(--mono);padding:9px 11px;outline:0;resize:vertical}
 textarea:focus,input[type=text]:focus{border-color:var(--acc)}
 details{border-top:1px solid var(--edge);margin-top:10px;padding-top:8px}
@@ -236,13 +248,15 @@ footer b{color:var(--mut)}
 <header class="top">
   <div class="brand">
     <span class="flagwrap" id="flagwrap"><svg class="flag" id="flag" viewBox="0 0 60 60" role="img" aria-label="Rose, AI assistant: this page was made with AI assistance"><title>AI-assisted · Rose</title><defs><clipPath id="fc"><circle cx="30" cy="30" r="30"/></clipPath><radialGradient id="fg" cx="32%" cy="26%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#1b2445" stop-opacity=".18"/></radialGradient></defs><g clip-path="url(#fc)"><rect width="60" height="60" fill="#2d4275"/><path class="fp f-sa" d="M30 30L-4 -4" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sa" d="M30 30L64 -4" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sa" d="M30 30L64 64" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sa" d="M30 30L-4 64" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sp" d="M30 30L-4 -4" stroke="#d04a68" stroke-width="4"/><path class="fp f-sp" d="M30 30L64 -4" stroke="#d04a68" stroke-width="4"/><path class="fp f-sp" d="M30 30L64 64" stroke="#d04a68" stroke-width="4"/><path class="fp f-sp" d="M30 30L-4 64" stroke="#d04a68" stroke-width="4"/><path class="fp f-gw" d="M30 30L30 -4" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gw" d="M30 30L64 30" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gw" d="M30 30L30 64" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gw" d="M30 30L-4 30" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gr" d="M30 30L30 -4" stroke="#d04a68" stroke-width="10"/><path class="fp f-gr" d="M30 30L64 30" stroke="#d04a68" stroke-width="10"/><path class="fp f-gr" d="M30 30L30 64" stroke="#d04a68" stroke-width="10"/><path class="fp f-gr" d="M30 30L-4 30" stroke="#d04a68" stroke-width="10"/><circle cx="30" cy="30" r="30" fill="url(#fg)"/></g><circle cx="30" cy="30" r="29.4" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1.2"/></svg></span>
-    <div><h1>Zcash wallet generator · offline</h1><small>ChloHen TNWG v0.3.4 · Zcash Testnet · runs only in this page</small></div>
+    <div><h1>Zcash wallet generator · offline</h1><small>ChloHen TNWG v0.3.5 · Zcash <span class="netname">Testnet</span> · runs only in this page</small></div>
   </div>
   <span class="pill" id="status" role="status"><i class="dot"></i><span>Starting…</span></span>
-  <span class="pill"><i class="dot acc"></i>Zcash Testnet</span>
+  <div class="seg netsw" role="group" aria-label="Network"><button type="button" id="n-test" aria-pressed="true">Testnet</button><button type="button" id="n-main" aria-pressed="false">Mainnet</button></div>
   <span class="tag">connect-src 'none'</span><a class="btn hdshare" id="b-help" href="https://jacknrose.co.uk/community/p/25" target="_blank" rel="noopener noreferrer" title="How each setting works, in our community forum">Help</a><button class="btn hdshare" type="button" id="b-hdshare" title="Share the link to this tool">Share tool</button>
 </header>
-<p class="intro">Free offline Zcash Testnet wallet and 24-word seed phrase from <b>dice</b>, <b>coin flips</b>, a <b>group</b> or <b>your own seed phrase</b>, split into ChloHen backup sections. Open source, no network.</p>
+<div class="mainband" id="mainband" role="alert" hidden><b>MAINNET: real ZEC.</b> Keys made now hold real money. TNWG is not independently audited: make the wallet offline, keep the sections apart, and try a small amount first. <button class="btn" type="button" id="b-totest">Back to Testnet</button></div>
+<dialog id="netdlg" aria-labelledby="netdlg-h"><h2 id="netdlg-h">Switch to Mainnet?</h2><p>Mainnet keys hold <b>real ZEC</b>. If a seed phrase, section or file is lost, copied or wrong, the money can be lost for good.</p><ul><li>TNWG is <b>not independently audited</b>. Its keys come from the official Zcash key library and are tested against the official test vectors, but no one outside Jack n Rose has reviewed this page.</li><li>Make the wallet with your network off, on a device you trust.</li><li>Send a small amount first, and check you can rebuild the wallet from its sections before trusting it with more.</li></ul><label class="ack"><input type="checkbox" id="netdlg-ok"> I understand: real money, not independently audited, my own responsibility.</label><div class="row mt"><button class="btn" type="button" id="netdlg-no">Stay on Testnet</button><button class="btn danger" type="button" id="netdlg-yes" disabled>Switch to Mainnet</button></div></dialog>
+<p class="intro">Free offline Zcash <span class="netname">Testnet</span> wallet and 24-word seed phrase from <b>dice</b>, <b>coin flips</b>, <b>spinners</b>, a <b>group</b> or <b>your own seed phrase</b>, split into ChloHen backup sections. Open source, no network.</p>
 <noscript><p class="card pad">This page needs JavaScript and WebAssembly. It never uses the network.</p></noscript>
 
 <div class="grid main">
@@ -252,6 +266,7 @@ footer b{color:var(--mut)}
       <div class="seg" role="group" aria-label="Where the seed comes from">
         <button type="button" id="m-dice" aria-pressed="true">Dice</button>
         <button type="button" id="m-coins" aria-pressed="false">Coins</button>
+        <button type="button" id="m-spin" aria-pressed="false">Spinners</button>
         <button type="button" id="m-phrase" aria-pressed="false">Seed phrase</button>
         <button type="button" id="m-group" aria-pressed="false">Group</button>
       </div>
@@ -276,12 +291,13 @@ footer b{color:var(--mut)}
           <button type="button" id="b-half" aria-pressed="false" title="Half as many">½</button>
           <button type="button" id="b-third" aria-pressed="false" title="A third as many">⅓</button>
         </div>
+        <label class="sidesel" id="sidesel" hidden>Sides <select id="spin-sides" aria-label="Sides on each spinner"></select></label>
         <span class="hint tip" id="tip">Real dice mean you need not trust this device alone.</span>
         <svg class="hex spinner" id="spinner" viewBox="0 0 100 100" aria-hidden="true"><circle class="r1" cx="50" cy="50" r="46"/><circle class="r2" cx="50" cy="50" r="38"/><path class="core" d="M50 22 74 36v28L50 78 26 64V36z"/></svg>
       </div>
       <details id="manybox">
         <summary id="many-sum">Throwing many real dice? Type them all</summary>
-        <p class="hint" id="many-hint">Every throw in order, e.g. <code>3 6 1 4 2 5</code>. About 100 dice (or 256 coin flips) carry as much randomness as the device's 32 bytes.</p>
+        <p class="hint" id="many-hint">Every throw in order, e.g. <code>3 6 1 4 2 5</code>. About 100 dice (or 256 coin flips, or 64 spins of a 16-sided spinner) carry as much randomness as the device's 32 bytes.</p>
         <textarea id="many" rows="2" spellcheck="false" autocomplete="off" aria-describedby="many-hint" placeholder="3 6 1 4 2 5 …"></textarea>
         <div class="row mt"><button class="btn" type="button" id="b-many">Use these throws</button><button class="btn" type="button" id="b-many-clear">Back to the tray</button><span class="msg" id="many-msg" role="status"></span></div>
       </details>
@@ -296,7 +312,7 @@ footer b{color:var(--mut)}
         <li><b>Then send reveal codes</b>(secret) to that person only. Their page checks every pair.</li>
       </ol>
       <div class="gpart">
-        <div class="row"><div class="seg" role="group" aria-label="What you throw"><button type="button" id="g-dice" aria-pressed="true">Dice</button><button type="button" id="g-coins" aria-pressed="false">Coins</button></div>
+        <div class="row"><div class="seg" role="group" aria-label="What you throw"><button type="button" id="g-dice" aria-pressed="true">Dice</button><button type="button" id="g-coins" aria-pressed="false">Coins</button><button type="button" id="g-spin" aria-pressed="false">Spinners</button></div>
           <input type="text" id="g-name" maxlength="30" placeholder="Your name" aria-label="Your name" class="gname">
           <button class="btn" type="button" id="b-part">Make my codes</button></div>
         <div id="g-mine" hidden>
@@ -314,7 +330,7 @@ footer b{color:var(--mut)}
       <div class="sugg" id="sugg" aria-label="Word suggestions"></div>
       <div class="words" id="pwords" aria-label="Words checked"></div>
       <p class="msg" id="pmsg" role="status" aria-live="polite">Type or paste your 24 words.</p>
-      <p class="hint">Use this to split an existing Testnet phrase into ChloHen sections. Only type a phrase on a device and in a room you trust.</p>
+      <p class="hint">Use this to split an existing <span class="netname">Testnet</span> phrase into ChloHen sections. Only type a phrase on a device and in a room you trust.</p>
     </div>
 
     <div class="grid tiles6">
@@ -342,17 +358,17 @@ footer b{color:var(--mut)}
     <div class="makebox"><button class="go" type="button" id="b-make" disabled>Make my wallet</button>
     <p class="msg" id="make-msg" role="status" aria-live="polite"></p>
     </div>
-    <div class="warnbox">Testnet only: never send real ZEC to these addresses. Save every file when the wallet is made; nothing is kept anywhere.</div>
+    <div class="warnbox" id="warnbox">Testnet only: never send real ZEC to these addresses. Save every file when the wallet is made; nothing is kept anywhere.</div>
   </aside>
 </div>
 <section class="card pad" id="out" hidden aria-labelledby="h-out">
-  <div class="head"><h2 class="lab" id="h-out">3 · Your Testnet wallet</h2><span class="msg ok flat" id="out-msg"></span></div>
+  <div class="head"><h2 class="lab" id="h-out">3 · Your <span class="netname">Testnet</span> wallet</h2><span class="msg ok flat" id="out-msg"></span></div>
   <div id="addrs"></div>
   <div class="share" id="share-addr" aria-label="Share your receiving address"></div>
   <div class="files" id="files"></div>
   <div class="share sec" id="send-sec" aria-label="Send each section to its holder"></div>
   <p class="hint">The public file holds viewing keys and addresses only. Send each section to its own holder, one private message each, never a group chat: one section alone opens nothing. Section messages go straight to your apps; they never pass through a web link.</p>
-  <div class="toggle"><div class="tx"><b>Show the 24-word passphrase</b>The seed phrase, to import into a Testnet wallet. Anyone who sees them controls this wallet.</div><button class="sw" type="button" role="switch" aria-checked="false" id="b-phrase" aria-label="Show the 24-word passphrase"></button></div>
+  <div class="toggle"><div class="tx"><b>Show the 24-word passphrase</b>The seed phrase, to import into a <span class="netname">Testnet</span> wallet. Anyone who sees them controls this wallet.</div><button class="sw" type="button" role="switch" aria-checked="false" id="b-phrase" aria-label="Show the 24-word passphrase"></button></div>
   <div class="words" id="words"></div>
   <div class="secretrow" id="copywords" hidden><button class="btn" type="button" id="b-copywords">Copy the 24-word passphrase (secret)</button><button class="btn" type="button" id="b-savewords" title="Saves a text file with the 24 words. Anyone who reads the file controls this wallet.">Save the 24-word passphrase (secret)</button></div>
 </section>
@@ -382,12 +398,13 @@ footer b{color:var(--mut)}
       <summary>For AI agents and scripts</summary>
       <p class="hint">Everything on this page is also a JavaScript call, with the same checks. In the browser console or a test driver:</p>
 <pre>TNWG.state()                         // mode, throws, record, ready, fingerprint, made
-TNWG.setMode("dice"|"coins"|"phrase")
+TNWG.setMode("dice"|"coins"|"spin"|"phrase")  ·  TNWG.setSides(16)   // spinners: 3 to 16 sides
 TNWG.setThrows("3 6 1 4")  or  TNWG.setThrows("H T H T")
 TNWG.roll()                          // random throws, animated
 TNWG.setCount(128)                   // how many dice (1 to 100) or coins (1 to 256); coins start as tails
 TNWG.hold(4, true)                   // keep die/coin 5 when you roll (ones set by hand are held already)
 TNWG.reset()                         // every die unthrown, every coin tails, nothing held
+TNWG.setNetwork("mainnet", {acceptUnaudited: true})   // real ZEC; not independently audited. Without it the page asks the person
 TNWG.setPhrase("24 words …")         // then TNWG.check() → {valid, message, words}
 TNWG.setSections(3, 2)               // total, needed
 TNWG.make({holders: {"1": "Alice"}}) // → {public, sections}: save them (holders: exactly these names)
@@ -401,7 +418,7 @@ TNWG.call({op: "rebuild", public, sections})</pre>
 </div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <footer>
-  <span><b>ChloHen TNWG 0.3.4</b> · keys from the official Zcash key library (zcash_keys), compiled into this page · no network, ever · Testnet only · not independently audited · Apache-2.0 · <a href="https://jacknrose.co.uk/tnwg">jacknrose.co.uk/tnwg</a></span><span>To keep a copy, download the file from that page (or right-click its link and choose Save link as) and check its SHA-256. Don't use Save page as: browsers rewrite a page when they save it that way, so the hash will not match.</span>
+  <span><b>ChloHen TNWG 0.3.5</b> · keys from the official Zcash key library (zcash_keys), compiled into this page · no network, ever · Testnet by default, Mainnet only after you confirm · not independently audited · Apache-2.0 · <a href="https://jacknrose.co.uk/tnwg">jacknrose.co.uk/tnwg</a></span><span>To keep a copy, download the file from that page (or right-click its link and choose Save link as) and check its SHA-256. Don't use Save page as: browsers rewrite a page when they save it that way, so the hash will not match.</span>
 </footer>
 </div>
 <script>
@@ -411,10 +428,23 @@ TNWG.call({op: "rebuild", public, sections})</pre>
   const $ = (id) => document.getElementById(id);
   const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   let W = null, sys = new Uint8Array(32), mode = "dice", made = null, typed = null, words = null, lastFp = null, pcheck = null, lastRec = null;
-  const MAXN = { dice: 100, coins: 256 };   // about 256 bits each: 100 x log2(6) = 258.5, 256 x 1
-  const START = { dice: 0, coins: 2 };       // dice start unthrown (0); coins start all tails (2), you tap the heads
-  const S = { dice: Array(MAXN.dice).fill(START.dice), coins: Array(MAXN.coins).fill(START.coins) };   // coins: 1 heads, 2 tails
-  const HOLD = { dice: new Set(), coins: new Set() };   // held: kept when you roll (set by hand, or the lock)
+  let spinSides = 16;   // spinners: 3 to 16 sides
+  const sidesOf = (k) => (k === "coins" ? 2 : k === "spin" ? spinSides : 6);
+  const maxN = (k) => (k === "coins" ? 256 : k === "dice" ? 100 : Math.ceil(256 / Math.log2(spinSides)));   // about 256 bits: 100 x log2(6) = 258.5; 64 x 4
+  const START = { dice: 0, coins: 2, spin: 0 };   // dice and spinners start unthrown (0); coins start all tails (2), you tap the heads
+  const S = { dice: Array(maxN("dice")).fill(0), coins: Array(maxN("coins")).fill(2), spin: Array(maxN("spin")).fill(0) };   // coins: 1 heads, 2 tails
+  const WORD = {   // what each kind is called
+    dice: { one: "Die", many: "dice", act: "Roll the dice", acting: "rolling…", tray: "Dice tray. Press Enter or Space to roll.", hint: "Roll, or tap a die to match a real throw",
+      sum: "Throwing many real dice? Type them all", ph: "3 6 1 4 2 5 …", rec: "Throws record", tip: "Real dice mean you need not trust this device alone.", tile: "Throws", src: "dev ⊕ dice", first: "throw every die first", in: "throws" },
+    coins: { one: "Coin", many: "coins", act: "Flip the coins", acting: "flipping…", tray: "Coin tray. Press Enter or Space to flip.", hint: "Flip, or tap a coin to match a real flip",
+      sum: "Flipping many real coins? Type them all", ph: "H T T H … or bits 1 0 0 1 …", rec: "Flips record", tip: "Each coin adds 1 bit; heads is recorded as 1, tails as 2.", tile: "Flips", src: "dev ⊕ coins", first: "flip every coin first", in: "flips" },
+    spin: { one: "Spinner", many: "spinners", act: "Spin the spinners", acting: "spinning…", tray: "Spinner tray. Press Enter or Space to spin.", hint: "Spin, or tap a spinner to match a real spin",
+      sum: "Spinning a real spinner? Type the results", ph: "12 3 16 7 1 9 …", rec: "Spins record", tip: "", tile: "Spins", src: "dev ⊕ spins", first: "spin every spinner first", in: "spins" },
+  };
+  const W1 = () => WORD[kind()] || WORD.dice;
+  let net = "testnet";   // the page always opens on Testnet; Mainnet only after the dialog (or setNetwork with acceptUnaudited)
+  const NETW = () => (net === "mainnet" ? "Mainnet" : "Testnet");
+  const HOLD = { dice: new Set(), coins: new Set(), spin: new Set() };   // held: kept when you roll (set by hand, or the lock)
   const TRAY = 24;   // the 3D tray shows the first 24; the grid below holds every one
   let gkind = "dice", myPart = null, cer = null, lastReport = null;   // Group mode: what you throw, your part, the codes check
   const kind = () => (mode === "group" ? gkind : mode);
@@ -537,11 +567,13 @@ TNWG.call({op: "rebuild", public, sections})</pre>
     if (cv.width !== Math.round(Wd * dpr) || cv.height !== Math.round(Ht * dpr)) { cv.width = Math.round(Wd * dpr); cv.height = Math.round(Ht * dpr); }
     const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, Wd, Ht };
   }
-  const trayN = () => { const w = $("stage").clientWidth || 600; return Math.max(4, Math.min(TRAY, Math.floor((w - 20) / 66) * 2)); };
+  const trayN = () => { const w = $("stage").clientWidth || 600;
+    if (kind() === "spin") return Math.max(2, Math.min(8, Math.floor((w - 20) / 100)));   // spinners: one row, big enough to read
+    return Math.max(4, Math.min(TRAY, Math.floor((w - 20) / 66) * 2)); };
   const shown = () => (typed || S[kind()]).slice(0, trayN());
   function layout(n, Wd, Ht) {
-    const perRow = Math.max(1, Math.min(n, Math.floor((Wd - 20) / 66), 12)), rows = Math.ceil(n / perRow);
-    const s = Math.max(10, Math.min(26, (Ht - 70) / (rows * 2.6), (Wd - 20) / (perRow * 2.7)));
+    const sp = kind() === "spin", perRow = Math.max(1, Math.min(n, Math.floor((Wd - 20) / (sp ? 100 : 66)), 12)), rows = Math.ceil(n / perRow);
+    const s = Math.max(10, Math.min(sp ? 40 : 26, (Ht - 70) / (rows * 2.6), (Wd - 20) / (perRow * 2.7)));
     const gap = s * 2.6, out = [];
     for (let i = 0; i < n; i++) {
       const r = Math.floor(i / perRow), inRow = Math.min(perRow, n - r * perRow), col = i - r * perRow;
@@ -549,8 +581,25 @@ TNWG.call({op: "rebuild", public, sections})</pre>
     }
     return { s, pts: out };
   }
-  function drawOne(c, i, R, x, y, s, ghost) { if (kind() === "coins") drawCoin(c, R, x, y, s, ghost); else drawCube(c, i, R, x, y, s, ghost); }
-  function rest(v, t) { return kind() === "coins" ? restCoin(v, t) : restCube(v, t); }
+  function drawOne(c, i, R, x, y, s, ghost) { const k = kind(); if (k === "coins") drawCoin(c, R, x, y, s, ghost); else if (k === "spin") drawSpinner(c, R, x, y, s, ghost); else drawCube(c, i, R, x, y, s, ghost); }
+  function rest(v, t) { const k = kind(); return k === "coins" ? restCoin(v, t) : k === "spin" ? restSpin(v, t) : restCube(v, t); }
+  // spinner: sector i is centred at (i - 0.5) x 2π/N clockwise from the top; turning by that angle brings it under the pointer
+  function restSpin(v, tilt) { const N = spinSides; return zRot(((v || 1) - 0.5) * 2 * Math.PI / N + tilt * (Math.PI / N) * 0.8); }
+  function drawSpinner(c, R, x, y, s, ghost) {
+    const N = spinSides, a = Math.atan2(R[1][0], R[0][0]), r = s * 1.2, w = 2 * Math.PI / N;
+    c.save(); c.globalAlpha = ghost ? 0.32 : 1;
+    for (let i = 1; i <= N; i++) {
+      const mid = Math.PI / 2 - (i - 0.5) * w + a;   // maths angle, y up
+      c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, -(mid + w / 2), -(mid - w / 2)); c.closePath();
+      c.fillStyle = DCOL[(i - 1) % DCOL.length][i % 2 ? 0 : 1]; c.fill(); c.strokeStyle = "rgba(20,12,24,.55)"; c.lineWidth = 1; c.stroke();
+      const fs = Math.max(7, Math.min(13, r * 0.9 * w)); c.fillStyle = "#1b1020"; c.font = `700 ${fs}px system-ui,sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(String(i), x + Math.cos(mid) * r * 0.7, y - Math.sin(mid) * r * 0.7);
+    }
+    c.beginPath(); c.arc(x, y, r, 0, 7); c.strokeStyle = "#f8a93c"; c.lineWidth = 1.5; c.stroke();
+    c.beginPath(); c.arc(x, y, r * 0.16, 0, 7); c.fillStyle = "#2b2136"; c.fill();
+    c.beginPath(); c.moveTo(x - r * 0.18, y - r - 7); c.lineTo(x + r * 0.18, y - r - 7); c.lineTo(x, y - r + 3); c.closePath(); c.fillStyle = "#fff"; c.fill();
+    c.restore();
+  }
   function paint() {
     if (busy || mode === "phrase") return;
     const { c, Wd, Ht } = canvasCtx(); c.clearRect(0, 0, Wd, Ht);
@@ -566,11 +615,11 @@ TNWG.call({op: "rebuild", public, sections})</pre>
     view.tilts = vals.map(() => (Math.random() - 0.5) * 0.6);
     const fromLeft = Math.random() < 0.5;
     const held = (i) => !typed && HOLD[kind()].has(i);
-    const D = vals.map((v, i) => ({ x0: held(i) ? pts[i][0] : fromLeft ? -s * 2 - i * s * 1.6 : Wd + s * 2 + i * s * 1.6, x1: pts[i][0], y1: pts[i][1], delay: held(i) ? 0 : i * Math.min(90, dur * 0.06),
-      axis: kind() === "coins" ? [1, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.2] : [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5],
+    const D = vals.map((v, i) => ({ x0: held(i) || kind() === "spin" ? pts[i][0] : fromLeft ? -s * 2 - i * s * 1.6 : Wd + s * 2 + i * s * 1.6, x1: pts[i][0], y1: pts[i][1], delay: held(i) ? 0 : i * Math.min(90, dur * 0.06),
+      axis: kind() === "coins" ? [1, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.2] : kind() === "spin" ? [0, 0, 1] : [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5],
       spin: (kind() === "coins" ? 5 + Math.random() * 3 : 3 + Math.random() * 2.5) * Math.PI * 2, hop: Ht * (0.35 + Math.random() * 0.3),
       bounces: 2 + Math.floor(Math.random() * 2), rest: rest(v, view.tilts[i]) }));
-    D.forEach((d, i) => { if (held(i)) { d.spin = 0; d.hop = 0; } });
+    D.forEach((d, i) => { if (held(i)) { d.spin = 0; d.hop = 0; } else if (kind() === "spin") d.hop = 0; });
     const t0 = performance.now(), maxDelay = D.length ? D[D.length - 1].delay : 0;
     await new Promise((res) => {
       const step = (now) => {
@@ -582,7 +631,7 @@ TNWG.call({op: "rebuild", public, sections})</pre>
           const R = mul(axisRot(d.axis, d.spin * Math.pow(1 - k, 2.2)), d.rest);
           shadow(c, x, d.y1, s, b); drawOne(c, i, R, x, d.y1 - b, s, false);
         });
-        $("tally").textContent = done ? tallyText() : (kind() === "coins" ? "flipping…" : "rolling…");
+        $("tally").textContent = done ? tallyText() : W1().acting;
         if (done || now - t0 > dur + maxDelay + 400) res(); else requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
@@ -594,14 +643,15 @@ TNWG.call({op: "rebuild", public, sections})</pre>
   const values = () => (mode === "phrase" ? [] : typed || S[kind()]);
   const thrown = () => values().length > 0 && values().every((v) => v >= 1);
   const ready = () => W && (mode === "phrase" ? !!(pcheck && pcheck.valid) : mode === "group" ? !!(cer && cer.ok) : thrown());
-  const throwsReq = () => kind() === "coins" ? { coins: values().map((v) => (v === 1 ? "H" : "T")).join(" ") } : { dice: values().join(" "), sides: 6 };
+  const throwsReq = () => kind() === "coins" ? { coins: values().map((v) => (v === 1 ? "H" : "T")).join(" ") } : { dice: values().join(" "), sides: sidesOf(kind()) };
   function tallyText() {
     const v = values(); if (!v.length || v.some((x) => !x)) return "–";
     if (kind() === "coins") { const h = v.filter((x) => x === 1).length; return v.length > 16 ? `${h} H · ${v.length - h} T` : v.map((x) => (x === 1 ? "H" : "T")).join(""); }
+    if (kind() === "spin") return v.length <= 8 ? v.join(" ") : `${v.length} spins · d${spinSides}`;
     return kind() === "dice" && v.length <= 12 ? `Σ ${v.reduce((a, b) => a + b, 0)}` : `${v.length} dice`;
   }
   const allTails = () => kind() === "coins" && values().length > 0 && values().every((v) => v === 2);
-  function bitsFrom() { if (allTails()) return 0; const n = values().filter((v) => v >= 1).length; return kind() === "coins" ? n : n * Math.log2(6); }
+  function bitsFrom() { if (allTails()) return 0; const n = values().filter((v) => v >= 1).length; return n * Math.log2(sidesOf(kind())); }
   function paintBytes(el, bytes, palette) {
     if (!el.children.length) for (let i = 0; i < 32; i++) el.append(document.createElement("span"));
     el.classList.remove("fresh"); void el.offsetWidth; if (bytes) el.classList.add("fresh");
@@ -614,12 +664,12 @@ TNWG.call({op: "rebuild", public, sections})</pre>
   function chips() {
     const box = $("chips"); box.replaceChildren();
     if (typed || mode === "phrase") return;
-    const many = S[kind()].length > 16; box.className = "chips" + (many ? " grid " + (kind() === "coins" ? "g16" : "g10") : "");
+    const many = S[kind()].length > 16; box.className = "chips" + (many ? " grid " + ({ coins: "g16", spin: "g8" }[kind()] || "g10") : "");
     const H = HOLD[kind()];
     S[kind()].forEach((v, i) => {
       const cell = document.createElement("span"); cell.className = "cell" + (H.has(i) ? " held" : "");
       const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (v ? "" : " unset") + (kind() === "coins" && v === 1 ? " h" : "");
-      const name = kind() === "coins" ? "Coin" : "Die";
+      const name = W1().one;
       b.textContent = v ? (kind() === "coins" ? (v === 1 ? "H" : "T") : String(v)) : "?";
       b.setAttribute("aria-label", v ? `${name} ${i + 1} shows ${kind() === "coins" ? (v === 1 ? "heads" : "tails") : v}${H.has(i) ? ", held" : ""}. Click to change.` : `${name} ${i + 1}, not thrown yet. Click to set.`);
       b.onclick = () => bump(i); cell.append(b);
@@ -633,7 +683,7 @@ TNWG.call({op: "rebuild", public, sections})</pre>
       box.append(cell);
     });
   }
-  function bump(i) { freshIfUsed(); rose(1200); const max = kind() === "coins" ? 2 : 6; S[kind()][i] = (S[kind()][i] % max) + 1; HOLD[kind()].add(i); update(); }   // set by hand = from a real throw: held
+  function bump(i) { freshIfUsed(); rose(1200); const max = sidesOf(kind()); S[kind()][i] = (S[kind()][i] % max) + 1; HOLD[kind()].add(i); update(); }   // set by hand = from a real throw: held
   function hold(i, on) {
     if (mode === "phrase" || typed) return state(); const k = kind();
     if (!(i >= 0 && i < S[k].length) || !S[k][i]) return state();
@@ -644,17 +694,22 @@ TNWG.call({op: "rebuild", public, sections})</pre>
     typed = null; $("many").value = ""; $("many-msg").textContent = ""; freshIfUsed();
     S[k] = S[k].map(() => START[k]); HOLD[k].clear(); view.tilts = []; update(); return state();
   }
+  function setSides(n) {
+    n = n | 0; if (n < 3 || n > 16) throw new Error("a spinner has 3 to 16 sides");
+    if (n !== spinSides) { spinSides = n; S.spin = Array(maxN("spin")).fill(0); HOLD.spin.clear(); if (kind() === "spin") { typed = null; $("many").value = ""; } }
+    $("spin-sides").value = String(n); if (kind() === "spin") { setMode(mode); } return state();
+  }
   function update() {
     chips(); paint();
     const rd = ready(); $("b-make").disabled = !rd;
     const vals = values(), n = vals.filter((v) => v >= 1).length, bits = bitsFrom();
     $("count").textContent = String(S[mode === "phrase" ? "dice" : kind()].length); quickButtons();
     $("t-thr").textContent = mode === "phrase" ? (pcheck ? pcheck.count : 0) : String(n);
-    $("t-thr-l").textContent = mode === "phrase" ? "Words" : kind() === "coins" ? "Flips" : "Throws";
+    $("t-thr-l").textContent = mode === "phrase" ? "Words" : W1().tile;
     $("t-thr-s").textContent = mode === "phrase" ? "of 24" : n < vals.length ? `${vals.length - n} still to throw` : allTails() ? "all tails so far" : typed ? "typed in" : vals.length > trayN() ? "tray and grid" : "on the tray";
     $("t-bits").innerHTML = mode === "phrase" ? "256<small>bits</small>" : `${Math.floor(bits)}<small>bits</small>`;
     $("t-meter").style.width = mode === "phrase" ? "100%" : Math.min(100, (bits / 256) * 100) + "%";
-    $("t-src").textContent = mode === "phrase" ? "phrase" : mode === "group" ? `group (${cer ? cer.people : 0})` : kind() === "coins" ? "dev ⊕ coins" : "dev ⊕ dice";
+    $("t-src").textContent = mode === "phrase" ? "phrase" : mode === "group" ? `group (${cer ? cer.people : 0})` : W1().src;
     $("t-src-s").textContent = mode === "phrase" ? "split as it is" : mode === "group" ? "random if anyone is honest" : "random if either is";
     randomnessCheck();
     $("tally").textContent = mode === "phrase" ? "" : tallyText();
@@ -664,7 +719,7 @@ TNWG.call({op: "rebuild", public, sections})</pre>
     }
     paintBytes($("b-sys"), sys);
     if (mode === "group") { groupUpdate(); return; }
-    if (!rd) { $("rec").textContent = kind() === "coins" ? "flip every coin first" : "throw every die first"; showFp(null); setReveal(); state(); return; }
+    if (!rd) { $("rec").textContent = W1().first; showFp(null); setReveal(); state(); return; }
     const r = call(Object.assign({ op: "mix", system: hex(sys) }, throwsReq()));
     if (r.error) { $("rec").textContent = r.message; lastRec = null; showFp(null); state(); return; }
     lastRec = r.dice_record;
@@ -678,6 +733,28 @@ TNWG.call({op: "rebuild", public, sections})</pre>
     $("copywords").hidden = true; $("b-phrase").setAttribute("aria-checked", "false");
     const m = $("make-msg"); m.className = "msg warn"; m.textContent = why || "You changed the input, so the wallet shown before is cleared. Make it again to see the new one.";
     document.body.dataset.state = W ? "ready" : "loading";
+  }
+  const WARN = {
+    testnet: "Testnet only: never send real ZEC to these addresses. Save every file when the wallet is made; nothing is kept anywhere.",
+    mainnet: "MAINNET: these addresses receive real ZEC. Not independently audited. Save every file when the wallet is made (nothing is kept anywhere), check you can rebuild it, and send a small amount first.",
+  };
+  function applyNet() {
+    document.body.classList.toggle("mainnet", net === "mainnet"); $("mainband").hidden = net !== "mainnet";
+    $("n-test").setAttribute("aria-pressed", String(net === "testnet")); $("n-main").setAttribute("aria-pressed", String(net === "mainnet"));
+    document.querySelectorAll(".netname").forEach((e) => (e.textContent = NETW())); $("warnbox").textContent = WARN[net];
+    clearMade(`You switched to ${NETW()}, so the wallet shown before is cleared. Make it again for ${NETW()}.`);
+    $("rb-addrs").replaceChildren(); $("rb-msg").textContent = "";
+    if (mode === "phrase") checkPhrase(); else update();
+  }
+  function setNetwork(n, opts) {
+    if (!["testnet", "mainnet"].includes(n)) throw new Error('the network is "testnet" or "mainnet"');
+    if (n === net) return state();
+    if (n === "mainnet" && !(opts && opts.acceptUnaudited === true)) { askMainnet(); return Object.assign(state(), { waiting: "confirm Mainnet in the dialog" }); }
+    net = n; applyNet(); rose(1500); return state();
+  }
+  function askMainnet() {
+    const d = $("netdlg"); $("netdlg-ok").checked = false; $("netdlg-yes").disabled = true;
+    if (!d.open) d.showModal(); $("netdlg-no").focus();
   }
   function showFp(fp) {
     if (made && fp !== made.public.seed_fingerprint) clearMade();
@@ -694,7 +771,7 @@ TNWG.call({op: "rebuild", public, sections})</pre>
     if (mode !== "phrase" && allTails()) { lastReport = null; el.hidden = false; el.className = "msg rcheck";
       el.textContent = `All ${v.length} coins show tails. Flip real coins and tap each one that lands heads, or press Flip the coins. Left like this, the seed comes from this device's randomness alone.`; return; }
     if (mode === "phrase" || v.length < 20) { el.hidden = true; lastReport = null; return; }
-    const r = call({ op: "throws_report", values: v, sides: kind() === "coins" ? 2 : 6 }); lastReport = r;
+    const r = call({ op: "throws_report", values: v, sides: sidesOf(kind()) }); lastReport = r;
     el.hidden = false;
     if (r.warnings.length) { el.className = "msg rcheck warn"; el.textContent = "⚠ These throws look made up: " + r.warnings.join("; ") + ". Throw real dice or coins, or roll here. (A warning never changes the seed.)"; }
     else { el.className = "msg rcheck ok"; el.textContent = `✓ Randomness check: no signs of made-up throws in ${v.length} (${r.tests} tests). It catches obvious patterns; it cannot prove randomness.`; }
@@ -706,13 +783,13 @@ TNWG.call({op: "rebuild", public, sections})</pre>
     const out = []; for (const m of String(text).matchAll(CODE_RE)) if (m[1] === letter) out.push({ hex: m[2].toLowerCase(), name: (m[3] || "").trim().slice(0, 30) });
     return out;
   }
-  function groupKind(k) { gkind = k; for (const x of ["dice", "coins"]) $("g-" + x).setAttribute("aria-pressed", String(x === k)); setMode("group"); }
+  function groupKind(k) { gkind = k; for (const x of ["dice", "coins", "spin"]) $("g-" + x).setAttribute("aria-pressed", String(x === k)); setMode("group"); }
   function groupUpdate() {
     const n = values().filter((v) => v >= 1).length;
     if (thrown()) {
       const r = call(Object.assign({ op: "mix", system: hex(sys) }, throwsReq()));
       lastRec = r.error ? null : r.dice_record; $("rec").textContent = r.error ? r.message : (lastRec.length > 90 ? lastRec.slice(0, 87) + "…" : lastRec);
-    } else { lastRec = null; $("rec").textContent = gkind === "coins" ? "flip every coin first" : "throw every die first"; }
+    } else { lastRec = null; $("rec").textContent = W1().first; }
     if (myPart && (myPart.record !== lastRec || myPart.sys !== hex(sys))) { myPart = null; $("g-mine").hidden = true; $("g-msg").className = "msg warn"; $("g-msg").textContent = "Your throws changed: make your codes again."; }
     $("b-part").disabled = !thrown() || n === 0;
     showFp(cer && cer.ok ? cer.seed_fingerprint : null); setReveal(); state();
@@ -771,7 +848,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
 
   /* ---------- seed phrase box ---------- */
   function checkPhrase() {
-    const t = $("phrase").value; pcheck = call({ op: "phrase_check", phrase: t, count: 1 });
+    const t = $("phrase").value; pcheck = call({ op: "phrase_check", network: net, phrase: t, count: 1 });
     const box = $("pwords"); box.replaceChildren();
     for (const w of pcheck.words || []) { const s = document.createElement("span"); s.className = w.ok ? "ok" : "bad"; s.textContent = w.w; box.append(s); }
     const m = $("pmsg"); m.textContent = pcheck.message.charAt(0).toUpperCase() + pcheck.message.slice(1) + (pcheck.valid ? `. Fingerprint ${pcheck.seed_fingerprint.slice(0, 12)}…` : ".");
@@ -859,19 +936,20 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     const m = document.createElement("span"); m.className = "mono"; m.textContent = text; t.append(sm, m);
     const acts = document.createElement("div"); acts.className = "acts"; acts.append(copyBtn(text));
     const sv = document.createElement("button"); sv.type = "button"; sv.className = "btn"; sv.textContent = "Save"; sv.title = `Saves ${file}: this address only, nothing secret`;
-    const body = `Zcash Testnet: ${label}\n${text}\n\nSeed fingerprint (public): ${fp || "-"}\nTestnet only: never send real ZEC to it. No keys in this file.\nMade offline with ChloHen TNWG 0.3.4: ${TOOL}\n`;
+    const body = `Zcash ${NETW()}: ${label}\n${text}\n\nSeed fingerprint (public): ${fp || "-"}\n${net === "mainnet" ? "MAINNET address: it receives real ZEC. Check it in your wallet before anyone sends to it." : "Testnet only: never send real ZEC to it."} No keys in this file.\nMade offline with ChloHen TNWG 0.3.5: ${TOOL}\n`;
     sv.onclick = () => saveText(file, body, sv); acts.append(sv);
     d.append(t, acts); box.append(d);
   }
   function showAddrs(box, addrs, t0, fp) {
-    box.replaceChildren(); const pre = "tnwg-" + (fp ? fp.slice(0, 8) + "-" : "");
+    box.replaceChildren(); const pre = "tnwg-" + (net === "mainnet" ? "MAINNET-" : "") + (fp ? fp.slice(0, 8) + "-" : "");
     for (const a of addrs) {
       if (a.unified) addrRow(box, `Unified address (Ironwood, Sapling and transparent), index ${a.index}`, a.unified, `${pre}shielded-unified-${a.index}.txt`, fp);
       if (a.transparent) addrRow(box, `Transparent address, index ${a.index} (the same index as the unified address)`, a.transparent, `${pre}transparent-${a.index}.txt`, fp);
     }
     if (t0 && !addrs.some((a) => a.index === 0)) addrRow(box, "Transparent address, index 0 (some wallets show this one first)", t0, `${pre}transparent-0.txt`, fp);
     const p = document.createElement("p"); p.className = "hint addrnote";
-    p.textContent = "Zcash Testnet keys (coin type 1, account 0). A Mainnet wallet uses coin type 133, so the same seed phrase gives different addresses there. "
+    p.textContent = (net === "mainnet" ? "Zcash MAINNET keys: real ZEC (coin type 133, account 0). The same seed phrase gives different addresses on Testnet (coin type 1). "
+      : "Zcash Testnet keys (coin type 1, account 0). A Mainnet wallet uses coin type 133, so the same seed phrase gives different addresses there. ")
       + "The unified address starts at the first index with a Sapling receiver. Its shielded receiver is the Orchard type; since NU6.3, payments to it go into the Ironwood pool (ZIP 229). No Bonsai keys are made here.";
     box.append(p);
   }
@@ -880,7 +958,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     opts = opts || {}; if (sysUsed && mode !== "phrase") { freshIfUsed(); update(); }
     if (opts.holders) [...$("holders").querySelectorAll("input")].forEach((x, i) => { x.value = opts.holders[String(i + 1)] || ""; });   // exactly these names
     const holders = {}; [...$("holders").querySelectorAll("input")].forEach((x, i) => { if (x.value.trim()) holders[String(i + 1)] = x.value.trim(); });
-    const base = { op: "new", need, total, holders, count: 2, created: Math.floor(Date.now() / 1000), coef: hex(rnd(32 * (need - 1))) };
+    const base = { op: "new", network: net, accept_unaudited: net === "mainnet", need, total, holders, count: 2, created: Math.floor(Date.now() / 1000), coef: hex(rnd(32 * (need - 1))) };
     const src = mode === "phrase" ? { phrase: $("phrase").value }
       : mode === "group" ? { ceremony: { commits: parseCodes($("g-commits").value, "C").map((c) => c.hex), reveals: parseCodes($("g-reveals").value, "R").map((c) => c.hex) } }
       : Object.assign({ system: hex(sys) }, throwsReq());
@@ -891,19 +969,20 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     const out = $("out"); out.hidden = false; out.classList.remove("flash"); void out.offsetWidth; out.classList.add("flash");
     $("out-msg").textContent = `Any ${need} of the ${total} sections rebuild it · fingerprint ${r.public.seed_fingerprint.slice(0, 16)}…`;
     showAddrs($("addrs"), r.public.addresses, r.public.transparent_index0, r.public.seed_fingerprint);
-    const files = $("files"); files.replaceChildren(download("tnwg.public.json", r.public));
-    for (const s of r.sections) files.append(download(`tnwg.section-${s.x}.json`, s));
+    const fn = (part) => (net === "mainnet" ? `tnwg-MAINNET.${part}.json` : `tnwg.${part}.json`);   // Mainnet files say so in their names too
+    const files = $("files"); files.replaceChildren(download(fn("public"), r.public));
+    for (const s of r.sections) files.append(download(fn(`section-${s.x}`), s));
     const pubCopy = document.createElement("button"); pubCopy.type = "button"; pubCopy.className = "btn"; pubCopy.textContent = "Copy public file";
     pubCopy.onclick = () => copy(JSON.stringify(r.public, null, 1), pubCopy); files.append(pubCopy);
     let pick = r.sections[0];
-    const secText = () => `ChloHen TNWG section ${pick.x} of ${total}${pick.holder ? " for " + pick.holder : ""} (Zcash Testnet). Any ${need} sections rebuild the wallet; this one alone opens nothing.\nKeep it secret. Save the text below as tnwg.section-${pick.x}.json, or paste it into ${TOOL} to rebuild.\n\n${JSON.stringify(pick, null, 1)}`;
+    const secText = () => `ChloHen TNWG section ${pick.x} of ${total}${pick.holder ? " for " + pick.holder : ""} (Zcash ${NETW()}${net === "mainnet" ? ": real ZEC" : ""}). Any ${need} sections rebuild the wallet; this one alone opens nothing.\nKeep it secret. Save the text below as ${net === "mainnet" ? "tnwg-MAINNET" : "tnwg"}.section-${pick.x}.json, or paste it into ${TOOL} to rebuild.\n\n${JSON.stringify(pick, null, 1)}`;
     const ss = $("send-sec"); secretBar(ss, "Send section", secText, () => `Your TNWG backup section ${pick.x} (secret)`);
     const pk = document.createElement("span"); pk.className = "secpick"; pk.setAttribute("role", "group"); pk.setAttribute("aria-label", "Which section");
     for (const s of r.sections) { const b = document.createElement("button"); b.type = "button"; b.dataset.x = s.x; b.textContent = `${s.x}${s.holder ? " · " + s.holder : ""}`; b.setAttribute("aria-pressed", String(s === pick));
       b.onclick = () => { pick = s; pk.querySelectorAll("button").forEach((y) => y.setAttribute("aria-pressed", String(y === b))); }; pk.append(b); }
     ss.children[0].after(pk);
     const ua = r.public.addresses[0].unified;
-    shareBar($("share-addr"), "Share address", `My Zcash Testnet address: ${ua}\n(Testnet only. Made offline with ChloHen TNWG: ${TOOL})`, "My Zcash Testnet address");
+    shareBar($("share-addr"), "Share address", net === "mainnet" ? `My Zcash address: ${ua}` : `My Zcash Testnet address: ${ua}\n(Testnet only. Made offline with ChloHen TNWG: ${TOOL})`, `My Zcash ${NETW()} address`);
     $("words").replaceChildren(); $("copywords").hidden = true; $("b-phrase").setAttribute("aria-checked", "false");
     out.scrollIntoView({ behavior: reduce() ? "auto" : "smooth", block: "nearest" });
     if (mode !== "phrase" && mode !== "group") sysUsed = true;   // the next wallet starts from fresh randomness (drawn on the next change)
@@ -930,8 +1009,8 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
       let j; try { j = JSON.parse(await f.text()); } catch (e) { msg.className = "msg bad"; msg.textContent = `${f.name} is not a TNWG file.`; return; }
       if (j.format === "chlohen-tnwg-public-1") pub = j; else if (j.format === "chlohen-tnwg-section-1") secs.push(j);
     }
-    if (!pub) { msg.className = "msg bad"; msg.textContent = "No public file (tnwg.public.json) among the files you chose."; return; }
-    const r = call({ op: "rebuild", public: pub, sections: secs, count: Math.min(pub.addresses ? pub.addresses.length : 1, 20) || 1 });
+    if (!pub) { msg.className = "msg bad"; msg.textContent = "No public file (tnwg.public.json or tnwg-MAINNET.public.json) among the files you chose."; return; }
+    const r = call({ op: "rebuild", network: net, public: pub, sections: secs, count: Math.min(pub.addresses ? pub.addresses.length : 1, 20) || 1 });
     if (r.error) { msg.className = "msg bad"; msg.textContent = r.message.charAt(0).toUpperCase() + r.message.slice(1) + "."; return; }
     rose(2600); msg.className = "msg ok"; msg.textContent = `The sections rebuild this wallet. Seed fingerprint ${r.seed_fingerprint.slice(0, 16)}…`;
     showAddrs($("rb-addrs"), r.addresses, r.transparent_index0, r.seed_fingerprint);
@@ -939,18 +1018,16 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
 
   /* ---------- modes, typed throws ---------- */
   function setMode(m) {
-    if (!["dice", "coins", "phrase", "group"].includes(m)) throw new Error("mode is dice, coins, phrase or group");
+    if (!["dice", "coins", "spin", "phrase", "group"].includes(m)) throw new Error("mode is dice, coins, spin, phrase or group");
     mode = m; typed = null; $("many").value = ""; $("many-msg").textContent = "";
-    for (const k of ["dice", "coins", "phrase", "group"]) $("m-" + k).setAttribute("aria-pressed", String(k === m));
+    for (const k of ["dice", "coins", "spin", "phrase", "group"]) $("m-" + k).setAttribute("aria-pressed", String(k === m));
     $("throwbox").hidden = m === "phrase"; $("phrasebox").hidden = m !== "phrase"; $("groupbox").hidden = m !== "group"; $("gcollect").hidden = m !== "group"; document.body.classList.toggle("ingroup", m === "group");
     m = kind();   // below: wording for what is thrown
-    $("b-roll").textContent = m === "coins" ? "Flip the coins" : "Roll the dice";
-    $("stage").setAttribute("aria-label", m === "coins" ? "Coin tray. Press Enter or Space to flip." : "Dice tray. Press Enter or Space to roll.");
-    $("stagehint").textContent = m === "coins" ? "Flip, or tap a coin to match a real flip" : "Roll, or tap a die to match a real throw";
-    $("many-sum").textContent = m === "coins" ? "Flipping many real coins? Type them all" : "Throwing many real dice? Type them all";
-    $("many").placeholder = m === "coins" ? "H T T H … or bits 1 0 0 1 …" : "3 6 1 4 2 5 …";
-    $("rec-l").textContent = m === "coins" ? "Flips record" : "Throws record";
-    $("tip").textContent = m === "coins" ? "Each coin adds 1 bit; heads is recorded as 1, tails as 2." : "Real dice mean you need not trust this device alone.";
+    const w = WORD[m] || WORD.dice;
+    $("b-roll").textContent = w.act; $("stage").setAttribute("aria-label", w.tray); $("stagehint").textContent = w.hint;
+    $("many-sum").textContent = w.sum; $("many").placeholder = w.ph; $("rec-l").textContent = w.rec;
+    $("tip").textContent = m === "spin" ? `Each ${spinSides}-sided spin adds ${Math.log2(spinSides).toFixed(2).replace(/\.?0+$/, "")} bits; ${maxN("spin")} spins make about 256.` : w.tip;
+    $("sidesel").hidden = m !== "spin";
     view.tilts = []; update(); if (mode === "phrase") $("phrase").focus(); return state();
   }
   function setThrows(text) {
@@ -963,19 +1040,19 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
       if (bad) { msg.className = "msg bad"; msg.textContent = `"${bad[0]}" is not a flip: use H or T (or 1 and 0).`; return { error: "bad-coins" }; }
       vals = [...t.replace(/[^HhTt01]/g, "")].map((ch) => (/[Hh1]/.test(ch) ? 1 : 2));
     } else {
-      vals = t.split(/[^0-9]+/).filter(Boolean).map(Number);
-      if (vals.some((x) => x < 1 || x > 6)) { msg.className = "msg bad"; msg.textContent = "Use only the numbers 1 to 6."; return { error: "bad-dice" }; }
+      vals = t.split(/[^0-9]+/).filter(Boolean).map(Number); const top = sidesOf(kind());
+      if (vals.some((x) => x < 1 || x > top)) { msg.className = "msg bad"; msg.textContent = `Use only the numbers 1 to ${top}.`; return { error: "bad-dice" }; }
     }
     if (!vals.length || vals.length > 1000) { msg.className = "msg bad"; msg.textContent = "Give 1 to 1000 throws."; return { error: "bad-count" }; }
     HOLD[kind()].clear();
-    if (vals.length <= MAXN[kind()]) { S[kind()] = vals; typed = null; } else typed = vals;
-    msg.className = "msg ok"; msg.textContent = `${vals.length} ${kind() === "coins" ? "flips" : "throws"} in use.`; rose(1800);
+    if (vals.length <= maxN(kind())) { S[kind()] = vals; typed = null; } else typed = vals;
+    msg.className = "msg ok"; msg.textContent = `${vals.length} ${W1().in} in use.`; rose(1800);
     view.tilts = []; update(); return state();
   }
   async function roll() {
     if (mode === "phrase" || busy) return state();
     typed = null; $("many").value = ""; $("many-msg").textContent = ""; freshIfUsed();
-    const sides = kind() === "coins" ? 2 : 6, H = HOLD[kind()]; S[kind()] = S[kind()].map((v, i) => (H.has(i) && v ? v : fair(sides)));
+    const sides = sidesOf(kind()), H = HOLD[kind()]; S[kind()] = S[kind()].map((v, i) => (H.has(i) && v ? v : fair(sides)));
     chips(); await throwAll(S[kind()].slice(0, trayN())); update(); return state();
   }
   function resize(d) {
@@ -984,20 +1061,21 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
   }
   function setCount(n) {
     if (mode === "phrase" || typed) return state();
-    const k = kind(), max = MAXN[k], arr = S[k]; n = Math.max(1, Math.min(max, n | 0));
+    const k = kind(), max = maxN(k), arr = S[k]; n = Math.max(1, Math.min(max, n | 0));
     while (arr.length > n) arr.pop(); while (arr.length < n) arr.push(START[k]);
     for (const i of [...HOLD[k]]) if (i >= n) HOLD[k].delete(i);
     view.tilts = []; update(); return state();
   }
   function quickButtons() {
     if (mode === "phrase") return;
-    const n = S[kind()].length, max = MAXN[kind()];
+    const n = S[kind()].length, max = maxN(kind());
     for (const [id, v] of [["b-all", max], ["b-half", Math.round(max / 2)], ["b-third", Math.round(max / 3)]]) $(id).setAttribute("aria-pressed", String(n === v));
   }
   function state() {
     const s = { mode, ready: !!ready(), throws: mode === "phrase" ? null : values().slice(), record: mode === "phrase" || !thrown() ? null : lastRec,
+      network: net, sides: mode === "phrase" ? null : sidesOf(kind()),
       held: mode === "phrase" || typed ? [] : [...HOLD[kind()]].sort((a, b) => a - b),
-      fingerprint: lastFp, sections: { total, need }, made: !!made, version: "0.3.4",
+      fingerprint: lastFp, sections: { total, need }, made: !!made, version: "0.3.5",
       check: lastReport ? { tests: lastReport.tests, warnings: lastReport.warnings } : null,
       group: mode === "group" ? { throwing: gkind, my_commit_code: myPart ? myPart.commit : null, codes_ok: !!(cer && cer.ok), people: cer ? cer.people : 0 } : null };
     if (document.body.dataset.state !== "made" && document.body.dataset.state !== "error") document.body.dataset.state = W ? "ready" : "loading";
@@ -1023,21 +1101,28 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     $("m-dice").onclick = () => setMode("dice"); $("m-coins").onclick = () => setMode("coins"); $("m-phrase").onclick = () => setMode("phrase");
     $("b-roll").onclick = () => roll(); $("b-reset").onclick = () => { reset(); rose(900); };
     $("b-add").onclick = () => resize(1); $("b-remove").onclick = () => resize(-1);
-    $("b-all").onclick = () => setCount(MAXN[kind()]); $("b-half").onclick = () => setCount(Math.round(MAXN[kind()] / 2)); $("b-third").onclick = () => setCount(Math.round(MAXN[kind()] / 3));
+    $("b-all").onclick = () => setCount(maxN(kind())); $("b-half").onclick = () => setCount(Math.round(maxN(kind()) / 2)); $("b-third").onclick = () => setCount(Math.round(maxN(kind()) / 3));
+    for (let n = 3; n <= 16; n++) { const o = document.createElement("option"); o.value = String(n); o.textContent = String(n); $("spin-sides").append(o); }
+    $("spin-sides").value = String(spinSides); $("spin-sides").onchange = () => { setSides(+$("spin-sides").value); rose(900); };
+    $("m-spin").onclick = () => setMode("spin"); $("g-spin").onclick = () => groupKind("spin");
     $("b-new").onclick = () => { newSys(); rose(1800); };
     $("b-many").onclick = () => setThrows($("many").value);
     $("b-many-clear").onclick = () => { $("many").value = ""; setThrows(""); };
     $("b-make").onclick = () => make();
     $("b-phrase").onclick = togglePhrase;
+    $("n-test").onclick = () => setNetwork("testnet"); $("n-main").onclick = () => setNetwork("mainnet"); $("b-totest").onclick = () => setNetwork("testnet");
+    $("netdlg-ok").onchange = () => ($("netdlg-yes").disabled = !$("netdlg-ok").checked);
+    $("netdlg-no").onclick = () => $("netdlg").close();
+    $("netdlg-yes").onclick = () => { if (!$("netdlg-ok").checked) return; $("netdlg").close(); setNetwork("mainnet", { acceptUnaudited: true }); };
     $("b-savewords").onclick = () => {
       const w = [...$("words").children].map((x) => x.textContent); if (w.length !== 24 || !made) return toast("Show the 24 words first.");
       const fp = made.public.seed_fingerprint;
-      saveText(`tnwg-${fp.slice(0, 8)}-passphrase-24-words-SECRET.txt`,
-        `SECRET: Zcash Testnet 24-word passphrase (BIP 39 seed phrase). Anyone who reads this controls the wallet.\n\n`
+      saveText(`tnwg-${net === "mainnet" ? "MAINNET-" : ""}${fp.slice(0, 8)}-passphrase-24-words-SECRET.txt`,
+        `SECRET: Zcash ${NETW()} 24-word passphrase (BIP 39 seed phrase). Anyone who reads this controls the wallet${net === "mainnet" ? " and its real ZEC" : ""}.\n\n`
         + w.map((x, i) => `${String(i + 1).padStart(2, " ")}. ${x}`).join("\n") + `\n\n${w.join(" ")}\n\n`
         + `Seed fingerprint (public): ${fp}\nNo extra BIP 39 passphrase (25th word): leave that empty when you import.\n`
-        + `Testnet only. Keep this file offline, then delete it once the words are written down; the ChloHen sections are the backup.\n`
-        + `Made offline with ChloHen TNWG 0.3.4: ${TOOL}\n`);
+        + `${net === "mainnet" ? "MAINNET." : "Testnet only."} Keep this file offline, then delete it once the words are written down; the ChloHen sections are the backup.\n`
+        + `Made offline with ChloHen TNWG 0.3.5: ${TOOL}\n`);
       toast("Saved. The file holds the secret words: keep it offline and delete it when you are done.");
     };
     $("b-reveal").onclick = () => { const b = $("b-reveal"); b.setAttribute("aria-checked", String(b.getAttribute("aria-checked") !== "true")); setReveal(); };
@@ -1051,9 +1136,9 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     $("b-copyrec").onclick = () => lastRec ? copy(lastRec, $("b-copyrec")) : toast("Throw first.");
     $("b-copyfp").onclick = () => (lastFp ? copy(lastFp, $("b-copyfp")) : toast("No fingerprint yet."));
     $("b-copywords").onclick = () => copyText([...$("words").children].map((x) => x.textContent).join(" ")).then(() => toast("The 24 words are copied. Clear your clipboard when you are done."), () => toast("Copy failed here: write the words down instead."));
-    $("b-hdshare").onclick = () => { const t = `Make a Zcash Testnet wallet offline, from your own dice or coins, split into ChloHen sections: ${TOOL}`;
+    $("b-hdshare").onclick = () => { const t = `Make a Zcash wallet offline, from your own dice or coins, split into ChloHen sections: ${TOOL}`;
       if (navigator.share) navigator.share({ title: "ChloHen TNWG", text: t }).catch(() => {}); else copyText(TOOL).then(() => toast("Link copied. The share buttons are also at the bottom of the page."), () => $("share-tool").scrollIntoView()); };
-    shareBar($("share-tool"), "Share this tool", `Make a Zcash Testnet wallet offline, from your own dice or coins, split into ChloHen sections: ${TOOL}`, "An offline Zcash Testnet wallet maker");
+    shareBar($("share-tool"), "Share this tool", `Make a Zcash wallet offline, from your own dice or coins, split into ChloHen sections: ${TOOL}`, "An offline Zcash wallet maker");
     $("phrase").addEventListener("input", checkPhrase);
     $("phrase").addEventListener("keydown", (e) => { if (e.key === "Tab" && !e.shiftKey) { const b = $("sugg").querySelector("button"); if (b && lastToken()) { e.preventDefault(); complete(b.textContent); } } });
     const cv = $("stage");
@@ -1064,9 +1149,9 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     });
     cv.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); roll(); } });
     addEventListener("resize", () => paint());
-    window.TNWG = Object.freeze({ version: "0.3.4", call: (req) => call(req), state, setMode, setThrows, roll, reset, hold, setCount, setPhrase: (p) => { setMode("phrase"); $("phrase").value = String(p || ""); return checkPhrase(); },
+    window.TNWG = Object.freeze({ version: "0.3.5", call: (req) => call(req), state, setMode, setNetwork, setSides, setThrows, roll, reset, hold, setCount, setPhrase: (p) => { setMode("phrase"); $("phrase").value = String(p || ""); return checkPhrase(); },
       check: () => (mode === "phrase" ? checkPhrase() : mode === "group" ? checkCodes() : state()), setSections, make,
-      group: Object.freeze({ throwWith: (k) => { if (!["dice", "coins"].includes(k)) throw new Error("dice or coins"); setMode("group"); groupKind(k); return state(); },
+      group: Object.freeze({ throwWith: (k) => { if (!["dice", "coins", "spin"].includes(k)) throw new Error("dice, coins or spin"); setMode("group"); groupKind(k); return state(); },
         myCodes: (name) => makePart(name),
         codes: (commits, reveals) => { setMode("group"); $("g-commits").value = [].concat(commits || []).join("\n"); $("g-reveals").value = [].concat(reveals || []).join("\n"); return checkCodes(); } }) });
     state();

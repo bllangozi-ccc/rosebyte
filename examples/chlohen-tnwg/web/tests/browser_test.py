@@ -175,7 +175,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
           sorted(saved) == ["tnwg.public.json", "tnwg.section-1.json", "tnwg.section-2.json", "tnwg.section-3.json"])
     pub = json.load(open(saved["tnwg.public.json"]))
     check("holder name and randomness recorded", pub["holders"].get("1") == "Alice" and pub["randomness"]["dice"] == "d6"
-          and pub["tool"].startswith("chlohen-tnwg-web 0.3.4"))
+          and pub["tool"].startswith("chlohen-tnwg-web 0.3.5"))
     r = tnwg("derive", saved["tnwg.public.json"], saved["tnwg.section-2.json"], saved["tnwg.section-3.json"], "--count", "2")
     check("tnwg.py rebuilds the browser wallet from sections 2+3",
           r.returncode == 0 and json.loads(r.stdout)["addresses"] == pub["addresses"])
@@ -499,6 +499,116 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     h.click("#chips .chip >> nth=1")
     check("changing the input hides the words and both their buttons", h.is_hidden("#b-savewords") and h.locator("#words span").count() == 0)
     h.close()
+
+    # ---------- 0.3.5: Mainnet switch ----------
+    mn = b.new_context(accept_downloads=True, viewport={"width": 1300, "height": 1000}).new_page()
+    mn.on("pageerror", lambda e: errors.append(str(e)))
+    ready(mn)
+    check("the page opens on Testnet, no red band", mn.evaluate("TNWG.state().network") == "testnet" and mn.is_hidden("#mainband"))
+    mn.click("#n-main")
+    check("Mainnet asks first: dialog open, switch button disabled until ticked", mn.evaluate("document.getElementById('netdlg').open")
+          and mn.is_disabled("#netdlg-yes") and mn.evaluate("TNWG.state().network") == "testnet")
+    mn.click("#netdlg-no")
+    check("Stay on Testnet keeps Testnet", mn.evaluate("TNWG.state().network") == "testnet" and not mn.evaluate("document.getElementById('netdlg').open"))
+    mn.click("#n-main"); mn.keyboard.press("Escape")
+    check("Escape keeps Testnet", mn.evaluate("TNWG.state().network") == "testnet")
+    st = mn.evaluate("TNWG.setNetwork('mainnet')")
+    check("the API cannot skip the question: it opens the dialog", st["network"] == "testnet" and mn.evaluate("document.getElementById('netdlg').open"))
+    mn.click("#netdlg-no")
+    r = mn.evaluate("TNWG.call({op: 'new', network: 'mainnet', system: '00'.repeat(32), coef: '11'.repeat(32), dice: '1 2 3', sides: 6, need: 2, total: 3})")
+    check("the core refuses Mainnet keys without accept_unaudited", r.get("error") == "mainnet-needs-ack")
+    r = mn.evaluate("TNWG.call({op: 'new', network: 'main', system: '00'.repeat(32), coef: '11'.repeat(32), dice: '1 2 3', sides: 6, need: 2, total: 3})")
+    check("a misspelt network is refused", r.get("error") == "bad-network")
+    # a Testnet wallet first, then switch: it must clear
+    mn.evaluate("(p) => TNWG.setPhrase(p)", ZP); mn.click("#b-make"); wait(mn, "!document.getElementById('out').hidden")
+    tpub_ufvk = mn.evaluate("TNWG.make().public.ufvk")
+    mn.click("#n-main"); mn.check("#netdlg-ok"); mn.click("#netdlg-yes")
+    check("ticked and confirmed: Mainnet, red band, switch marked", mn.evaluate("TNWG.state().network") == "mainnet"
+          and mn.is_visible("#mainband") and mn.get_attribute("#n-main", "aria-pressed") == "true")
+    check("switching clears the Testnet wallet shown", mn.is_hidden("#out") and "switched to Mainnet" in mn.inner_text("#make-msg"))
+    check("every network label says Mainnet", all(x == "Mainnet" for x in mn.eval_on_selector_all(".netname", "e => e.map(x => x.textContent)"))
+          and "MAINNET" in mn.inner_text("#warnbox"))
+    mn.click("#b-make"); wait(mn, "!document.getElementById('out').hidden")
+    ad = mn.inner_text("#addrs")
+    check("Mainnet: u1 and t1 addresses; index 0 and index 3 match BIP 44 m/44'/133'/0'/0/i",
+          "\nu1" in "\n" + ad.replace("index 3\n", "index 3\n") and "t1NsgQNrmE6CoJGcqKoXspYdLGze8PA4hp9" in ad
+          and "t1VYaUd1xTEk2zXqF7yoqacEWh1njz388Fa" in ad and "utest" not in ad and "tm" not in ad.split("Transparent")[1][:80]
+          and "real ZEC" in ad)
+    ms = {}
+    for el in mn.query_selector_all("#files a"):
+        with mn.expect_download() as dl:
+            el.click()
+        f = os.path.join(d, "m-" + dl.value.suggested_filename); dl.value.save_as(f); ms[dl.value.suggested_filename] = f
+    mp = json.load(open(ms["tnwg-MAINNET.public.json"]))
+    check("Mainnet files are named tnwg-MAINNET.*", sorted(ms) == ["tnwg-MAINNET.public.json", "tnwg-MAINNET.section-1.json", "tnwg-MAINNET.section-2.json", "tnwg-MAINNET.section-3.json"])
+    check("public and section files say mainnet, coin type 133, keys differ from Testnet",
+          mp["network"] == "mainnet" and mp["coin_type"] == 133 and mp["ufvk"].startswith("uview1") and mp["ufvk"] != tpub_ufvk
+          and all(json.load(open(f))["network"] == "mainnet" for n, f in ms.items() if "section" in n))
+    with mn.expect_download() as dl:
+        mn.query_selector("#addrs .addr button:has-text('Save')").click()
+    check("saved address files are marked MAINNET", dl.value.suggested_filename.startswith("tnwg-MAINNET-"))
+    r = tnwg("derive", ms["tnwg-MAINNET.public.json"], ms["tnwg-MAINNET.section-1.json"], ms["tnwg-MAINNET.section-3.json"])
+    check("tnwg.py rebuilds the browser's Mainnet wallet", r.returncode == 0 and json.loads(r.stdout)["ufvk"] == mp["ufvk"])
+    mn.click("#b-totest")
+    check("Back to Testnet: no band, no dialog needed", mn.evaluate("TNWG.state().network") == "testnet" and mn.is_hidden("#mainband"))
+    mn.set_input_files("#rb-files", [ms["tnwg-MAINNET.public.json"], ms["tnwg-MAINNET.section-1.json"], ms["tnwg-MAINNET.section-2.json"]])
+    mn.click("#b-rb"); wait(mn, "document.getElementById('rb-msg').textContent.length > 0")
+    check("a Mainnet wallet is not checked while on Testnet: it says to switch", "switch to Mainnet" in mn.inner_text("#rb-msg"))
+    mn.reload(); wait(mn, "document.body.dataset.state === 'ready'")
+    check("reloading opens on Testnet again", mn.evaluate("TNWG.state().network") == "testnet" and mn.is_hidden("#mainband"))
+    mn.close()
+
+    # ---------- the policy travels inside the file ----------
+    fpg = b.new_page()
+    fpg.on("pageerror", lambda e: errors.append(str(e)))
+    fpg.goto("file://" + os.path.abspath(PAGE)); wait(fpg, "document.body.dataset.state === 'ready'")
+    seen = fpg.evaluate("""() => new Promise((res) => { const s = []; document.addEventListener('securitypolicyviolation', (e) => s.push(e.violatedDirective));
+        const i = new Image(); i.src = 'https://example.com/p.png'; fetch('https://example.com/x').catch(() => {}); setTimeout(() => res(s), 1500); })""")
+    check("a copy opened from disk works, and its own policy blocks the network (connect-src and img-src violations)",
+          "connect-src" in seen and "img-src" in seen)
+    fpg.close()
+
+    # ---------- 0.3.5: spinners ----------
+    sp = b.new_context(accept_downloads=True, viewport={"width": 1300, "height": 1000}).new_page()
+    sp.on("pageerror", lambda e: errors.append(str(e)))
+    ready(sp)
+    sp.click("#m-spin")
+    st = sp.evaluate("TNWG.state()")
+    check("spinners: 64 unspun 16-sided spinners (about 256 bits), sides shown, 8 per row",
+          len(st["throws"]) == 64 and set(st["throws"]) == {0} and st["sides"] == 16 and sp.is_visible("#sidesel")
+          and sp.evaluate("getComputedStyle(document.getElementById('chips')).gridTemplateColumns.split(' ').length") == 8)
+    sp.click("#b-roll"); settle(sp)
+    st = sp.evaluate("TNWG.state()")
+    check("spinning fills every spinner with 1..16, record d16, 256 bits",
+          all(1 <= v <= 16 for v in st["throws"]) and st["record"] == "d16:" + ",".join(map(str, st["throws"])) and sp.inner_text("#t-bits").startswith("256")
+          and not sp.is_disabled("#b-make"))
+    for _ in range(3):
+        sp.click("#chips .chip >> nth=9")
+    v9 = sp.evaluate("TNWG.state().throws[9]")
+    sp.click("#b-roll"); settle(sp)
+    check("a spinner set by hand is held through a spin", sp.evaluate("TNWG.state().throws[9]") == v9 and sp.evaluate("TNWG.state().held") == [9])
+    sp.select_option("#spin-sides", "10")
+    st = sp.evaluate("TNWG.state()")
+    check("10 sides: 78 spinners (78 x log2 10 = 259 bits), all unspun, holds cleared", len(st["throws"]) == 78 and set(st["throws"]) == {0}
+          and st["sides"] == 10 and st["held"] == [] and "10-sided" in sp.inner_text("#tip"))
+    sp.click("#b-half"); n = len(sp.evaluate("TNWG.state()")["throws"]); sp.click("#b-all")
+    check("½ of 78 is 39", n == 39)
+    sp.click("#manybox summary"); sp.fill("#many", "3 11 2"); sp.click("#b-many")
+    check("11 on a 10-sided spinner is refused", "1 to 10" in sp.inner_text("#many-msg"))
+    sp.fill("#many", " ".join(str(i % 10 + 1) for i in range(78))); sp.click("#b-many")
+    st = sp.evaluate("TNWG.state()")
+    check("78 typed spins go on the grid, record d10", len(st["throws"]) == 78 and st["record"].startswith("d10:"))
+    r = sp.evaluate("(() => { try { TNWG.setSides(17); return 'ok'; } catch (e) { return String(e.message); } })()")
+    check("the API refuses 17 sides", "3 to 16" in r)
+    sp.evaluate("TNWG.setSides(16)")
+    spins = " ".join(str((i * 7) % 16 + 1) for i in range(64))
+    sys_hex = "ab" * 32
+    rr = sp.evaluate("(a) => TNWG.call({op: 'new', system: a[0], coef: '22'.repeat(32), dice: a[1], sides: 16, need: 2, total: 3})", [sys_hex, spins])
+    check("the page's core takes 16-sided spins: d16 record in the wallet", rr.get("dice_record", "").startswith("d16:") and rr["public"]["randomness"]["dice"] == "d16")
+    # group: spinners
+    sp.click("#m-group"); sp.click("#g-spin")
+    check("group mode can use spinners", sp.evaluate("TNWG.state().sides") == 16 and sp.locator("#chips .chip").count() == 64)
+    sp.close()
     m = b.new_page(viewport={"width": 375, "height": 800})
     m.on("pageerror", lambda e: errors.append(str(e)))
     ready(m)
@@ -509,6 +619,12 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     m.click("#m-coins")
     m.screenshot(path=os.path.join(OUT, "shot-mobile-coins.png"), full_page=False)
     check("no horizontal scrolling on a phone with the 256-coin grid", m.evaluate("document.documentElement.scrollWidth <= 375"))
+    m.click("#m-spin"); m.click("#b-roll"); settle(m)
+    m.screenshot(path=os.path.join(OUT, "shot-mobile-spin.png"), full_page=False)
+    check("no horizontal scrolling on a phone with spinners", m.evaluate("document.documentElement.scrollWidth <= 375"))
+    m.evaluate("TNWG.setNetwork('mainnet', {acceptUnaudited: true})")
+    m.screenshot(path=os.path.join(OUT, "shot-mobile-mainnet.png"), full_page=False)
+    check("no horizontal scrolling on a phone on Mainnet, band visible", m.evaluate("document.documentElement.scrollWidth <= 375") and m.is_visible("#mainband"))
     check("phone coin cells are big enough to tap (at least 18 px)", m.evaluate("document.querySelector('#chips .chip').getBoundingClientRect().width >= 18"))
     others = [u for u in reqs if not u.startswith("http://127.0.0.1:8765/tnwg/offline") and not u.startswith("blob:")]
     check("no network request except loading the page itself", not others)

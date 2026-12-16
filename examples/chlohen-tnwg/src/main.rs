@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 the RoseByte authors. See NOTICE.
-//! ChloHen TNWG command line. Testnet only: the network is fixed in this file.
-use chlohen_tnwg::{coin_record, derive, dice_record, mix_entropy, Error, Seed};
+//! ChloHen TNWG command line. Testnet unless `--network mainnet --accept-unaudited` is given.
+use chlohen_tnwg::{coin_record, derive_on, dice_record, mix_entropy, Error, Net, Seed};
 use serde_json::json;
 use std::io::Read;
-use zcash_protocol::consensus::TEST_NETWORK;
 
 const USAGE: &str = "chlohen-tnwg — Zcash TESTNET wallet key and address generator
 
@@ -13,9 +12,10 @@ const USAGE: &str = "chlohen-tnwg — Zcash TESTNET wallet key and address gener
                                          With --dice or --coins, your own throws are mixed into the system randomness.
   chlohen-tnwg new --out FILE --from-stdin   use an existing seed instead (stdin: 24 words or entropy:HEX)
   chlohen-tnwg derive [--account N] [--count K]   seed on stdin (entropy:HEX or 24 words) → viewing keys + addresses
-  chlohen-tnwg phrase                    seed on stdin → the 24 words, to import into a Testnet wallet
+  chlohen-tnwg phrase                    seed on stdin → the 24 words, to import into a wallet
 
-Testnet only. Never send real ZEC to these addresses or reuse a TNWG seed for real funds.";
+  new and derive take --network testnet (the default) or --network mainnet --accept-unaudited.
+Testnet is the default. TNWG is not independently audited: think hard before putting real ZEC behind Mainnet keys.";
 
 fn read_stdin_seed() -> Result<Seed, Error> {
     let mut s = zeroize::Zeroizing::new(String::new());
@@ -36,10 +36,14 @@ fn arg(args: &[String], name: &str, default: u32) -> Result<u32, Error> {
 }
 
 fn run(args: Vec<String>) -> Result<(), Error> {
-    if args.iter().any(|a| a.contains("main")) {
+    let net = match args.iter().position(|a| a == "--network") {
+        None => Net::Test,
+        Some(i) => Net::parse(args.get(i + 1).map(String::as_str).unwrap_or(""))?,
+    };
+    if net == Net::Main && !args.iter().any(|a| a == "--accept-unaudited") {
         return Err(Error(
-            "testnet-only",
-            "this tool only makes Testnet keys".into(),
+            "mainnet-needs-ack",
+            "Mainnet keys need --accept-unaudited too: TNWG is not independently audited".into(),
         ));
     }
     match args.first().map(String::as_str) {
@@ -79,8 +83,7 @@ fn run(args: Vec<String>) -> Result<(), Error> {
             }
             write_secret(out, &format!("entropy:{}\n", seed.entropy_hex().as_str()))?;
             let z = seed.zip32_seed();
-            let mut v = derive(&TEST_NETWORK, &*z, 0, 1)?;
-            v["network"] = json!("testnet");
+            let mut v = derive_on(net, &*z, 0, 1)?;
             v["seed_file"] = json!(out);
             if let Some(r) = rec {
                 v["dice"] = json!(r.split(':').next().unwrap_or(""));
@@ -95,8 +98,7 @@ fn run(args: Vec<String>) -> Result<(), Error> {
             }
             let seed = read_stdin_seed()?;
             let z = seed.zip32_seed();
-            let mut v = derive(&TEST_NETWORK, &*z, account, count)?;
-            v["network"] = json!("testnet");
+            let v = derive_on(net, &*z, account, count)?;
             println!("{}", serde_json::to_string_pretty(&v).unwrap());
         }
         Some("phrase") => {

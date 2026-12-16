@@ -74,7 +74,7 @@ page on our site and in the download.
 `browser_test.py` drives the page in Chromium under its real policy, saves the files, rebuilds them with `tnwg.py`,
 and checks that the page makes no network request.
 
-Testnet only. Not independently audited. Apache-2.0 (see `../LICENSE`).
+Testnet by default; Mainnet only after confirming. Not independently audited. Apache-2.0 (see `../LICENSE`).
 
 **0.3.3: full counts, old results cleared, both address conventions.** From forum feedback (zeckzodel):
 - Coins start as a 16 x 16 grid of 256, all tails: flip real coins and tap each one that lands heads. Dice start at
@@ -100,3 +100,19 @@ Testnet only. Not independently audited. Apache-2.0 (see `../LICENSE`).
   public seed fingerprint and nothing secret. "Save the 24-word passphrase (secret)", next to its Copy, saves the
   seed phrase as one text file marked SECRET (and notes there is no extra BIP 39 passphrase).
 - Tests: tests/browser_test.py 108 checks, tests/edge_test.py 31.
+
+**0.3.5: Mainnet switch, spinners, the policy inside the file.**
+- Testnet / Mainnet switch at the top. The page always opens on Testnet. Choosing Mainnet asks every time (tick "I
+  understand: real money, not independently audited, my own responsibility"), then shows a pulsing red band (still,
+  with reduced motion) and Mainnet wording on every label, file and message. Mainnet files are named tnwg-MAINNET.*.
+  Switching clears the wallet shown. An agent can switch only with `TNWG.setNetwork("mainnet", {acceptUnaudited: true})`;
+  without it the page asks the person.
+- Spinners, 3 to 16 sides (16 by default): 64 spins of a 16-sided spinner make about 256 bits (78 at 10 sides).
+  They spin in place under a pointer; hold, Reset, All / ½ / ⅓, typing them in and group mode work as for dice.
+  Spinners add no more randomness per bit than dice or coins, and real spinners are often uneven: the randomness check
+  flags obvious bias, and the device's randomness is mixed in either way.
+- The Content-Security-Policy is now inside the page too (a meta tag), so a downloaded copy, a copy opened from disk or
+  one served from another host cannot reach the network either. The server header still adds frame-ancestors.
+- The command line takes `--network mainnet --accept-unaudited`. The old guard that refused any argument containing
+  "main" (so a folder called "domain" failed) is gone.
+- Tests: tests/browser_test.py 139 checks, tests/test_web.py 76, test_tnwg.py 51, tests/edge_test.py 31.

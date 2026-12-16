@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 the RoseByte authors. See NOTICE.
-"""ChloHen TNWG: Zcash TESTNET wallet keys whose seed exists only as ChloHen sections.
+"""ChloHen TNWG: Zcash wallet keys (Testnet by default) whose seed exists only as ChloHen sections.
 
   python3 tnwg.py new --out DIR [--sections 3] [--need 2] [--holder X=NAME ...] [--dice "3 6 1 4" | --coins "H T H"]
   python3 tnwg.py new --out DIR --phrase-stdin ...   (split an existing 24-word phrase instead of making a seed)
@@ -17,7 +17,7 @@
   python3 tnwg.py phrase PUBLIC SECTION SECTION ...
       Shows the 24 words, to import into a Testnet wallet. Only do this on a machine you trust.
 
-Testnet only (the Rust tool has no Mainnet mode). Never send real ZEC to these addresses.
+Testnet by default. Mainnet keys need --network mainnet --accept-unaudited: TNWG is not independently audited.
 The cryptography is the official Zcash key library (zcash_keys); ChloHen only splits the seed.
 """
 import argparse
@@ -126,13 +126,21 @@ def commitment(fp, x, y):
     return hashlib.sha256(b"chlohen-tnwg-share-1|" + fp.encode() + b"|" + bytes([x]) + b"|" + y).hexdigest()
 
 
-def new(out, total=3, need=2, holders=None, dice=None, sides=6, coins=None, phrase=None, ceremony=None):
+NETS = {"testnet": 1, "mainnet": 133}   # coin type per network
+
+
+def new(out, total=3, need=2, holders=None, dice=None, sides=6, coins=None, phrase=None, ceremony=None,
+        network="testnet", accept_unaudited=False):
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
     pub_path = out / "tnwg.public.json"
     if pub_path.exists():
         raise TnwgError("exists", "%s already exists; use a new folder" % pub_path)
     if not 2 <= need <= total <= 255:
         raise TnwgError("bad-arg", "need 2 <= need <= sections <= 255")
+    if network not in NETS:
+        raise TnwgError("bad-network", 'the network is "testnet" or "mainnet"')
+    if network == "mainnet" and not accept_unaudited:
+        raise TnwgError("mainnet-needs-ack", "Mainnet keys need --accept-unaudited too: TNWG is not independently audited")
     # The Rust tool writes the fresh entropy to a private temp file; we read it, split it, wipe it.
     fd, tmp = tempfile.mkstemp(prefix=".tnwg-", dir=str(out)); os.close(fd); os.unlink(tmp)
     try:
@@ -152,7 +160,7 @@ def new(out, total=3, need=2, holders=None, dice=None, sides=6, coins=None, phra
             phrase = "entropy:" + ceremony_seed(pairs).hex()
         if phrase is not None and (dice or coins):
             raise TnwgError("bad-arg", "an existing phrase is split as it is: leave out --dice and --coins")
-        args = ["new", "--out", tmp]
+        args = ["new", "--out", tmp, "--network", network] + (["--accept-unaudited"] if network == "mainnet" else [])
         if dice:
             args += ["--dice", dice, "--sides", str(sides)]
         elif coins:
@@ -168,24 +176,26 @@ def new(out, total=3, need=2, holders=None, dice=None, sides=6, coins=None, phra
                 f.write(b"\0" * os.path.getsize(tmp)); f.flush(); os.fsync(f.fileno())
             os.unlink(tmp)
     fp = info["seed_fingerprint"]
+    if info.get("network") != network or info.get("coin_type") != NETS[network]:
+        raise TnwgError("mismatch", "the key tool made keys for the wrong network")
     shares = split(ent, total, need)
     del ent
     holders = holders or {}
     files = []
     for x, y in shares:
-        sec = {"format": SECTION_FMT, "network": "testnet", "seed_fingerprint": fp, "x": x,
+        sec = {"format": SECTION_FMT, "network": network, "seed_fingerprint": fp, "x": x,
                "need": need, "total": total, "holder": holders.get(x, ""), "y": y.hex()}
         p = out / ("tnwg.section-%d.json" % x)
         fd = os.open(str(p), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w") as f:
             json.dump(sec, f, indent=1)
         files.append(str(p))
-    pub = {"format": PUBLIC_FMT, "network": "testnet", "coin_type": info["coin_type"],
+    pub = {"format": PUBLIC_FMT, "network": network, "coin_type": info["coin_type"],
            "seed_fingerprint": fp, "need": need, "total": total,
            "sections": {str(x): commitment(fp, x, y) for x, y in shares},
            "holders": {str(k): v for k, v in holders.items()},
            "account": 0, "ufvk": info["ufvk"], "uivk": info["uivk"], "addresses": info["addresses"], "transparent_index0": info.get("transparent_index0"),
-           "created": int(time.time()), "tool": "chlohen-tnwg 0.3.3 (zcash_keys 0.17.0)"}
+           "created": int(time.time()), "tool": "chlohen-tnwg 0.3.5 (zcash_keys 0.17.0)"}
     if dice or coins:
         pub["randomness"] = {"mix": "chlohen-tnwg-mix-1", "dice": info.get("dice", "")}
     elif ceremony is not None:
@@ -202,15 +212,23 @@ def _load(path):
         return json.load(f)
 
 
+def net_args(net):
+    """Arguments for the key tool. A Mainnet file was accepted as unaudited when it was made."""
+    return ["--network", net] + (["--accept-unaudited"] if net == "mainnet" else [])
+
+
 def rebuild(pub_path, section_paths):
     pub = _load(pub_path)
-    if pub.get("format") != PUBLIC_FMT or pub.get("network") != "testnet":
-        raise TnwgError("bad-public", "not a TNWG Testnet public file")
+    if pub.get("format") != PUBLIC_FMT or pub.get("network") not in NETS:
+        raise TnwgError("bad-public", "not a TNWG public file")
+    net = pub["network"]
     fp, pts = pub["seed_fingerprint"], {}
     for sp in section_paths:
         s = _load(sp)
         if s.get("format") != SECTION_FMT:
             raise TnwgError("bad-section", "%s is not a TNWG section" % sp)
+        if s.get("network") != net:
+            raise TnwgError("wrong-network", "%s is from the other network" % sp)
         if s.get("seed_fingerprint") != fp:
             raise TnwgError("wrong-seed", "%s belongs to a different seed" % sp)
         x, y = int(s["x"]), bytes.fromhex(s["y"])
@@ -222,14 +240,14 @@ def rebuild(pub_path, section_paths):
     ent = combine(sorted(pts.items())[:pub["need"]])
     stdin = "entropy:" + ent.hex()
     del ent
-    got = json.loads(_run(["derive"], stdin))
+    got = json.loads(_run(["derive"] + net_args(net), stdin))
     if got["seed_fingerprint"] != fp or got["ufvk"] != pub["ufvk"]:
         raise TnwgError("mismatch", "rebuilt seed does not give this public file's keys")
     return pub, stdin
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="tnwg", description="ChloHen TNWG (Zcash Testnet only)")
+    ap = argparse.ArgumentParser(prog="tnwg", description="ChloHen TNWG (Zcash Testnet by default; Mainnet with --network mainnet --accept-unaudited)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     n = sub.add_parser("new"); n.add_argument("--out", required=True)
     n.add_argument("--sections", type=int, default=3); n.add_argument("--need", type=int, default=2)
@@ -237,6 +255,9 @@ def main(argv=None):
     n.add_argument("--dice", help='your own dice throws, mixed into the system randomness, e.g. "3 6 1 4"')
     n.add_argument("--sides", type=int, default=6, help="sides on each die (default 6)")
     n.add_argument("--coins", help='your own coin flips, mixed in like dice, e.g. "H T H" or bits "1 0 1"')
+    for q in (n,):
+        q.add_argument("--network", default="testnet", choices=sorted(NETS))
+        q.add_argument("--accept-unaudited", action="store_true", help="needed for Mainnet: TNWG is not independently audited")
     n.add_argument("--phrase-stdin", action="store_true",
                    help="split an existing 24-word phrase read from stdin instead of making a new seed")
     cer = sub.add_parser("ceremony"); csub = cer.add_subparsers(dest="ccmd", required=True)
@@ -245,6 +266,7 @@ def main(argv=None):
     cn = csub.add_parser("new"); cn.add_argument("--out", required=True); cn.add_argument("--codes", required=True)
     cn.add_argument("--sections", type=int, default=3); cn.add_argument("--need", type=int, default=2)
     cn.add_argument("--holder", action="append", default=[], metavar="X=NAME")
+    cn.add_argument("--network", default="testnet", choices=sorted(NETS)); cn.add_argument("--accept-unaudited", action="store_true")
     for name in ("derive", "phrase"):
         d = sub.add_parser(name); d.add_argument("public"); d.add_argument("sections", nargs="+")
         if name == "derive":
@@ -267,7 +289,8 @@ def main(argv=None):
             holders = {}
             for h in a.holder:
                 x, _, nm = h.partition("="); holders[int(x)] = nm
-            pub_path, files, pub = new(a.out, a.sections, a.need, holders, ceremony=read_codes(open(a.codes).read()))
+            pub_path, files, pub = new(a.out, a.sections, a.need, holders, ceremony=read_codes(open(a.codes).read()),
+                                       network=a.network, accept_unaudited=a.accept_unaudited)
             print(json.dumps({"public": pub_path, "sections": files, "need": pub["need"], "seed_fingerprint": pub["seed_fingerprint"],
                               "people": len(pub["randomness"]["commits"])}, indent=1))
             return 0
@@ -276,19 +299,20 @@ def main(argv=None):
             for h in a.holder:
                 x, _, nm = h.partition("="); holders[int(x)] = nm
             phrase = sys.stdin.read() if a.phrase_stdin else None
-            pub_path, files, pub = new(a.out, a.sections, a.need, holders, a.dice, a.sides, a.coins, phrase)
+            pub_path, files, pub = new(a.out, a.sections, a.need, holders, a.dice, a.sides, a.coins, phrase,
+                                       network=a.network, accept_unaudited=a.accept_unaudited)
             print(json.dumps({"public": pub_path, "sections": files, "need": pub["need"],
                               "seed_fingerprint": pub["seed_fingerprint"], "addresses": pub["addresses"],
                               "next": "Give each section to a different holder. Any %d rebuild the seed." % pub["need"]},
                              indent=1))
         elif a.cmd == "derive":
-            _, stdin = rebuild(a.public, a.sections)
-            out = _run(["derive", "--account", str(a.account), "--count", str(a.count)], stdin)
+            pub, stdin = rebuild(a.public, a.sections)
+            out = _run(["derive", "--account", str(a.account), "--count", str(a.count)] + net_args(pub["network"]), stdin)
             print(out, end="")
         else:
-            _, stdin = rebuild(a.public, a.sections)
+            pub, stdin = rebuild(a.public, a.sections)
             print(_run(["phrase"], stdin), end="")
-            print("(Testnet only. Anyone who sees these words controls these Testnet keys.)", file=sys.stderr)
+            print("(%s. Anyone who sees these words controls this wallet.)" % ("MAINNET: real ZEC" if pub["network"] == "mainnet" else "Testnet"), file=sys.stderr)
     except TnwgError as e:
         print("error [%s]: %s" % (e.code, e), file=sys.stderr)
         return 1
