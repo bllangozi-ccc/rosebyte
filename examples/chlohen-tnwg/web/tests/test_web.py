@@ -293,29 +293,39 @@ check("fewer than 20 throws are not judged", web({"op": "throws_report", "values
 # ---------- networks (0.3.5) ----------
 ZP = "busy bleak couch dolphin pause brand another arrange craft actor judge core found issue skin zoo puzzle science employ say flag pond connect kidney"
 base = {"op": "new", "phrase": ZP, "coef": "33" * 32, "need": 2, "total": 3, "count": 4}
+MNB = web(dict(base, network="mainnet", accept_unaudited=True)).get("error") != "testnet-only"
+print("core:", "MAINNET PREVIEW" if MNB else "released (Testnet only)")
 check("no network means Testnet", web(base)["public"]["network"] == "testnet")
-check("Mainnet without accept_unaudited is refused", web(dict(base, network="mainnet")).get("error") == "mainnet-needs-ack")
-check("accept_unaudited must be true, not just present", web(dict(base, network="mainnet", accept_unaudited="yes")).get("error") == "mainnet-needs-ack")
-check("an unknown network is refused", web(dict(base, network="Mainnet")).get("error") == "bad-network")
-mw = web(dict(base, network="mainnet", accept_unaudited=True)); mp = mw["public"]
-tw = web(base); tp = tw["public"]
-idx = {a["index"]: a["transparent"] for a in mp["addresses"]}
-check("Mainnet wallet: coin type 133, u1/t1, sections say mainnet", mp["coin_type"] == 133 and mp["network"] == "mainnet"
-      and all(a["unified"].startswith("u1") for a in mp["addresses"]) and all(s["network"] == "mainnet" for s in mw["sections"]))
-check("Mainnet BIP 44 m/44'/133'/0'/0/{0,3} (independent bip_utils values)",
-      mp["transparent_index0"] == "t1NsgQNrmE6CoJGcqKoXspYdLGze8PA4hp9" and idx.get(3) == "t1VYaUd1xTEk2zXqF7yoqacEWh1njz388Fa")
-check("Testnet BIP 44 m/44'/1'/0'/0/{0,5}", tp["transparent_index0"] == "tmEpsg3thXKGocKbNP2TWSGqgCmDfwkr5bY"
-      and {a["index"]: a["transparent"] for a in tp["addresses"]}.get(5) == "tmY4moPU2ZpdHWywzH6goneUX5wrqxxTFqB")
-rb = lambda pub, secs, **k: web(dict({"op": "rebuild", "public": pub, "sections": secs}, **k))
-check("Mainnet rebuild needs network mainnet in the request", rb(mp, mw["sections"][:2]).get("error") == "wrong-network"
-      and rb(mp, mw["sections"][:2], network="mainnet").get("ok") is True)
-check("a Testnet section with a Mainnet public file is refused", rb(mp, [mw["sections"][0], tw["sections"][1]], network="mainnet").get("error") == "wrong-network")
-fake = dict(mp, network="testnet"); fsec = [dict(s, network="testnet") for s in mw["sections"][:2]]
-check("relabelling a whole Mainnet wallet as Testnet fails the key check", rb(fake, fsec).get("error") == "mismatch")
-check("Mainnet rebuild gives back the same keys", rb(mp, mw["sections"][1:], network="mainnet").get("transparent_index0") == mp["transparent_index0"])
-pc = web({"op": "phrase_check", "phrase": ZP, "network": "mainnet", "count": 1})
-check("phrase_check previews Mainnet addresses when asked", pc["valid"] and pc["addresses"][0]["unified"].startswith("u1"))
-check("phrase_check with a bad network says so", web({"op": "phrase_check", "phrase": ZP, "network": "x"})["valid"] is False)
+if not MNB:
+    check("released core: Mainnet refused even with the acknowledgement", web(dict(base, network="mainnet", accept_unaudited=True)).get("error") == "testnet-only")
+    check("released core: no Mainnet address preview", "Testnet keys only" in web({"op": "phrase_check", "phrase": ZP, "network": "mainnet"})["message"])
+    tw = web(base); tpp = tw["public"]
+    check("released core: a public file relabelled mainnet is refused", web({"op": "rebuild", "public": dict(tpp, network="mainnet"), "sections": tw["sections"][:2], "network": "mainnet"}).get("error") in ("testnet-only", "bad-public"))
+    check("Testnet BIP 44 m/44'/1'/0'/0/{0,5}", tpp["transparent_index0"] == "tmEpsg3thXKGocKbNP2TWSGqgCmDfwkr5bY"
+          and {a["index"]: a["transparent"] for a in tpp["addresses"]}.get(5) == "tmY4moPU2ZpdHWywzH6goneUX5wrqxxTFqB")
+else:
+    check("Mainnet without accept_unaudited is refused", web(dict(base, network="mainnet")).get("error") == "mainnet-needs-ack")
+    check("accept_unaudited must be true, not just present", web(dict(base, network="mainnet", accept_unaudited="yes")).get("error") == "mainnet-needs-ack")
+    check("an unknown network is refused", web(dict(base, network="Mainnet")).get("error") == "bad-network")
+    mw = web(dict(base, network="mainnet", accept_unaudited=True)); mp = mw["public"]
+    tw = web(base); tp = tw["public"]
+    idx = {a["index"]: a["transparent"] for a in mp["addresses"]}
+    check("Mainnet wallet: coin type 133, u1/t1, sections say mainnet", mp["coin_type"] == 133 and mp["network"] == "mainnet"
+          and all(a["unified"].startswith("u1") for a in mp["addresses"]) and all(s["network"] == "mainnet" for s in mw["sections"]))
+    check("Mainnet BIP 44 m/44'/133'/0'/0/{0,3} (independent bip_utils values)",
+          mp["transparent_index0"] == "t1NsgQNrmE6CoJGcqKoXspYdLGze8PA4hp9" and idx.get(3) == "t1VYaUd1xTEk2zXqF7yoqacEWh1njz388Fa")
+    check("Testnet BIP 44 m/44'/1'/0'/0/{0,5}", tp["transparent_index0"] == "tmEpsg3thXKGocKbNP2TWSGqgCmDfwkr5bY"
+          and {a["index"]: a["transparent"] for a in tp["addresses"]}.get(5) == "tmY4moPU2ZpdHWywzH6goneUX5wrqxxTFqB")
+    rb = lambda pub, secs, **k: web(dict({"op": "rebuild", "public": pub, "sections": secs}, **k))
+    check("Mainnet rebuild needs network mainnet in the request", rb(mp, mw["sections"][:2]).get("error") == "wrong-network"
+          and rb(mp, mw["sections"][:2], network="mainnet").get("ok") is True)
+    check("a Testnet section with a Mainnet public file is refused", rb(mp, [mw["sections"][0], tw["sections"][1]], network="mainnet").get("error") == "wrong-network")
+    fake = dict(mp, network="testnet"); fsec = [dict(s, network="testnet") for s in mw["sections"][:2]]
+    check("relabelling a whole Mainnet wallet as Testnet fails the key check", rb(fake, fsec).get("error") == "mismatch")
+    check("Mainnet rebuild gives back the same keys", rb(mp, mw["sections"][1:], network="mainnet").get("transparent_index0") == mp["transparent_index0"])
+    pc = web({"op": "phrase_check", "phrase": ZP, "network": "mainnet", "count": 1})
+    check("phrase_check previews Mainnet addresses when asked", pc["valid"] and pc["addresses"][0]["unified"].startswith("u1"))
+    check("phrase_check with a bad network says so", web({"op": "phrase_check", "phrase": ZP, "network": "x"})["valid"] is False)
 check("16-sided spins are accepted, 17 refused", "error" not in web({"op": "mix", "system": "00" * 32, "dice": "16 1 9", "sides": 16})
       and web({"op": "mix", "system": "00" * 32, "dice": "17", "sides": 16}).get("error") == "bad-dice")
 print(f"{ok} passed, {bad} failed")

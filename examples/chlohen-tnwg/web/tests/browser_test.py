@@ -20,7 +20,7 @@ from playwright.sync_api import sync_playwright
 PAGE, TN = sys.argv[1], sys.argv[2]
 CSP = open(PAGE + ".csp").read()
 HTML = open(PAGE, "rb").read()
-NATIVE = os.path.join(TN, "target", "release", "chlohen-tnwg")
+NATIVE = os.environ.get("TNWG_NATIVE") or os.path.join(TN, "target", "release", "chlohen-tnwg")
 ENV = dict(os.environ, TNWG_BIN=NATIVE)
 OUT = os.path.dirname(os.path.abspath(PAGE))
 
@@ -85,6 +85,8 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     pg.on("pageerror", lambda e: errors.append(str(e)))
     ready(pg)
+    MN = pg.evaluate("TNWG.mainnetBuild")
+    print("build:", "MAINNET PREVIEW" if MN else "released (Testnet only)")
     check("wallet maker starts under the strict policy", "nothing on this page can send" in pg.inner_text("#status"))
     check("make is disabled until every die is thrown", pg.is_disabled("#b-make"))
 
@@ -500,63 +502,78 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     check("changing the input hides the words and both their buttons", h.is_hidden("#b-savewords") and h.locator("#words span").count() == 0)
     h.close()
 
-    # ---------- 0.3.5: Mainnet switch ----------
-    mn = b.new_context(accept_downloads=True, viewport={"width": 1300, "height": 1000}).new_page()
-    mn.on("pageerror", lambda e: errors.append(str(e)))
-    ready(mn)
-    check("the page opens on Testnet, no red band", mn.evaluate("TNWG.state().network") == "testnet" and mn.is_hidden("#mainband"))
-    mn.click("#n-main")
-    check("Mainnet asks first: dialog open, switch button disabled until ticked", mn.evaluate("document.getElementById('netdlg').open")
-          and mn.is_disabled("#netdlg-yes") and mn.evaluate("TNWG.state().network") == "testnet")
-    mn.click("#netdlg-no")
-    check("Stay on Testnet keeps Testnet", mn.evaluate("TNWG.state().network") == "testnet" and not mn.evaluate("document.getElementById('netdlg').open"))
-    mn.click("#n-main"); mn.keyboard.press("Escape")
-    check("Escape keeps Testnet", mn.evaluate("TNWG.state().network") == "testnet")
-    st = mn.evaluate("TNWG.setNetwork('mainnet')")
-    check("the API cannot skip the question: it opens the dialog", st["network"] == "testnet" and mn.evaluate("document.getElementById('netdlg').open"))
-    mn.click("#netdlg-no")
-    r = mn.evaluate("TNWG.call({op: 'new', network: 'mainnet', system: '00'.repeat(32), coef: '11'.repeat(32), dice: '1 2 3', sides: 6, need: 2, total: 3})")
-    check("the core refuses Mainnet keys without accept_unaudited", r.get("error") == "mainnet-needs-ack")
-    r = mn.evaluate("TNWG.call({op: 'new', network: 'main', system: '00'.repeat(32), coef: '11'.repeat(32), dice: '1 2 3', sides: 6, need: 2, total: 3})")
-    check("a misspelt network is refused", r.get("error") == "bad-network")
-    # a Testnet wallet first, then switch: it must clear
-    mn.evaluate("(p) => TNWG.setPhrase(p)", ZP); mn.click("#b-make"); wait(mn, "!document.getElementById('out').hidden")
-    tpub_ufvk = mn.evaluate("TNWG.make().public.ufvk")
-    mn.click("#n-main"); mn.check("#netdlg-ok"); mn.click("#netdlg-yes")
-    check("ticked and confirmed: Mainnet, red band, switch marked", mn.evaluate("TNWG.state().network") == "mainnet"
-          and mn.is_visible("#mainband") and mn.get_attribute("#n-main", "aria-pressed") == "true")
-    check("switching clears the Testnet wallet shown", mn.is_hidden("#out") and "switched to Mainnet" in mn.inner_text("#make-msg"))
-    check("every network label says Mainnet", all(x == "Mainnet" for x in mn.eval_on_selector_all(".netname", "e => e.map(x => x.textContent)"))
-          and "MAINNET" in mn.inner_text("#warnbox"))
-    mn.click("#b-make"); wait(mn, "!document.getElementById('out').hidden")
-    ad = mn.inner_text("#addrs")
-    check("Mainnet: u1 and t1 addresses; index 0 and index 3 match BIP 44 m/44'/133'/0'/0/i",
-          "\nu1" in "\n" + ad.replace("index 3\n", "index 3\n") and "t1NsgQNrmE6CoJGcqKoXspYdLGze8PA4hp9" in ad
-          and "t1VYaUd1xTEk2zXqF7yoqacEWh1njz388Fa" in ad and "utest" not in ad and "tm" not in ad.split("Transparent")[1][:80]
-          and "real ZEC" in ad)
-    ms = {}
-    for el in mn.query_selector_all("#files a"):
+    if not MN:
+        # ---------- released build: no Mainnet anywhere ----------
+        tq = b.new_page(); tq.on("pageerror", lambda e: errors.append(str(e))); ready(tq)
+        check("released build: no Mainnet switch, band or dialog", tq.locator("#n-main, #mainband, #netdlg").count() == 0
+              and "Zcash Testnet" in tq.inner_text("header"))
+        r = tq.evaluate("(() => { try { TNWG.setNetwork('mainnet', {acceptUnaudited: true}); return 'switched'; } catch (e) { return e.message; } })()")
+        check("released build: the API cannot switch to Mainnet, even with the acknowledgement", "Testnet keys only" in r and tq.evaluate("TNWG.state().network") == "testnet")
+        r = tq.evaluate("TNWG.call({op: 'new', network: 'mainnet', accept_unaudited: true, phrase: '%s', coef: '11'.repeat(32), need: 2, total: 3})" % ZP)
+        check("released build: the core refuses Mainnet keys (testnet-only)", r.get("error") == "testnet-only")
+        r = tq.evaluate("TNWG.call({op: 'phrase_check', network: 'mainnet', phrase: '%s'})" % ZP)
+        check("released build: no Mainnet address preview either", r.get("valid") is False and "Testnet keys only" in r.get("message", ""))
+        check("released build: the page says Testnet only", "Testnet only" in tq.inner_text("footer") and "(Testnet)" in tq.title()
+              and "Mainnet preview" not in tq.content() and "MAINNET PREVIEW" not in tq.content())
+        tq.close()
+    else:
+        # ---------- 0.3.5: Mainnet switch ----------
+        mn = b.new_context(accept_downloads=True, viewport={"width": 1300, "height": 1000}).new_page()
+        mn.on("pageerror", lambda e: errors.append(str(e)))
+        ready(mn)
+        check("the page opens on Testnet, no red band", mn.evaluate("TNWG.state().network") == "testnet" and mn.is_hidden("#mainband"))
+        mn.click("#n-main")
+        check("Mainnet asks first: dialog open, switch button disabled until ticked", mn.evaluate("document.getElementById('netdlg').open")
+              and mn.is_disabled("#netdlg-yes") and mn.evaluate("TNWG.state().network") == "testnet")
+        mn.click("#netdlg-no")
+        check("Stay on Testnet keeps Testnet", mn.evaluate("TNWG.state().network") == "testnet" and not mn.evaluate("document.getElementById('netdlg').open"))
+        mn.click("#n-main"); mn.keyboard.press("Escape")
+        check("Escape keeps Testnet", mn.evaluate("TNWG.state().network") == "testnet")
+        st = mn.evaluate("TNWG.setNetwork('mainnet')")
+        check("the API cannot skip the question: it opens the dialog", st["network"] == "testnet" and mn.evaluate("document.getElementById('netdlg').open"))
+        mn.click("#netdlg-no")
+        r = mn.evaluate("TNWG.call({op: 'new', network: 'mainnet', system: '00'.repeat(32), coef: '11'.repeat(32), dice: '1 2 3', sides: 6, need: 2, total: 3})")
+        check("the core refuses Mainnet keys without accept_unaudited", r.get("error") == "mainnet-needs-ack")
+        r = mn.evaluate("TNWG.call({op: 'new', network: 'main', system: '00'.repeat(32), coef: '11'.repeat(32), dice: '1 2 3', sides: 6, need: 2, total: 3})")
+        check("a misspelt network is refused", r.get("error") == "bad-network")
+        # a Testnet wallet first, then switch: it must clear
+        mn.evaluate("(p) => TNWG.setPhrase(p)", ZP); mn.click("#b-make"); wait(mn, "!document.getElementById('out').hidden")
+        tpub_ufvk = mn.evaluate("TNWG.make().public.ufvk")
+        mn.click("#n-main"); mn.check("#netdlg-ok"); mn.click("#netdlg-yes")
+        check("ticked and confirmed: Mainnet, red band, switch marked", mn.evaluate("TNWG.state().network") == "mainnet"
+              and mn.is_visible("#mainband") and mn.get_attribute("#n-main", "aria-pressed") == "true")
+        check("switching clears the Testnet wallet shown", mn.is_hidden("#out") and "switched to Mainnet" in mn.inner_text("#make-msg"))
+        check("every network label says Mainnet", all(x == "Mainnet" for x in mn.eval_on_selector_all(".netname", "e => e.map(x => x.textContent)"))
+              and "MAINNET" in mn.inner_text("#warnbox"))
+        mn.click("#b-make"); wait(mn, "!document.getElementById('out').hidden")
+        ad = mn.inner_text("#addrs")
+        check("Mainnet: u1 and t1 addresses; index 0 and index 3 match BIP 44 m/44'/133'/0'/0/i",
+              "\nu1" in "\n" + ad.replace("index 3\n", "index 3\n") and "t1NsgQNrmE6CoJGcqKoXspYdLGze8PA4hp9" in ad
+              and "t1VYaUd1xTEk2zXqF7yoqacEWh1njz388Fa" in ad and "utest" not in ad and "tm" not in ad.split("Transparent")[1][:80]
+              and "real ZEC" in ad)
+        ms = {}
+        for el in mn.query_selector_all("#files a"):
+            with mn.expect_download() as dl:
+                el.click()
+            f = os.path.join(d, "m-" + dl.value.suggested_filename); dl.value.save_as(f); ms[dl.value.suggested_filename] = f
+        mp = json.load(open(ms["tnwg-MAINNET.public.json"]))
+        check("Mainnet files are named tnwg-MAINNET.*", sorted(ms) == ["tnwg-MAINNET.public.json", "tnwg-MAINNET.section-1.json", "tnwg-MAINNET.section-2.json", "tnwg-MAINNET.section-3.json"])
+        check("public and section files say mainnet, coin type 133, keys differ from Testnet",
+              mp["network"] == "mainnet" and mp["coin_type"] == 133 and mp["ufvk"].startswith("uview1") and mp["ufvk"] != tpub_ufvk
+              and all(json.load(open(f))["network"] == "mainnet" for n, f in ms.items() if "section" in n))
         with mn.expect_download() as dl:
-            el.click()
-        f = os.path.join(d, "m-" + dl.value.suggested_filename); dl.value.save_as(f); ms[dl.value.suggested_filename] = f
-    mp = json.load(open(ms["tnwg-MAINNET.public.json"]))
-    check("Mainnet files are named tnwg-MAINNET.*", sorted(ms) == ["tnwg-MAINNET.public.json", "tnwg-MAINNET.section-1.json", "tnwg-MAINNET.section-2.json", "tnwg-MAINNET.section-3.json"])
-    check("public and section files say mainnet, coin type 133, keys differ from Testnet",
-          mp["network"] == "mainnet" and mp["coin_type"] == 133 and mp["ufvk"].startswith("uview1") and mp["ufvk"] != tpub_ufvk
-          and all(json.load(open(f))["network"] == "mainnet" for n, f in ms.items() if "section" in n))
-    with mn.expect_download() as dl:
-        mn.query_selector("#addrs .addr button:has-text('Save')").click()
-    check("saved address files are marked MAINNET", dl.value.suggested_filename.startswith("tnwg-MAINNET-"))
-    r = tnwg("derive", ms["tnwg-MAINNET.public.json"], ms["tnwg-MAINNET.section-1.json"], ms["tnwg-MAINNET.section-3.json"])
-    check("tnwg.py rebuilds the browser's Mainnet wallet", r.returncode == 0 and json.loads(r.stdout)["ufvk"] == mp["ufvk"])
-    mn.click("#b-totest")
-    check("Back to Testnet: no band, no dialog needed", mn.evaluate("TNWG.state().network") == "testnet" and mn.is_hidden("#mainband"))
-    mn.set_input_files("#rb-files", [ms["tnwg-MAINNET.public.json"], ms["tnwg-MAINNET.section-1.json"], ms["tnwg-MAINNET.section-2.json"]])
-    mn.click("#b-rb"); wait(mn, "document.getElementById('rb-msg').textContent.length > 0")
-    check("a Mainnet wallet is not checked while on Testnet: it says to switch", "switch to Mainnet" in mn.inner_text("#rb-msg"))
-    mn.reload(); wait(mn, "document.body.dataset.state === 'ready'")
-    check("reloading opens on Testnet again", mn.evaluate("TNWG.state().network") == "testnet" and mn.is_hidden("#mainband"))
-    mn.close()
+            mn.query_selector("#addrs .addr button:has-text('Save')").click()
+        check("saved address files are marked MAINNET", dl.value.suggested_filename.startswith("tnwg-MAINNET-"))
+        r = tnwg("derive", ms["tnwg-MAINNET.public.json"], ms["tnwg-MAINNET.section-1.json"], ms["tnwg-MAINNET.section-3.json"])
+        check("tnwg.py rebuilds the browser's Mainnet wallet", r.returncode == 0 and json.loads(r.stdout)["ufvk"] == mp["ufvk"])
+        mn.click("#b-totest")
+        check("Back to Testnet: no band, no dialog needed", mn.evaluate("TNWG.state().network") == "testnet" and mn.is_hidden("#mainband"))
+        mn.set_input_files("#rb-files", [ms["tnwg-MAINNET.public.json"], ms["tnwg-MAINNET.section-1.json"], ms["tnwg-MAINNET.section-2.json"]])
+        mn.click("#b-rb"); wait(mn, "document.getElementById('rb-msg').textContent.length > 0")
+        check("a Mainnet wallet is not checked while on Testnet: it says to switch", "switch to Mainnet" in mn.inner_text("#rb-msg"))
+        mn.reload(); wait(mn, "document.body.dataset.state === 'ready'")
+        check("reloading opens on Testnet again", mn.evaluate("TNWG.state().network") == "testnet" and mn.is_hidden("#mainband"))
+        mn.close()
 
     # ---------- the policy travels inside the file ----------
     fpg = b.new_page()
@@ -622,9 +639,10 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     m.click("#m-spin"); m.click("#b-roll"); settle(m)
     m.screenshot(path=os.path.join(OUT, "shot-mobile-spin.png"), full_page=False)
     check("no horizontal scrolling on a phone with spinners", m.evaluate("document.documentElement.scrollWidth <= 375"))
-    m.evaluate("TNWG.setNetwork('mainnet', {acceptUnaudited: true})")
-    m.screenshot(path=os.path.join(OUT, "shot-mobile-mainnet.png"), full_page=False)
-    check("no horizontal scrolling on a phone on Mainnet, band visible", m.evaluate("document.documentElement.scrollWidth <= 375") and m.is_visible("#mainband"))
+    if MN:
+        m.evaluate("TNWG.setNetwork('mainnet', {acceptUnaudited: true})")
+        m.screenshot(path=os.path.join(OUT, "shot-mobile-mainnet.png"), full_page=False)
+        check("no horizontal scrolling on a phone on Mainnet, band visible", m.evaluate("document.documentElement.scrollWidth <= 375") and m.is_visible("#mainband"))
     check("phone coin cells are big enough to tap (at least 18 px)", m.evaluate("document.querySelector('#chips .chip').getBoundingClientRect().width >= 18"))
     others = [u for u in reqs if not u.startswith("http://127.0.0.1:8765/tnwg/offline") and not u.startswith("blob:")]
     check("no network request except loading the page itself", not others)

@@ -4,7 +4,11 @@
 downloaded copy, a copy opened from disk or one served by another host is locked the same way) and in OUT.csp for the
 server header (which also carries frame-ancestors, which browsers ignore in a meta tag).
 
-Usage: build.py TEMPLATE WASM OUT   (writes OUT and OUT.csp, prints the page's SHA-256)
+Usage: build.py TEMPLATE WASM OUT [--mainnet]   (writes OUT and OUT.csp, prints the page's SHA-256)
+
+The released build makes Testnet keys only: <!--MN-->…<!--/MN--> parts are removed. With --mainnet (the Mainnet
+preview, for testing) the <!--TN-->…<!--/TN--> parts are removed instead and MAINNET_BUILD is true; its WebAssembly
+must be built with the "mainnet" feature.
 """
 import base64
 import hashlib
@@ -16,9 +20,16 @@ def sha(text):
     return "'sha256-" + base64.b64encode(hashlib.sha256(text.encode()).digest()).decode() + "'"
 
 
-def main(tpl, wasm, out):
+def main(tpl, wasm, out, *flags):
+    mainnet = "--mainnet" in flags
     with open(tpl, encoding="utf-8") as f:
         page = f.read()
+    drop, keep = ("TN", "MN") if mainnet else ("MN", "TN")
+    assert page.count("<!--MN-->") == page.count("<!--/MN-->") and page.count("<!--TN-->") == page.count("<!--/TN-->")
+    page = re.sub(r"<!--%s-->.*?<!--/%s-->" % (drop, drop), "", page, flags=re.S)
+    page = page.replace("<!--%s-->" % keep, "").replace("<!--/%s-->" % keep, "")
+    assert page.count("/*MAINNET_BUILD*/false") == 1
+    page = page.replace("/*MAINNET_BUILD*/false", "true" if mainnet else "false")
     with open(wasm, "rb") as f:
         page = page.replace("/*WASM_B64*/", base64.b64encode(f.read()).decode())
     styles = re.findall(r"<style>(.*?)</style>", page, re.S)
@@ -40,4 +51,4 @@ def main(tpl, wasm, out):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:])

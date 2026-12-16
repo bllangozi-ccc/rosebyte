@@ -39,7 +39,8 @@ impl Net {
     pub fn parse(s: &str) -> Result<Net, Error> {
         match s {
             "testnet" => Ok(Net::Test),
-            "mainnet" => Ok(Net::Main),
+            "mainnet" if cfg!(feature = "mainnet") => Ok(Net::Main),
+            "mainnet" => Err(err("testnet-only", "this build makes Testnet keys only")),
             _ => Err(err("bad-network", "the network is \"testnet\" or \"mainnet\"")),
         }
     }

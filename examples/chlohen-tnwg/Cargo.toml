@@ -5,6 +5,10 @@ edition = "2021"
 description = "ChloHen TNWG: Testnet-only Zcash wallet key and address generator with ChloHen seed handling"
 license = "Apache-2.0"
 
+[features]
+# Mainnet keys. Off in the released build: without it, asking for Mainnet is refused ("testnet-only").
+mainnet = []
+
 [dependencies]
 zcash_keys = { version = "=0.17.0", features = ["orchard", "sapling", "transparent-inputs"] }
 zcash_protocol = "*"

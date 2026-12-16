@@ -15,7 +15,7 @@ python3 tnwg.py phrase WALLET/tnwg.public.json SECTION SECTION      # only on a 
 
 **With RoseByte.** Each section can be sent to its holder sealed to their quantum-safe ChloHen-PQ key (`rba2 pack DIR out.rba2 --seal-to KEY.public.json`). The public file can be signed with a ChloHen-PQ signing key (`rba2 sign`), so a holder who runs `rba2 checksig` can tell that no address in it has been swapped.
 
-**Checks.** `cargo test --release` compares the derivation with the official zcash-test-vectors: all 60 unified-address rows, 36 viewing-key parts and 6 complete address strings match. The vectors are Mainnet, so the test runs the same code with Mainnet parameters. `python3 test_tnwg.py` runs 51 checks on the ChloHen side and both networks. The generated Testnet addresses were validated by a Zebra 8.0.0-rc.1 Testnet node (`validateaddress` / `z_validateaddress`), which also rejected a Mainnet address and a unified address with one character changed.
+**Checks.** `cargo test --release` compares the derivation with the official zcash-test-vectors: all 60 unified-address rows, 36 viewing-key parts and 6 complete address strings match. The vectors are Mainnet, so the test runs the same code with Mainnet parameters. `python3 test_tnwg.py` runs 45 checks on the ChloHen side (51 on the Mainnet preview build). The generated Testnet addresses were validated by a Zebra 8.0.0-rc.1 Testnet node (`validateaddress` / `z_validateaddress`), which also rejected a Mainnet address and a unified address with one character changed.
 
 **Your own dice.** `python3 tnwg.py new --out DIR --dice "3 6 1 4"` mixes your dice throws into the system randomness (SHA-256 of each, XORed), so the seed is random if either source is. **Coins** work the same way: `--coins "H T H"` (or bits `"1 0 1"`), recorded as a two-sided die. **An existing phrase** can be split as it is: `echo "24 words" | python3 tnwg.py new --out DIR --phrase-stdin --sections 5 --need 3`. **A group ceremony** lets several people add randomness, each on their own machine: `python3 tnwg.py ceremony part --dice "..." --out reveal.txt` prints a commit code; when every commit code is in, put all commit and reveal codes in one file and run `python3 tnwg.py ceremony new --out DIR --codes FILE`. The seed is unpredictable if any one person is honest. The **offline browser edition** in `web/` does all of this in one HTML file with the network off: https://jacknrose.co.uk/tnwg/offline
 
@@ -23,7 +23,9 @@ python3 tnwg.py phrase WALLET/tnwg.public.json SECTION SECTION      # only on a 
 
 **Not yet included.** Bonsai post-quantum transparent receivers (draft ZIPs, typecode 0x04). The official library has them only in its 0.18 pre-release (`pq-transparent`). We'll add them as an experimental option once the drafts and their test vectors settle.
 
-**Networks.** Testnet is the default everywhere. Mainnet keys are made only when asked for by name, together with an
+**Networks.** The released build makes Testnet keys only: asking it for Mainnet is refused (`testnet-only`). A separate
+Mainnet preview, for testing only, is built with the `mainnet` feature (`cargo build --features mainnet`,
+`TNWG_MAINNET=1 web/build.sh`). In that build, Mainnet keys are made only when asked for by name, together with an
 explicit acknowledgement that TNWG is not independently audited: `--network mainnet --accept-unaudited` on the command
 line, `"network": "mainnet", "accept_unaudited": true` in the page's core, and in the page a confirmation every time
 you switch. Public and section files record their network; a rebuild refuses to mix networks, and a file relabelled to

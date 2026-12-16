@@ -101,7 +101,11 @@ Testnet by default; Mainnet only after confirming. Not independently audited. Ap
   seed phrase as one text file marked SECRET (and notes there is no extra BIP 39 passphrase).
 - Tests: tests/browser_test.py 108 checks, tests/edge_test.py 31.
 
-**0.3.5: Mainnet switch, spinners, the policy inside the file.**
+**0.3.5: spinners, the policy inside the file; Mainnet only as a separate preview build.**
+- The released page makes Testnet keys only: the core refuses Mainnet ("testnet-only") even when asked with the
+  acknowledgement, and the page has no Mainnet switch. `TNWG_MAINNET=1 ./build.sh` builds the separate Mainnet preview,
+  for testing only (`tnwg-offline-mainnet-preview.html`, WebAssembly built with the `mainnet` feature); `cargo build
+  --features mainnet` does the same for the command line. What the preview adds:
 - Testnet / Mainnet switch at the top. The page always opens on Testnet. Choosing Mainnet asks every time (tick "I
   understand: real money, not independently audited, my own responsibility"), then shows a pulsing red band (still,
   with reduced motion) and Mainnet wording on every label, file and message. Mainnet files are named tnwg-MAINNET.*.
@@ -115,4 +119,5 @@ Testnet by default; Mainnet only after confirming. Not independently audited. Ap
   one served from another host cannot reach the network either. The server header still adds frame-ancestors.
 - The command line takes `--network mainnet --accept-unaudited`. The old guard that refused any argument containing
   "main" (so a folder called "domain" failed) is gone.
-- Tests: tests/browser_test.py 139 checks, tests/test_web.py 76, test_tnwg.py 51, tests/edge_test.py 31.
+- Tests (released / preview): tests/browser_test.py 125 / 139, tests/test_web.py 68 / 76, test_tnwg.py 45 / 51, tests/edge_test.py 31 / 31.
+  Each suite reports which build it tested; on the released build it checks Mainnet is refused at every layer.

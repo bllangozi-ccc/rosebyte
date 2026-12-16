@@ -14,7 +14,8 @@ const USAGE: &str = "chlohen-tnwg — Zcash TESTNET wallet key and address gener
   chlohen-tnwg derive [--account N] [--count K]   seed on stdin (entropy:HEX or 24 words) → viewing keys + addresses
   chlohen-tnwg phrase                    seed on stdin → the 24 words, to import into a wallet
 
-  new and derive take --network testnet (the default) or --network mainnet --accept-unaudited.
+  new and derive take --network testnet (the default); a build with the mainnet feature also takes
+  --network mainnet --accept-unaudited.
 Testnet is the default. TNWG is not independently audited: think hard before putting real ZEC behind Mainnet keys.";
 
 fn read_stdin_seed() -> Result<Seed, Error> {

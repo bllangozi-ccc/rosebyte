@@ -4,6 +4,8 @@
 # whoever builds it. Rust's internal ids for a local crate depend on the folder it is built in, so the source is
 # first copied to one fixed folder, and folder paths are removed from the compiled module. Built with rustc 1.97.0.
 set -e
+# TNWG_MAINNET=1 ./build.sh builds the Mainnet preview (for testing) as tnwg-offline-mainnet-preview.html instead.
+if [ "${TNWG_MAINNET:-0}" = 1 ]; then FEAT="--features mainnet"; OUTNAME=tnwg-offline-mainnet-preview.html; FLAG=--mainnet; else FEAT=""; OUTNAME=tnwg-offline.html; FLAG=""; fi
 cd "$(dirname "$0")"
 HERE=$(pwd)
 FIX=/tmp/chlohen-tnwg-reproducible
@@ -13,7 +15,7 @@ mkdir -p "$FIX/chlohen-tnwg"
 (cd .. && tar --exclude=./target --exclude=./web/target --exclude=__pycache__ -cf - .) | (cd "$FIX/chlohen-tnwg" && tar -xf -)
 (cd "$FIX/chlohen-tnwg/web" && CARGO_TARGET_DIR="$FIX/target" \
   RUSTFLAGS="--remap-path-prefix=$FIX/chlohen-tnwg=chlohen-tnwg --remap-path-prefix=$REG=registry" \
-  cargo build --release --locked --target wasm32-unknown-unknown)
+  cargo build --release --locked --target wasm32-unknown-unknown $FEAT)
 mkdir -p target/wasm32-unknown-unknown/release
 cp "$FIX/target/wasm32-unknown-unknown/release/chlohen_tnwg_web.wasm" target/wasm32-unknown-unknown/release/
-python3 page/build.py page/template.html target/wasm32-unknown-unknown/release/chlohen_tnwg_web.wasm "$HERE/tnwg-offline.html"
+python3 page/build.py page/template.html target/wasm32-unknown-unknown/release/chlohen_tnwg_web.wasm "$HERE/$OUTNAME" $FLAG

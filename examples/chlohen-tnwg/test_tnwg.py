@@ -81,7 +81,15 @@ with tempfile.TemporaryDirectory() as d:
     check("phrase is 24 words", len(words) == 24)
     check("phrase rebuilds the same keys", json.loads(tnwg._run(["derive"], " ".join(words)))["ufvk"] == pub["ufvk"])
     check("a phrase in capitals gives the same keys", json.loads(tnwg._run(["derive"], " ".join(words).upper()))["ufvk"] == pub["ufvk"])
-    refuses("Mainnet without --accept-unaudited refused", "mainnet-needs-ack", lambda: tnwg._run(["derive", "--network", "mainnet"], stdin))
+    try:
+        tnwg._run(["derive", "--network", "mainnet", "--accept-unaudited"], stdin); MNB = True
+    except tnwg.TnwgError as e:
+        MNB = e.code != "testnet-only"
+    print("key tool:", "MAINNET PREVIEW" if MNB else "released (Testnet only)")
+    refuses("Mainnet without --accept-unaudited refused", "mainnet-needs-ack" if MNB else "testnet-only", lambda: tnwg._run(["derive", "--network", "mainnet"], stdin))
+    if not MNB:
+        refuses("released tool: Mainnet refused even with --accept-unaudited", "testnet-only",
+                lambda: tnwg._run(["derive", "--network", "mainnet", "--accept-unaudited"], stdin))
     refuses("a misspelt network is refused, not guessed", "bad-network", lambda: tnwg._run(["derive", "--network", "main"], stdin))
     refuses("short entropy refused", "bad-entropy", lambda: tnwg._run(["derive"], "entropy:00ff"))
     refuses("bad phrase refused", "bad-phrase", lambda: tnwg._run(["derive"], " ".join(words[:23] + ["zoo"])))
@@ -140,31 +148,40 @@ with tempfile.TemporaryDirectory() as td:
 
 # ---------- Mainnet (0.3.5) ----------
 ZP = "busy bleak couch dolphin pause brand another arrange craft actor judge core found issue skin zoo puzzle science employ say flag pond connect kidney"
-with tempfile.TemporaryDirectory() as md:
-    md = Path(md) / "domain-maintenance"   # a folder name with "main" in it must work
-    refuses("Mainnet wallet without the acknowledgement is refused", "mainnet-needs-ack",
-            lambda: tnwg.new(str(md / "m0"), network="mainnet"))
-    check("nothing is written when Mainnet is refused", not (md / "m0" / "tnwg.public.json").exists())
-    pub_path, files, mpub = tnwg.new(str(md / "m1"), phrase=ZP, network="mainnet", accept_unaudited=True)
-    a0 = mpub["addresses"][0]
-    check("Mainnet: u1 / t1 addresses, coin type 133, files say mainnet",
-          a0["unified"].startswith("u1") and a0["transparent"].startswith("t1") and mpub["coin_type"] == 133
-          and mpub["network"] == "mainnet" and all(load(f)["network"] == "mainnet" for f in files))
-    # independent BIP 44 derivation (bip_utils), m/44'/133'/0'/0/i
-    check("Mainnet transparent addresses match BIP 44 at index 0 and at the unified address's index (3)",
-          mpub["transparent_index0"] == "t1NsgQNrmE6CoJGcqKoXspYdLGze8PA4hp9" and a0["index"] == 3
-          and a0["transparent"] == "t1VYaUd1xTEk2zXqF7yoqacEWh1njz388Fa")
-    check("Mainnet wallet rebuilds from 2 sections", tnwg.rebuild(pub_path, files[:2])[0]["ufvk"] == mpub["ufvk"])
-    r = subprocess.run([sys.executable, str(HERE / "tnwg.py"), "derive", pub_path] + files[1:], capture_output=True, text=True)
-    check("tnwg.py derive gives the Mainnet keys back", r.returncode == 0 and json.loads(r.stdout)["ufvk"] == mpub["ufvk"]
-          and json.loads(r.stdout)["network"] == "mainnet")
-    tpub, tfiles, _ = tnwg.new(str(md / "t1"), phrase=ZP)
-    check("the same phrase on Testnet gives different keys, same fingerprint",
-          load(tpub)["ufvk"] != mpub["ufvk"] and load(tpub)["seed_fingerprint"] == mpub["seed_fingerprint"])
-    refuses("a Testnet section with a Mainnet public file is refused", "wrong-network", lambda: tnwg.rebuild(pub_path, [files[0], tfiles[1]]))
-    refuses("a Mainnet section with a Testnet public file is refused", "wrong-network", lambda: tnwg.rebuild(tpub, [tfiles[0], files[1]]))
-    forged = load(files[0]); forged["network"] = "testnet"; (md / "forged.json").write_text(json.dumps(forged))
-    refuses("relabelling a Mainnet section as Testnet does not get past its public file", "wrong-network",
-            lambda: tnwg.rebuild(pub_path, [str(md / "forged.json"), files[1]]))
+if not MNB:
+    with tempfile.TemporaryDirectory() as md:
+        md = Path(md) / "domain-maintenance"   # a folder name with "main" in it must work
+        refuses("released: a Mainnet wallet is refused even with the acknowledgement", "testnet-only",
+                lambda: tnwg.new(str(md / "m1"), phrase=ZP, network="mainnet", accept_unaudited=True))
+        check("released: nothing is written when Mainnet is refused", not (md / "m1" / "tnwg.public.json").exists())
+        tp, tf, tpub = tnwg.new(str(md / "t1"), phrase=ZP)
+        check("released: a folder named domain-maintenance works", tpub["network"] == "testnet" and tpub["transparent_index0"] == "tmEpsg3thXKGocKbNP2TWSGqgCmDfwkr5bY")
+else:
+    with tempfile.TemporaryDirectory() as md:
+        md = Path(md) / "domain-maintenance"   # a folder name with "main" in it must work
+        refuses("Mainnet wallet without the acknowledgement is refused", "mainnet-needs-ack",
+                lambda: tnwg.new(str(md / "m0"), network="mainnet"))
+        check("nothing is written when Mainnet is refused", not (md / "m0" / "tnwg.public.json").exists())
+        pub_path, files, mpub = tnwg.new(str(md / "m1"), phrase=ZP, network="mainnet", accept_unaudited=True)
+        a0 = mpub["addresses"][0]
+        check("Mainnet: u1 / t1 addresses, coin type 133, files say mainnet",
+              a0["unified"].startswith("u1") and a0["transparent"].startswith("t1") and mpub["coin_type"] == 133
+              and mpub["network"] == "mainnet" and all(load(f)["network"] == "mainnet" for f in files))
+        # independent BIP 44 derivation (bip_utils), m/44'/133'/0'/0/i
+        check("Mainnet transparent addresses match BIP 44 at index 0 and at the unified address's index (3)",
+              mpub["transparent_index0"] == "t1NsgQNrmE6CoJGcqKoXspYdLGze8PA4hp9" and a0["index"] == 3
+              and a0["transparent"] == "t1VYaUd1xTEk2zXqF7yoqacEWh1njz388Fa")
+        check("Mainnet wallet rebuilds from 2 sections", tnwg.rebuild(pub_path, files[:2])[0]["ufvk"] == mpub["ufvk"])
+        r = subprocess.run([sys.executable, str(HERE / "tnwg.py"), "derive", pub_path] + files[1:], capture_output=True, text=True)
+        check("tnwg.py derive gives the Mainnet keys back", r.returncode == 0 and json.loads(r.stdout)["ufvk"] == mpub["ufvk"]
+              and json.loads(r.stdout)["network"] == "mainnet")
+        tpub, tfiles, _ = tnwg.new(str(md / "t1"), phrase=ZP)
+        check("the same phrase on Testnet gives different keys, same fingerprint",
+              load(tpub)["ufvk"] != mpub["ufvk"] and load(tpub)["seed_fingerprint"] == mpub["seed_fingerprint"])
+        refuses("a Testnet section with a Mainnet public file is refused", "wrong-network", lambda: tnwg.rebuild(pub_path, [files[0], tfiles[1]]))
+        refuses("a Mainnet section with a Testnet public file is refused", "wrong-network", lambda: tnwg.rebuild(tpub, [tfiles[0], files[1]]))
+        forged = load(files[0]); forged["network"] = "testnet"; (md / "forged.json").write_text(json.dumps(forged))
+        refuses("relabelling a Mainnet section as Testnet does not get past its public file", "wrong-network",
+                lambda: tnwg.rebuild(pub_path, [str(md / "forged.json"), files[1]]))
 print("%d passed, %d failed" % (ok, fails))
 sys.exit(1 if fails else 0)

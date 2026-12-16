@@ -10,6 +10,9 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+mainnet = ["chlohen-tnwg/mainnet"]
+
 [dependencies]
 chlohen-tnwg = { path = ".." }
 zcash_protocol = "*"
