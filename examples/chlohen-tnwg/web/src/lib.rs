@@ -174,8 +174,9 @@ fn op_new(r: &Value) -> Result<Value, Value> {
 fn finish_new(r: &Value, ent: zeroize::Zeroizing<[u8; ENTROPY_LEN]>, rec: String, rnd: Value) -> Result<Value, Value> {
     let need = r["need"].as_u64().unwrap_or(2);
     let total = r["total"].as_u64().unwrap_or(3);
-    if !(2 <= need && need <= total && total <= 255) {
-        return Err(fail("bad-arg", "need 2 <= need <= sections <= 255"));
+    // 2 <= need <= total <= 255, or 1 of 1 = no split (allowed, not recommended). 1 of N (N > 1) would make N full copies: refused.
+    if !((2 <= need && need <= total && total <= 255) || (need == 1 && total == 1)) {
+        return Err(fail("bad-arg", "need 2 <= need <= sections <= 255, or 1 of 1 for no split"));
     }
     let coef = hex_field(r, "coef")?;
     if coef.len() != ENTROPY_LEN * (need as usize - 1) {
@@ -200,7 +201,7 @@ fn finish_new(r: &Value, ent: zeroize::Zeroizing<[u8; ENTROPY_LEN]>, rec: String
         "seed_fingerprint": fp, "need": need, "total": total, "sections": checks,
         "holders": holders, "account": 0, "ufvk": info["ufvk"], "uivk": info["uivk"],
         "addresses": info["addresses"], "transparent_index0": info["transparent_index0"], "created": r["created"].as_u64().unwrap_or(0),
-        "tool": "chlohen-tnwg-web 0.3.9 (zcash_keys 0.17.0, offline browser)",
+        "tool": "chlohen-tnwg-web 0.4.0 (zcash_keys 0.17.0, offline browser)",
         "randomness": rnd});
     Ok(json!({"public": public, "sections": secs, "dice_record": rec}))
 }
@@ -243,7 +244,7 @@ fn op_rebuild(r: &Value) -> Result<Value, Value> {
             pts.push((x, y));
         }
     }
-    if need < 2 || pts.len() < need {
+    if need < 1 || pts.len() < need {
         return Err(fail(
             "not-enough",
             format!("need {} different sections, got {}", need, pts.len()),

@@ -122,6 +122,15 @@ Testnet by default; Mainnet only after confirming. Not independently audited. Ap
 - Tests (released / preview): tests/browser_test.py 125 / 139, tests/test_web.py 68 / 76, test_tnwg.py 45 / 51, tests/edge_test.py 31 / 31.
   Each suite reports which build it tested; on the released build it checks Mainnet is refused at every layer.
 
+**0.4.0: printable backup cards, and a no-split option.** After a wallet is made, "Print backup cards" prints
+one page per section (secret: the section text and a QR code holding exactly that text) and one public card (the
+receiving addresses and the whole public file as a QR code), with plain rebuild steps on each. The QR codes are
+drawn by our own encoder, written from ISO/IEC 18004 and tested against an independent decoder. The cards are
+removed from the page when printing ends. Sections now start at "1 · no split" (1 of 1): one section, as
+powerful as the 24 words, marked "Backup safety: low (not recommended)"; every choice now shows its backup
+safety (low, fair or good). The command line accepts --sections 1 --need 1 too. "Need 1" with more than one
+section is still refused: it would make several full copies of the wallet.
+
 **0.3.9: the TAZ link points at the faucet's new address**, https://jacknrose.co.uk/faucet-taz (the old
 /faucet address still redirects). Nothing else changed.
 

@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://jacknrose.co.uk/tnwg/offline"><meta property="og:type" content="website">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://jacknrose.co.uk/tnwg/offline">
-<!--MN--><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ChloHen TNWG: offline Zcash wallet generator (Mainnet preview, for testing)", "alternateName": ["Zcash wallet generator", "ZEC Testnet wallet generator", "TNWG"], "url": "https://jacknrose.co.uk/tnwg/offline", "description": "Free, open-source offline Zcash Testnet wallet generator. Makes a 24-word seed phrase, viewing keys and Unified addresses from dice, coin flips or device randomness, or splits an existing phrase into ChloHen K-of-N backup sections. Runs in one HTML file with no network access.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "softwareVersion": "0.3.9-mainnet-preview", "downloadUrl": "https://jacknrose.co.uk/downloads/chlohen-tnwg-offline-0.3.9-mainnet-preview.html", "publisher": {"@type": "Organization", "name": "Jack n Rose", "url": "https://jacknrose.co.uk/"}}</script><!--/MN--><!--TN--><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ChloHen TNWG: offline Zcash wallet generator (Testnet)", "alternateName": ["Zcash wallet generator", "ZEC Testnet wallet generator", "TNWG"], "url": "https://jacknrose.co.uk/tnwg/offline", "description": "Free, open-source offline Zcash Testnet wallet generator. Makes a 24-word seed phrase, viewing keys and Unified addresses from dice, coin flips or device randomness, or splits an existing phrase into ChloHen K-of-N backup sections. Runs in one HTML file with no network access.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "softwareVersion": "0.3.9", "downloadUrl": "https://jacknrose.co.uk/downloads/chlohen-tnwg-offline-0.3.9.html", "publisher": {"@type": "Organization", "name": "Jack n Rose", "url": "https://jacknrose.co.uk/"}}</script><!--/TN-->
+<!--MN--><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ChloHen TNWG: offline Zcash wallet generator (Mainnet preview, for testing)", "alternateName": ["Zcash wallet generator", "ZEC Testnet wallet generator", "TNWG"], "url": "https://jacknrose.co.uk/tnwg/offline", "description": "Free, open-source offline Zcash Testnet wallet generator. Makes a 24-word seed phrase, viewing keys and Unified addresses from dice, coin flips or device randomness, or splits an existing phrase into ChloHen K-of-N backup sections. Runs in one HTML file with no network access.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "softwareVersion": "0.4.0-mainnet-preview", "downloadUrl": "https://jacknrose.co.uk/downloads/chlohen-tnwg-offline-0.4.0-mainnet-preview.html", "publisher": {"@type": "Organization", "name": "Jack n Rose", "url": "https://jacknrose.co.uk/"}}</script><!--/MN--><!--TN--><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ChloHen TNWG: offline Zcash wallet generator (Testnet)", "alternateName": ["Zcash wallet generator", "ZEC Testnet wallet generator", "TNWG"], "url": "https://jacknrose.co.uk/tnwg/offline", "description": "Free, open-source offline Zcash Testnet wallet generator. Makes a 24-word seed phrase, viewing keys and Unified addresses from dice, coin flips or device randomness, or splits an existing phrase into ChloHen K-of-N backup sections. Runs in one HTML file with no network access.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "softwareVersion": "0.4.0", "downloadUrl": "https://jacknrose.co.uk/downloads/chlohen-tnwg-offline-0.4.0.html", "publisher": {"@type": "Organization", "name": "Jack n Rose", "url": "https://jacknrose.co.uk/"}}</script><!--/TN-->
 <style>
 :root{--bg:#faf6f4;--panel:#ffffff;--panel2:#fdf4f6;--edge:#ecdfe2;--edge2:#e2d2d6;
 --txt:#231c1f;--mut:#5f5357;--dim:#7a6d71;--acc:#b83a57;--acc2:#962c45;--glow:rgba(184,58,87,.22);--warn:#a8641a;--bad:#b3261e;--good:#2f7d55;
@@ -150,6 +150,31 @@ background:radial-gradient(ellipse at 50% 0%,rgba(248,169,60,.16),transparent 60
 .gridtog{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:2px 4px;border:0;background:none;color:var(--dim);font:600 11.5px var(--sans);cursor:pointer;border-radius:6px}.gridtog:hover{color:var(--txt)}.gridtog i{font-style:normal;display:inline-block;transition:transform .15s}.gridtog[aria-expanded=true] i{transform:rotate(90deg)}.gridtog[hidden]{display:none}
 .addrnote{margin:8px 0 0}.preview{color:#ff8fa3}
 .chips.g8{grid-template-columns:repeat(8,minmax(0,1fr))}
+.kofn-safety{margin:-6px 0 10px;text-align:center;font-size:12px;font-weight:600;line-height:1.4}
+.kofn-safety.low{color:var(--bad)}.kofn-safety.fair{color:var(--warn)}.kofn-safety.good{color:var(--good)}
+.cards-note{flex-basis:100%;margin:2px 0 0}
+#cards{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  body.cards-print{background:#fff}
+  body.cards-print>*:not(#cards){display:none!important}
+  body.cards-print #cards{display:block}
+  .pcard{break-after:page;page-break-after:always;color:#000;background:#fff;font:10.5pt/1.4 var(--sans);border:1.5pt solid #000;border-radius:4mm;padding:7mm 8mm;min-height:0}
+  .pcard:last-child{break-after:auto;page-break-after:auto}
+  .pcard h2{font-size:16pt;margin:0 0 1.5mm}.pcard h3{font-size:10.5pt;margin:4mm 0 1mm}
+  .pcard p{margin:0 0 1.5mm}
+  .pcard .net{font-weight:800}.pcard .net.main{color:#b00020}
+  .pcard .secret{font-weight:800}
+  .pcard .meta{font:8.5pt var(--mono);color:#333}
+  .pcard .qr{float:right;width:50mm;height:50mm;margin:0 0 3mm 5mm}
+  .pcard.pub .qr{float:none;display:block;width:118mm;height:118mm;margin:3mm auto}
+  .pcard pre{clear:both;white-space:pre-wrap;word-break:break-all;font:8pt/1.35 var(--mono);border:.75pt solid #777;padding:2.5mm;margin:1.5mm 0;background:#fff;color:#000}
+  .pcard pre.small{font-size:6.5pt}
+  .pcard ol,.pcard ul{margin:1mm 0 0 5mm;padding:0}.pcard li{margin:.5mm 0}
+  .pcard .w24{display:grid;grid-template-columns:repeat(4,1fr);gap:1mm 4mm;font:10pt var(--mono);counter-reset:w}
+  .pcard .w24 span::before{counter-increment:w;content:counter(w) ". ";color:#555}
+  .pcard .addr1{font:8.5pt var(--mono);word-break:break-all}
+}
 .sidesel{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}.sidesel select{background:#120d18;color:var(--txt);border:1px solid var(--edge2);border-radius:8px;padding:4px 6px;font:600 12px var(--sans)}
 .netsw button{min-width:64px}.netsw #n-main[aria-pressed=true]{background:#b3263f;color:#fff;box-shadow:0 0 0 1px #ff8fa3 inset}
 .mainband{margin:10px 0 0;padding:10px 14px;border-radius:12px;border:1px solid #ff6b86;background:linear-gradient(180deg,#5c0d1d,#3d0914);color:#ffe3e8;font-size:13px;animation:mpulse 1.6s ease-in-out infinite}.mainband b{color:#fff}.mainband .btn{margin-left:8px}
@@ -254,7 +279,7 @@ footer b{color:var(--mut)}
 @media(max-width:560px){.chips.g16{grid-template-columns:repeat(8,minmax(0,1fr))}.chips.grid .chip{padding:5px 0}.wrap{padding:12px 10px 28px}.pill{white-space:normal}.top>.pill:first-of-type{flex:1 1 100%}.tiles6{grid-template-columns:repeat(2,minmax(0,1fr))}#stage{height:180px}
 .mixrow{grid-template-columns:1fr;gap:5px}.mixrow .op{text-align:left}.top .tag{display:none}.brand h1{font-size:14.5px}.flagwrap{width:26px;height:26px}.big{font-size:28px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#out.flash::before{display:none}}
-/* Jack n Rose light theme (0.3.9): the colours of jacknrose.co.uk. Overrides the dark-theme literals above. */
+/* Jack n Rose light theme (0.4.0): the colours of jacknrose.co.uk. Overrides the dark-theme literals above. */
 body{background:radial-gradient(1100px 600px at 80% -10%,rgba(184,58,87,.07),transparent 60%),var(--bg)}
 body::before{display:none}
 .hex .r1{stroke:rgba(184,58,87,.35)}.hex .r2{stroke:rgba(184,58,87,.6)}
@@ -309,7 +334,7 @@ pre{background:var(--bg);color:#43393d}
 <header class="top">
   <div class="brand">
     <span class="flagwrap" id="flagwrap"><svg class="flag" id="flag" viewBox="0 0 60 60" role="img" aria-label="Rose, AI assistant: this page was made with AI assistance"><title>AI-assisted · Rose</title><defs><clipPath id="fc"><circle cx="30" cy="30" r="30"/></clipPath><radialGradient id="fg" cx="32%" cy="26%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#1b2445" stop-opacity=".18"/></radialGradient></defs><g clip-path="url(#fc)"><rect width="60" height="60" fill="#2d4275"/><path class="fp f-sa" d="M30 30L-4 -4" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sa" d="M30 30L64 -4" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sa" d="M30 30L64 64" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sa" d="M30 30L-4 64" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sp" d="M30 30L-4 -4" stroke="#d04a68" stroke-width="4"/><path class="fp f-sp" d="M30 30L64 -4" stroke="#d04a68" stroke-width="4"/><path class="fp f-sp" d="M30 30L64 64" stroke="#d04a68" stroke-width="4"/><path class="fp f-sp" d="M30 30L-4 64" stroke="#d04a68" stroke-width="4"/><path class="fp f-gw" d="M30 30L30 -4" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gw" d="M30 30L64 30" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gw" d="M30 30L30 64" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gw" d="M30 30L-4 30" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gr" d="M30 30L30 -4" stroke="#d04a68" stroke-width="10"/><path class="fp f-gr" d="M30 30L64 30" stroke="#d04a68" stroke-width="10"/><path class="fp f-gr" d="M30 30L30 64" stroke="#d04a68" stroke-width="10"/><path class="fp f-gr" d="M30 30L-4 30" stroke="#d04a68" stroke-width="10"/><circle cx="30" cy="30" r="30" fill="url(#fg)"/></g><circle cx="30" cy="30" r="29.4" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1.2"/></svg></span>
-    <div><h1>Zcash wallet generator · offline</h1><!--MN--><small>ChloHen TNWG v0.3.9 · <b class="preview">MAINNET PREVIEW · for testing only</b> · Zcash <span class="netname">Testnet</span> · runs only in this page</small><!--/MN--><!--TN--><small>ChloHen TNWG v0.3.9 · Zcash Testnet · runs only in this page</small><!--/TN--></div>
+    <div><h1>Zcash wallet generator · offline</h1><!--MN--><small>ChloHen TNWG v0.4.0 · <b class="preview">MAINNET PREVIEW · for testing only</b> · Zcash <span class="netname">Testnet</span> · runs only in this page</small><!--/MN--><!--TN--><small>ChloHen TNWG v0.4.0 · Zcash Testnet · runs only in this page</small><!--/TN--></div>
   </div>
   <span class="pill" id="status" role="status"><i class="dot"></i><span>Starting…</span></span>
   <!--MN--><div class="seg netsw" role="group" aria-label="Network"><button type="button" id="n-test" aria-pressed="true">Testnet</button><button type="button" id="n-main" aria-pressed="false">Mainnet</button></div><!--/MN--><!--TN--><span class="pill"><i class="dot acc"></i>Zcash Testnet</span><!--/TN-->
@@ -420,7 +445,8 @@ pre{background:var(--bg);color:#43393d}
         <div class="row"><button class="btn" type="button" id="b-gmine">Add mine</button><button class="btn" type="button" id="b-gcheck">Check codes</button><span class="msg" id="g-msg" role="status" aria-live="polite"></span></div>
         <div class="glist" id="g-list"></div>
       </div>
-    <div class="kofn"><div class="big" id="kofn-big">2 of 3</div><small>sections rebuild the wallet</small></div>
+    <div class="kofn"><div class="big" id="kofn-big">2 of 3</div><small id="kofn-cap">sections rebuild the wallet</small></div>
+    <p class="kofn-safety good" id="kofn-safety" role="status"></p>
     <div class="field"><span>Sections</span><div class="seg" role="group" aria-label="Sections" id="totals"></div></div>
     <div class="field"><span>Needed to rebuild</span><div class="seg" role="group" aria-label="Needed to rebuild" id="needs"></div></div>
     <div class="holders" id="holders"></div>
@@ -439,7 +465,7 @@ pre{background:var(--bg);color:#43393d}
   <div class="share" id="share-addr" aria-label="Share your receiving address"></div>
   <div class="files" id="files"></div>
   <div class="share sec" id="send-sec" aria-label="Send each section to its holder"></div>
-  <p class="hint">The public file holds viewing keys and addresses only. Send each section to its own holder, one private message each, never a group chat: one section alone opens nothing. Section messages go straight to your apps; they never pass through a web link.</p>
+  <p class="hint" id="sec-hint">The public file holds viewing keys and addresses only. Send each section to its own holder, one private message each, never a group chat: one section alone opens nothing. Section messages go straight to your apps; they never pass through a web link.</p>
 </section>
 <div class="grid two">
   <section class="card pad" aria-labelledby="h-mix">
@@ -486,12 +512,161 @@ TNWG.call({op: "rebuild", public, sections})</pre>
   </section>
 </div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
+<div id="cards" aria-hidden="true"></div>
 <footer>
-  <span><b>ChloHen TNWG 0.3.9</b> · keys from the official Zcash key library (zcash_keys), compiled into this page · no network, ever · <!--MN-->Testnet by default; Mainnet preview for testing, only after you confirm<!--/MN--><!--TN-->Testnet only<!--/TN--> · not independently audited · Apache-2.0 · <a href="https://jacknrose.co.uk/tnwg">jacknrose.co.uk/tnwg</a></span><span>To keep a copy, download the file from that page (or right-click its link and choose Save link as) and check its SHA-256. Don't use Save page as: browsers rewrite a page when they save it that way, so the hash will not match.</span>
+  <span><b>ChloHen TNWG 0.4.0</b> · keys from the official Zcash key library (zcash_keys), compiled into this page · no network, ever · <!--MN-->Testnet by default; Mainnet preview for testing, only after you confirm<!--/MN--><!--TN-->Testnet only<!--/TN--> · not independently audited · Apache-2.0 · <a href="https://jacknrose.co.uk/tnwg">jacknrose.co.uk/tnwg</a></span><span>To keep a copy, download the file from that page (or right-click its link and choose Save link as) and check its SHA-256. Don't use Save page as: browsers rewrite a page when they save it that way, so the hash will not match.</span>
 </footer>
 </div>
 <script>
 "use strict";
+const QR = (() => {
+  // --- GF(256), polynomial x^8 + x^4 + x^3 + x^2 + 1 (0x11d)
+  const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+  for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; }
+  for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+  const mul = (a, b) => (a && b ? EXP[LOG[a] + LOG[b]] : 0);
+  function rsGenerator(n) {           // coefficients of prod (x - a^i), i = 0..n-1, highest degree first, leading 1 dropped
+    let g = [1];
+    for (let i = 0; i < n; i++) {
+      const next = new Array(g.length + 1).fill(0);
+      for (let j = 0; j < g.length; j++) { next[j] ^= g[j]; next[j + 1] ^= mul(g[j], EXP[i]); }
+      g = next;
+    }
+    return g.slice(1);
+  }
+  function rsRemainder(data, gen) {
+    const res = new Array(gen.length).fill(0);
+    for (const b of data) {
+      const f = b ^ res.shift(); res.push(0);
+      for (let i = 0; i < gen.length; i++) res[i] ^= mul(gen[i], f);
+    }
+    return res;
+  }
+  // --- spec tables (ISO/IEC 18004 table 9): error-correction codewords per block and number of blocks, index [ecl][version]
+  const ECL = { L: 0, M: 1, Q: 2, H: 3 }, FORMAT_ECL = [1, 0, 3, 2];
+  const EC_PER_BLOCK = [
+    [0, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+    [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28],
+    [0, 13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30, 28, 30, 30, 30, 30, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+    [0, 17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28, 30, 24, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30]];
+  const BLOCKS = [
+    [0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25],
+    [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49],
+    [0, 1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20, 23, 23, 25, 27, 29, 34, 34, 35, 38, 40, 43, 45, 48, 51, 53, 56, 59, 62, 65, 68],
+    [0, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81]];
+  const alignPositions = (v) => {
+    if (v === 1) return [];
+    const n = Math.floor(v / 7) + 2, size = v * 4 + 17;
+    const step = v === 32 ? 26 : Math.ceil((size - 13) / (n * 2 - 2)) * 2;
+    const pos = [6];
+    for (let i = n - 2, p = size - 7; i >= 0; i--, p -= step) pos.splice(1, 0, p);
+    return pos;
+  };
+  function rawDataModules(v) {          // modules left for data and error correction after the function patterns
+    let r = (16 * v + 128) * v + 64;
+    if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; }
+    return r;
+  }
+  const dataCodewords = (v, e) => Math.floor(rawDataModules(v) / 8) - EC_PER_BLOCK[e][v] * BLOCKS[e][v];
+  const bch = (value, poly, bits) => { let r = value << bits; const top = 31 - Math.clz32(poly); for (let i = 31 - Math.clz32(r); i >= top; i--) if (r >> i & 1) r ^= poly << (i - top); return (value << bits) | r; };
+
+  function encode(bytes, minEcl = "M") {
+    // smallest version that fits at the asked level; then the strongest level that still fits that version
+    let v, e = ECL[minEcl];
+    for (v = 1; v <= 40; v++) {
+      const cc = v < 10 ? 8 : 16;
+      if (4 + cc + bytes.length * 8 <= dataCodewords(v, e) * 8) break;
+    }
+    if (v > 41 - 1 && 4 + 16 + bytes.length * 8 > dataCodewords(40, e) * 8) throw new Error("too much data for one QR code");
+    for (const up of [ECL.M, ECL.Q, ECL.H]) if (up > e && 4 + (v < 10 ? 8 : 16) + bytes.length * 8 <= dataCodewords(v, up) * 8) e = up;
+    // data bit stream: byte mode 0100, count, bytes, terminator, pad
+    const bits = [], put = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push(val >> i & 1); };
+    put(4, 4); put(bytes.length, v < 10 ? 8 : 16); for (const b of bytes) put(b, 8);
+    const cap = dataCodewords(v, e) * 8;
+    put(0, Math.min(4, cap - bits.length)); while (bits.length % 8) bits.push(0);
+    for (let pad = 0xec; bits.length < cap; pad ^= 0xec ^ 0x11) put(pad, 8);
+    const data = []; for (let i = 0; i < bits.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b = b << 1 | bits[i + j]; data.push(b); }
+    // split into blocks, add error correction, interleave
+    const nb = BLOCKS[e][v], ecn = EC_PER_BLOCK[e][v], total = Math.floor(rawDataModules(v) / 8);
+    const shortLen = Math.floor(total / nb), numShort = nb - total % nb, gen = rsGenerator(ecn);
+    const blocks = []; let k = 0;
+    for (let i = 0; i < nb; i++) {
+      const dl = shortLen - ecn + (i < numShort ? 0 : 1), d = data.slice(k, k + dl); k += dl;
+      blocks.push({ d, ec: rsRemainder(d, gen) });
+    }
+    const out = [];
+    for (let i = 0; i <= shortLen - ecn; i++) for (const b of blocks) if (i < b.d.length) out.push(b.d[i]);
+    for (let i = 0; i < ecn; i++) for (const b of blocks) out.push(b.ec[i]);
+    // matrix
+    const size = v * 4 + 17, mod = new Uint8Array(size * size), fn = new Uint8Array(size * size);
+    const set = (x, y, dark) => { mod[y * size + x] = dark ? 1 : 0; fn[y * size + x] = 1; };
+    for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = cx + dx, y = cy + dy; if (x < 0 || y < 0 || x >= size || y >= size) continue; const d = Math.max(Math.abs(dx), Math.abs(dy)); set(x, y, d !== 2 && d !== 4); } };
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    const ap = alignPositions(v);
+    for (const ay of ap) for (const ax of ap) {
+      if ((ax === 6 && ay === 6) || (ax === 6 && ay === size - 7) || (ax === size - 7 && ay === 6)) continue;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }
+    const drawFormat = (mask) => {
+      const f = bch(FORMAT_ECL[e] << 3 | mask, 0x537, 10) ^ 0x5412, b = (i) => (f >> i & 1) === 1;
+      for (let i = 0; i <= 5; i++) set(8, i, b(i));
+      set(8, 7, b(6)); set(8, 8, b(7)); set(7, 8, b(8));
+      for (let i = 9; i < 15; i++) set(14 - i, 8, b(i));
+      for (let i = 0; i < 8; i++) set(size - 1 - i, 8, b(i));
+      for (let i = 8; i < 15; i++) set(8, size - 15 + i, b(i));
+      set(8, size - 8, true);                            // the dark module
+    };
+    drawFormat(0);
+    if (v >= 7) {
+      const vb = bch(v, 0x1f25, 12);
+      for (let i = 0; i < 18; i++) { const d = (vb >> i & 1) === 1, a = size - 11 + i % 3, c = Math.floor(i / 3); set(a, c, d); set(c, a, d); }
+    }
+    // place data, zigzag from the bottom-right, skipping the timing column
+    let bi = 0; const nbits = out.length * 8;
+    for (let right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) {
+        const x = right - j, upward = ((right + 1) & 2) === 0, y = upward ? size - 1 - vert : vert;
+        if (fn[y * size + x]) continue;
+        if (bi < nbits) mod[y * size + x] = out[bi >> 3] >> (7 - (bi & 7)) & 1;
+        bi++;
+      }
+    }
+    const MASKS = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x) => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+      (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0,
+      (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+    const applyMask = (m) => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fn[y * size + x] && MASKS[m](x, y)) mod[y * size + x] ^= 1; };
+    const penalty = () => {
+      let p = 0; const at = (x, y) => mod[y * size + x];
+      for (let pass = 0; pass < 2; pass++) for (let a = 0; a < size; a++) {
+        let run = 1, hist = [];
+        for (let b = 1; b <= size; b++) {
+          const cur = b < size ? (pass ? at(a, b) : at(b, a)) : -1, prev = pass ? at(a, b - 1) : at(b - 1, a);
+          if (cur === prev) run++; else { if (run >= 5) p += run - 2; hist.push([prev, run]); run = 1; }
+        }
+        // finder-like 1:1:3:1:1 runs with 4 light modules on a side
+        for (let i = 2; i + 2 < hist.length; i++) {
+          const [c, n] = hist[i];
+          if (c !== 1 || n % 3) continue; const u = n / 3;
+          if (hist[i - 1][1] === u && hist[i + 1][1] === u && hist[i - 2][1] === u && hist[i + 2][1] === u && hist[i - 2][0] === 1 && hist[i + 2][0] === 1) {
+            const before = i - 3 < 0 ? 4 * u : hist[i - 3][0] === 0 ? hist[i - 3][1] : 0, after = i + 3 >= hist.length ? 4 * u : hist[i + 3][0] === 0 ? hist[i + 3][1] : 0;
+            if (before >= 4 * u || after >= 4 * u) p += 40;
+          }
+        }
+      }
+      for (let y = 0; y < size - 1; y++) for (let x = 0; x < size - 1; x++) { const c = at(x, y); if (c === at(x + 1, y) && c === at(x, y + 1) && c === at(x + 1, y + 1)) p += 3; }
+      let dark = 0; for (const m of mod) dark += m;
+      p += Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+      return p;
+    };
+    let best = 0, bestP = Infinity;
+    for (let m = 0; m < 8; m++) { applyMask(m); drawFormat(m); const p = penalty(); if (p < bestP) { bestP = p; best = m; } applyMask(m); }
+    applyMask(best); drawFormat(best);
+    return { size, modules: mod, version: v, ecl: "LMQH"[e] };
+  }
+  return { encode };
+})();
 (() => {
   const WASM_B64 = "/*WASM_B64*/";
   const $ = (id) => document.getElementById(id);
@@ -946,17 +1121,23 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
   /* ---------- sections ---------- */
   function sectionsUI() {
     const T = $("totals"), N = $("needs"); T.replaceChildren(); N.replaceChildren();
-    for (let i = 2; i <= 7; i++) { const b = document.createElement("button"); b.type = "button"; b.textContent = i; b.setAttribute("aria-pressed", String(i === total)); b.onclick = () => setSections(i, Math.min(need, i)); T.append(b); }
-    for (let i = 2; i <= total; i++) { const b = document.createElement("button"); b.type = "button"; b.textContent = i; b.setAttribute("aria-pressed", String(i === need)); b.onclick = () => setSections(total, i); N.append(b); }
+    for (let i = 1; i <= 7; i++) { const b = document.createElement("button"); b.type = "button"; b.textContent = i === 1 ? "1 · no split" : i; b.setAttribute("aria-pressed", String(i === total));
+      if (i === 1) b.title = "No split: one copy, no spare. Not recommended.";
+      b.onclick = () => setSections(i, i === 1 ? 1 : Math.max(2, Math.min(need, i))); T.append(b); }
+    for (let i = total === 1 ? 1 : 2; i <= total; i++) { const b = document.createElement("button"); b.type = "button"; b.textContent = i; b.setAttribute("aria-pressed", String(i === need)); b.onclick = () => setSections(total, i); N.append(b); }
     const box = $("holders"), old = [...box.querySelectorAll("input")].map((x) => x.value); box.replaceChildren();
     for (let i = 1; i <= total; i++) {
       const l = document.createElement("label"); const inp = document.createElement("input"); inp.type = "text"; inp.maxLength = 40; inp.placeholder = "Holder (optional)"; inp.value = old[i - 1] || "";
       inp.addEventListener("input", () => clearMade("You changed a holder's name, so the files shown before are cleared. Make the wallet again."));
       l.append(`Section ${i}`, inp); box.append(l);
     }
-    $("kofn-big").textContent = `${need} of ${total}`; $("t-kofn").innerHTML = `${need}<small>of ${total}</small>`;
+    $("kofn-big").textContent = `${need} of ${total}`; $("kofn-cap").textContent = total === 1 ? "no split" : "sections rebuild the wallet";
+    const sf = $("kofn-safety"), spare = total - need;
+    if (total === 1) { sf.className = "kofn-safety low"; sf.textContent = "Backup safety: low (not recommended). One copy, no spare: lose it and the wallet is gone, and anyone who sees it controls the wallet."; }
+    else if (!spare) { sf.className = "kofn-safety fair"; sf.textContent = `Backup safety: fair. No spare: losing any one section loses the wallet.`; }
+    else { sf.className = "kofn-safety good"; sf.textContent = `Backup safety: good. Survives losing ${spare} section${spare === 1 ? "" : "s"}; any ${need} together open it, fewer reveal nothing.`; } $("t-kofn").innerHTML = `${need}<small>of ${total}</small>`;
   }
-  function setSections(t, n) { const t2 = Math.max(2, Math.min(7, t | 0)), n2 = Math.max(2, Math.min(t2, n | 0));
+  function setSections(t, n) { const t2 = Math.max(1, Math.min(7, t | 0)), n2 = t2 === 1 ? 1 : Math.max(2, Math.min(t2, n | 0));
     if (made && (t2 !== total || n2 !== need)) clearMade("You changed the sections, so the files shown before are cleared. Make the wallet again.");
     total = t2; need = n2; sectionsUI(); state(); return { total, need }; }
 
@@ -1012,7 +1193,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
   function addrBody(rows, fp) {   // the text of a saved address file: every address in the block, nothing secret
     return `Zcash ${NETW()} wallet addresses (one wallet: they all reach the same funds)\n\n`
       + rows.map(([label, text]) => `${label}\n${text}\n`).join("\n")
-      + `\nSeed fingerprint (public): ${fp || "-"}\n${net === "mainnet" ? "MAINNET addresses: they receive real ZEC. Check them in your wallet before anyone sends to them." : "Testnet only: never send real ZEC to them."} No keys in this file.\nMade offline with ChloHen TNWG 0.3.9: ${TOOL}\n`;
+      + `\nSeed fingerprint (public): ${fp || "-"}\n${net === "mainnet" ? "MAINNET addresses: they receive real ZEC. Check them in your wallet before anyone sends to them." : "Testnet only: never send real ZEC to them."} No keys in this file.\nMade offline with ChloHen TNWG 0.4.0: ${TOOL}\n`;
   }
   function addrRow(box, label, text, file, fp) {
     const d = document.createElement("div"); d.className = "addr";
@@ -1021,7 +1202,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     const acts = document.createElement("div"); acts.className = "acts"; acts.append(copyBtn(text));
     if (!file) { d.append(t, acts); box.append(d); return; }   // in a block: the block's own Save button saves all its addresses
     const sv = document.createElement("button"); sv.type = "button"; sv.className = "btn"; sv.textContent = "Save"; sv.title = `Saves ${file}: this address only, nothing secret`;
-    const body = `Zcash ${NETW()}: ${label}\n${text}\n\nSeed fingerprint (public): ${fp || "-"}\n${net === "mainnet" ? "MAINNET address: it receives real ZEC. Check it in your wallet before anyone sends to it." : "Testnet only: never send real ZEC to it."} No keys in this file.\nMade offline with ChloHen TNWG 0.3.9: ${TOOL}\n`;
+    const body = `Zcash ${NETW()}: ${label}\n${text}\n\nSeed fingerprint (public): ${fp || "-"}\n${net === "mainnet" ? "MAINNET address: it receives real ZEC. Check it in your wallet before anyone sends to it." : "Testnet only: never send real ZEC to it."} No keys in this file.\nMade offline with ChloHen TNWG 0.4.0: ${TOOL}\n`;
     sv.onclick = () => saveText(file, body, sv); acts.append(sv);
     d.append(t, acts); box.append(d);
   }
@@ -1062,15 +1243,20 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     if (r.error) { m.className = "msg bad"; m.textContent = r.message; document.body.dataset.state = "error"; return r; }
     made = r; m.className = "msg ok"; m.textContent = "Made. Save every file below."; rose(4200);
     const out = $("out"); out.hidden = false; out.classList.remove("flash"); void out.offsetWidth; out.classList.add("flash");
-    $("out-msg").textContent = `Any ${need} of the ${total} sections rebuild it · fingerprint ${r.public.seed_fingerprint.slice(0, 16)}…`;
+    $("out-msg").textContent = (total === 1 ? "No split: one section, as powerful as the 24 words" : `Any ${need} of the ${total} sections rebuild it`) + ` · fingerprint ${r.public.seed_fingerprint.slice(0, 16)}…`;
+    $("sec-hint").textContent = total === 1 ? "No split: the one section (and the 24 words) alone controls this wallet. Keep it like cash, never send it in a message, and keep the public file too." : "The public file holds viewing keys and addresses only. Send each section to its own holder, one private message each, never a group chat: one section alone opens nothing. Section messages go straight to your apps; they never pass through a web link.";
     showAddrs($("addrs"), r.public.addresses, r.public.transparent_index0, r.public.seed_fingerprint);
     const fn = (part) => (net === "mainnet" ? `tnwg-MAINNET.${part}.json` : `tnwg.${part}.json`);   // Mainnet files say so in their names too
     const files = $("files"); files.replaceChildren(download(fn("public"), r.public));
     for (const s of r.sections) files.append(download(fn(`section-${s.x}`), s));
     const pubCopy = document.createElement("button"); pubCopy.type = "button"; pubCopy.className = "btn"; pubCopy.textContent = "Copy public file";
     pubCopy.onclick = () => copy(JSON.stringify(r.public, null, 1), pubCopy); files.append(pubCopy);
+    const pr = document.createElement("button"); pr.type = "button"; pr.className = "btn"; pr.id = "b-cards"; pr.textContent = "Print backup cards";
+    pr.title = "One page per section, plus a public card, each with a QR code. Nothing is sent anywhere.";
+    pr.onclick = () => printCards(); files.append(pr);
+    const pn = document.createElement("p"); pn.className = "hint cards-note"; pn.textContent = "Print backup cards: one page per section (secret) and one public page, each with a QR code. Use a printer connected to this device: a network or cloud printer, or a PDF saved to the cloud, can keep a copy."; files.append(pn);
     let pick = r.sections[0];
-    const secText = () => `ChloHen TNWG section ${pick.x} of ${total}${pick.holder ? " for " + pick.holder : ""} (Zcash ${NETW()}${net === "mainnet" ? ": real ZEC" : ""}). Any ${need} sections rebuild the wallet; this one alone opens nothing.\nKeep it secret. Save the text below as ${net === "mainnet" ? "tnwg-MAINNET" : "tnwg"}.section-${pick.x}.json, or paste it into ${TOOL} to rebuild.\n\n${JSON.stringify(pick, null, 1)}`;
+    const secText = () => `ChloHen TNWG section ${pick.x} of ${total}${pick.holder ? " for " + pick.holder : ""} (Zcash ${NETW()}${net === "mainnet" ? ": real ZEC" : ""}). ${total === 1 ? "No split: this one section alone controls the wallet." : `Any ${need} sections rebuild the wallet; this one alone opens nothing.`}\nKeep it secret. Save the text below as ${net === "mainnet" ? "tnwg-MAINNET" : "tnwg"}.section-${pick.x}.json, or paste it into ${TOOL} to rebuild.\n\n${JSON.stringify(pick, null, 1)}`;
     const ss = $("send-sec"); secretBar(ss, "Send section", secText, () => `Your TNWG backup section ${pick.x} (secret)`);
     const pk = document.createElement("span"); pk.className = "secpick"; pk.setAttribute("role", "group"); pk.setAttribute("aria-label", "Which section");
     for (const s of r.sections) { const b = document.createElement("button"); b.type = "button"; b.dataset.x = s.x; b.textContent = `${s.x}${s.holder ? " · " + s.holder : ""}`; b.setAttribute("aria-pressed", String(s === pick));
@@ -1083,6 +1269,64 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     if (mode !== "phrase" && mode !== "group") sysUsed = true;   // the next wallet starts from fresh randomness (drawn on the next change)
     document.body.dataset.state = "made"; state();
     return { public: r.public, sections: r.sections };
+  }
+  /* ---------- printable backup cards ---------- */
+  const E = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  function qrSvg(text, ecl) {
+    let q; try { q = QR.encode(new TextEncoder().encode(text), ecl); } catch (e) { return null; }
+    const s = q.size, NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", `0 0 ${s + 8} ${s + 8}`); svg.setAttribute("class", "qr"); svg.setAttribute("shape-rendering", "crispEdges");
+    svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "QR code"); svg.dataset.version = q.version; svg.dataset.ecl = q.ecl;
+    const bg = document.createElementNS(NS, "rect"); bg.setAttribute("width", s + 8); bg.setAttribute("height", s + 8); bg.setAttribute("fill", "#fff");
+    let d = ""; for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) if (q.modules[y * s + x]) d += `M${x + 4} ${y + 4}h1v1h-1z`;
+    const path = document.createElementNS(NS, "path"); path.setAttribute("d", d); path.setAttribute("fill", "#000");
+    svg.append(bg, path); return svg;
+  }
+  function buildCards() {
+    if (!made) return { error: "not-made", message: "Make a wallet first." };
+    const r = made, pub = r.public, main = net === "mainnet", box = $("cards"), fp = pub.seed_fingerprint, one = pub.total === 1;
+    const fname = (part) => `${main ? "tnwg-MAINNET" : "tnwg"}.${part}.json`, when = new Date(pub.created * 1000).toISOString().slice(0, 10);
+    const netLine = () => E("p", "net" + (main ? " main" : ""), main ? "Zcash MAINNET: real ZEC" : "Zcash Testnet: test coins only (TAZ), no value");
+    const meta = () => E("p", "meta", `Wallet fingerprint ${fp.slice(0, 16)} · made ${when} · ChloHen TNWG 0.4.0`);
+    if (box.parentElement !== document.body) document.body.append(box);   // printing shows only the body's #cards
+    box.replaceChildren();
+    let words = null;
+    if (one) { const w = call({ op: "rebuild", public: pub, sections: r.sections.slice(0, 1), phrase: true }); if (!w.error) words = w.phrase.split(" "); }
+    for (const s of r.sections) {
+      const c = E("section", "pcard"), q = qrSvg(JSON.stringify(s), "M");
+      if (q) c.append(q);
+      c.append(E("h2", "", one ? "Wallet backup card (no split)" : `Backup section ${s.x} of ${pub.total}`), netLine(),
+        E("p", "secret", one ? "SECRET: this card alone controls the wallet. Anyone who sees it can take the funds." : `SECRET: keep it apart from the other sections. Any ${pub.need} sections rebuild the wallet; this one alone opens nothing.`));
+      if (s.holder) c.append(E("p", "", `Holder: ${s.holder}`));
+      c.append(meta());
+      if (words) { const g = E("div", "w24"); for (const w of words) g.append(E("span", "", w)); c.append(E("h3", "", "The 24 words (no extra passphrase)"), g); }
+      c.append(E("h3", "", "Section text (the QR code holds exactly this)"), E("pre", "", JSON.stringify(s)));
+      const ol = E("ol"), steps = one
+        ? ["Any Zcash wallet: import the 24 words, with no extra passphrase.", `Or ChloHen TNWG (${TOOL}): save the section text as ${fname("section-1")}, then use “Check or rebuild a wallet” with the public file from the public card.`]
+        : [`Gather any ${pub.need} section cards and the public card.`, `Scan each QR code (or type the text) and save it as a file: ${fname("section-N")} for each section and ${fname("public")} for the public card.`, `Open ChloHen TNWG offline (${TOOL}), choose “Check or rebuild a wallet” and pick the files. Every section is checked against the public file.`];
+      for (const st of steps) ol.append(E("li", "", st));
+      c.append(E("h3", "", "To rebuild the wallet"), ol);
+      box.append(c);
+    }
+    const pc = E("section", "pcard pub"), json = JSON.stringify(pub), a0 = pub.addresses[0];
+    pc.append(E("h2", "", "Public card: addresses and the public file"), netLine(),
+      E("p", "", "Not secret, but private: it holds viewing keys and addresses, so anyone with it can see the balance and payments, but cannot spend. It is needed, together with the sections, to rebuild the wallet."), meta(),
+      E("h3", "", `Receiving address (unified, index ${a0.index})`), E("p", "addr1", a0.unified));
+    if (a0.transparent) pc.append(E("h3", "", `Transparent address, index ${a0.index}`), E("p", "addr1", a0.transparent));
+    const pq = qrSvg(json, "L");
+    if (pq) pc.append(E("h3", "", `The public file (scan and save as ${fname("public")})`), pq);
+    else pc.append(E("p", "secret", `The public file is too large for one QR code: keep ${fname("public")} as a file, or type the text below.`));
+    pc.append(E("pre", "small", json));
+    box.append(pc);
+    return { cards: box.children.length, sections: r.sections.length, publicQr: !!pq };
+  }
+  function printCards() {
+    const r = buildCards(); if (r.error) return r;
+    document.body.classList.add("cards-print");
+    const done = () => { document.body.classList.remove("cards-print"); $("cards").replaceChildren(); removeEventListener("afterprint", done); };
+    addEventListener("afterprint", done);
+    window.print();
+    return r;
   }
   function togglePhrase() {
     const b = $("b-phrase"), on = b.getAttribute("aria-checked") !== "true";
@@ -1170,7 +1414,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     const s = { mode, ready: !!ready(), throws: mode === "phrase" ? null : values().slice(), record: mode === "phrase" || !thrown() ? null : lastRec,
       network: net, sides: mode === "phrase" ? null : sidesOf(kind()),
       held: mode === "phrase" || typed ? [] : [...HOLD[kind()]].sort((a, b) => a - b),
-      fingerprint: lastFp, sections: { total, need }, made: !!made, version: "0.3.9",
+      fingerprint: lastFp, sections: { total, need }, made: !!made, version: "0.4.0",
       check: lastReport ? { tests: lastReport.tests, warnings: lastReport.warnings } : null,
       group: mode === "group" ? { throwing: gkind, my_commit_code: myPart ? myPart.commit : null, codes_ok: !!(cer && cer.ok), people: cer ? cer.people : 0 } : null };
     if (document.body.dataset.state !== "made" && document.body.dataset.state !== "error") document.body.dataset.state = W ? "ready" : "loading";
@@ -1219,7 +1463,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
         + w.map((x, i) => `${String(i + 1).padStart(2, " ")}. ${x}`).join("\n") + `\n\n${w.join(" ")}\n\n`
         + `Seed fingerprint (public): ${fp}\nNo extra BIP 39 passphrase (25th word): leave that empty when you import.\n`
         + `${net === "mainnet" ? "MAINNET." : "Testnet only."} Keep this file offline, then delete it once the words are written down; the ChloHen sections are the backup.\n`
-        + `Made offline with ChloHen TNWG 0.3.9: ${TOOL}\n`);
+        + `Made offline with ChloHen TNWG 0.4.0: ${TOOL}\n`);
       toast("Saved. The file holds the secret words: keep it offline and delete it when you are done.");
     };
     $("b-reveal").onclick = () => { const b = $("b-reveal"); b.setAttribute("aria-checked", String(b.getAttribute("aria-checked") !== "true")); setReveal(); };
@@ -1261,8 +1505,8 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     });
     cv.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); roll(); } });
     addEventListener("resize", () => paint());
-    window.TNWG = Object.freeze({ version: "0.3.9", mainnetBuild: MAINNET_BUILD, call: (req) => call(req), state, setMode, setNetwork, setSides, setThrows, roll, reset, hold, setCount, setPhrase: (p) => { setMode("phrase"); $("phrase").value = String(p || ""); return checkPhrase(); },
-      check: () => (mode === "phrase" ? checkPhrase() : mode === "group" ? checkCodes() : state()), setSections, make,
+    window.TNWG = Object.freeze({ version: "0.4.0", mainnetBuild: MAINNET_BUILD, call: (req) => call(req), state, setMode, setNetwork, setSides, setThrows, roll, reset, hold, setCount, setPhrase: (p) => { setMode("phrase"); $("phrase").value = String(p || ""); return checkPhrase(); },
+      check: () => (mode === "phrase" ? checkPhrase() : mode === "group" ? checkCodes() : state()), setSections, make, cards: () => buildCards(), printCards: () => printCards(),
       group: Object.freeze({ throwWith: (k) => { if (!["dice", "coins", "spin"].includes(k)) throw new Error("dice, coins or spin"); setMode("group"); groupKind(k); return state(); },
         myCodes: (name) => makePart(name),
         codes: (commits, reveals) => { setMode("group"); $("g-commits").value = [].concat(commits || []).join("\n"); $("g-reveals").value = [].concat(reveals || []).join("\n"); return checkCodes(); } }) });

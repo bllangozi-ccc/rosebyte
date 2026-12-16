@@ -181,7 +181,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
           sorted(saved) == ["tnwg.public.json", "tnwg.section-1.json", "tnwg.section-2.json", "tnwg.section-3.json"])
     pub = json.load(open(saved["tnwg.public.json"]))
     check("holder name and randomness recorded", pub["holders"].get("1") == "Alice" and pub["randomness"]["dice"] == "d6"
-          and pub["tool"].startswith("chlohen-tnwg-web 0.3.9"))
+          and pub["tool"].startswith("chlohen-tnwg-web 0.4.0"))
     r = tnwg("derive", saved["tnwg.public.json"], saved["tnwg.section-2.json"], saved["tnwg.section-3.json"], "--count", "2")
     check("tnwg.py rebuilds the browser wallet from sections 2+3",
           r.returncode == 0 and json.loads(r.stdout)["addresses"] == pub["addresses"])
@@ -587,6 +587,75 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
         mn.reload(); wait(mn, "document.body.dataset.state === 'ready'")
         check("reloading opens on Testnet again", mn.evaluate("TNWG.state().network") == "testnet" and mn.is_hidden("#mainband"))
         mn.close()
+
+    # ---------- 0.4.0: backup safety, 1 of 1 (no split), printable cards with QR codes ----------
+    import numpy as np, zxingcpp
+    from PIL import Image
+    import io
+    cq = b.new_page(); cq.on("pageerror", lambda e: errors.append(str(e))); cq_reqs = []; cq.on("request", lambda r: cq_reqs.append(r.url)); ready(cq)
+    cq.click("#totals button:has-text('2') >> nth=0"); cq.click("#needs button:has-text('2')")
+    s22 = cq.inner_text("#kofn-safety"); cq.click("#totals button:has-text('3')")
+    s23 = cq.inner_text("#kofn-safety")
+    check("backup safety: 2 of 2 is fair (no spare), 2 of 3 is good (one spare)", s22.startswith("Backup safety: fair") and s23.startswith("Backup safety: good") and "1 section" in s23)
+    cq.click("#totals button:has-text('1 · no split')")
+    st1 = cq.inner_text("#kofn-safety")
+    check("1 · no split: 1 of 1, marked low and not recommended, needs offers only 1",
+          cq.inner_text("#kofn-big") == "1 of 1" and "low (not recommended)" in st1 and cq.locator("#needs button").count() == 1
+          and "low" in cq.get_attribute("#kofn-safety", "class"))
+    cq.click("#b-roll"); settle(cq); cq.click("#b-make"); wait(cq, "document.querySelectorAll('#files a').length > 0")
+    one = {}
+    for el in cq.query_selector_all("#files a"):
+        with cq.expect_download() as dl:
+            el.click()
+        f = os.path.join(d, "one-" + dl.value.suggested_filename); dl.value.save_as(f); one[dl.value.suggested_filename] = f
+    pub1 = json.load(open(one["tnwg.public.json"]))
+    check("1 of 1 makes a public file and one section; the page says it is as powerful as the 24 words",
+          sorted(one) == ["tnwg.public.json", "tnwg.section-1.json"] and pub1["need"] == 1 and pub1["total"] == 1
+          and "No split" in cq.inner_text("#out-msg") and "alone controls this wallet" in cq.inner_text("#sec-hint"))
+    r1 = tnwg("derive", one["tnwg.public.json"], one["tnwg.section-1.json"])
+    check("tnwg.py rebuilds a 1-of-1 wallet from its public file and its one section", r1.returncode == 0 and json.loads(r1.stdout)["ufvk"] == pub1["ufvk"])
+    cq.click("#b-phrase"); w1 = " ".join(cq.evaluate("[...document.querySelectorAll('#words span')].map(s => s.textContent)"))
+    # cards: stub the print dialog, then check what would print
+    cq.evaluate("window.print = () => { window.__printed = (window.__printed || 0) + 1; }; 0")   # returns 0: an evaluated function would be called
+    cq.click("#b-cards")
+    info = cq.evaluate("""() => ({ printed: window.__printed, cls: document.body.className, n: document.querySelectorAll('#cards .pcard').length,
+        pre: [...document.querySelectorAll('#cards .pcard pre')].map(p => p.textContent), words: [...document.querySelectorAll('#cards .w24 span')].map(s => s.textContent).join(' '),
+        secret: document.querySelector('#cards .pcard .secret').textContent })""")
+    sec1 = json.load(open(one["tnwg.section-1.json"]))
+    check("cards (1 of 1): print asked once; one section card + one public card; texts are exactly the files; the 24 words match",
+          info["printed"] == 1 and "cards-print" in info["cls"] and info["n"] == 2 and json.loads(info["pre"][0]) == sec1
+          and json.loads(info["pre"][1]) == pub1 and info["words"].split() == w1.split() and len(w1.split()) == 24)
+    check("cards (1 of 1): the card says it alone controls the wallet", "alone controls the wallet" in info["secret"])
+    def decode_card(page, i):
+        page.evaluate("document.body.classList.add('cards-print')"); page.emulate_media(media="print")
+        png = page.locator("#cards .pcard >> nth=%d" % i).locator("svg.qr").screenshot()
+        page.emulate_media(media="screen"); page.evaluate("document.body.classList.remove('cards-print')")
+        img = np.array(Image.open(io.BytesIO(png)).convert("L"))
+        res = zxingcpp.read_barcodes(img, formats=zxingcpp.BarcodeFormat.QRCode)
+        return res[0].text if res else None
+    q0 = decode_card(cq, 0); qp = decode_card(cq, 1)
+    check("cards: the section QR code decodes to exactly the section file", q0 is not None and json.loads(q0) == sec1)
+    check("cards: the public QR code decodes to exactly the public file", qp is not None and json.loads(qp) == pub1)
+    cq.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    check("cards: removed from the page when printing ends", cq.evaluate("document.querySelectorAll('#cards *').length === 0 && !document.body.classList.contains('cards-print')"))
+    # 2 of 3 cards with holders, plus the screen view is untouched
+    cq.click("#totals button:has-text('3')"); cq.fill("#holders input >> nth=0", "Alice"); cq.fill("#holders input >> nth=2", "Carol")
+    cq.click("#b-roll"); settle(cq); cq.click("#b-make"); wait(cq, "document.querySelectorAll('#files a').length > 0")
+    made3 = cq.evaluate("TNWG.cards()")
+    secs = cq.evaluate("[...document.querySelectorAll('#cards .pcard pre')].map(p => JSON.parse(p.textContent))")
+    pub3 = secs[-1]
+    check("cards (2 of 3): three section cards and a public card, holders named, each says 'any 2 rebuild'",
+          made3["cards"] == 4 and [s["x"] for s in secs[:3]] == [1, 2, 3] and secs[0]["holder"] == "Alice" and secs[2]["holder"] == "Carol"
+          and cq.evaluate("[...document.querySelectorAll('#cards .pcard .secret')].slice(0,3).every(e => e.textContent.includes('Any 2 sections rebuild'))"))
+    dq = [decode_card(cq, i) for i in range(4)]
+    check("cards (2 of 3): every QR code decodes to exactly its card's text", all(q is not None and json.loads(q) == s for q, s in zip(dq, secs)))
+    check("cards: hidden on screen; nothing left the computer", cq.is_hidden("#cards") and all(u.startswith("http://127.0.0.1:8765/") or u.startswith("blob:") or u.startswith("data:") for u in cq_reqs))
+    if MN:
+        cq.evaluate("TNWG.setNetwork('mainnet', {acceptUnaudited: true})"); cq.click("#b-roll"); settle(cq); cq.click("#b-make"); wait(cq, "document.querySelectorAll('#files a').length > 0")
+        cq.evaluate("TNWG.cards()")
+        check("Mainnet preview: cards say MAINNET, real ZEC, and name the MAINNET files",
+              cq.evaluate("[...document.querySelectorAll('#cards .pcard .net')].every(e => e.textContent.includes('MAINNET'))") and "tnwg-MAINNET.public.json" in cq.inner_text("#cards"))
+    cq.close()
 
     # ---------- 0.3.8: the grid starts closed behind a small toggle; the TAZ button sits after Group ----------
     gq = b.new_page(); gq.on("pageerror", lambda e: errors.append(str(e))); ready(gq, grid=False)

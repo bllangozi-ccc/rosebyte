@@ -135,8 +135,8 @@ def new(out, total=3, need=2, holders=None, dice=None, sides=6, coins=None, phra
     pub_path = out / "tnwg.public.json"
     if pub_path.exists():
         raise TnwgError("exists", "%s already exists; use a new folder" % pub_path)
-    if not 2 <= need <= total <= 255:
-        raise TnwgError("bad-arg", "need 2 <= need <= sections <= 255")
+    if not (2 <= need <= total <= 255 or need == total == 1):   # 1 of 1 = no split (allowed, not recommended); 1 of N would make N full copies
+        raise TnwgError("bad-arg", "need 2 <= need <= sections <= 255, or 1 of 1 for no split")
     if network not in NETS:
         raise TnwgError("bad-network", 'the network is "testnet" or "mainnet"')
     if network == "mainnet" and not accept_unaudited:
@@ -195,7 +195,7 @@ def new(out, total=3, need=2, holders=None, dice=None, sides=6, coins=None, phra
            "sections": {str(x): commitment(fp, x, y) for x, y in shares},
            "holders": {str(k): v for k, v in holders.items()},
            "account": 0, "ufvk": info["ufvk"], "uivk": info["uivk"], "addresses": info["addresses"], "transparent_index0": info.get("transparent_index0"),
-           "created": int(time.time()), "tool": "chlohen-tnwg 0.3.5 (zcash_keys 0.17.0)"}
+           "created": int(time.time()), "tool": "chlohen-tnwg 0.4.0 (zcash_keys 0.17.0)"}
     if dice or coins:
         pub["randomness"] = {"mix": "chlohen-tnwg-mix-1", "dice": info.get("dice", "")}
     elif ceremony is not None:

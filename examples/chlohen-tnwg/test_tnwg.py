@@ -122,6 +122,19 @@ with tempfile.TemporaryDirectory() as d:
     refuses("a phrase with a wrong checksum is refused", "bad-phrase",
             lambda: tnwg.new(str(d / "badsum"), phrase=" ".join(words[:23] + [w])))
 
+# 0.4.0: 1 of 1 (no split) from the command line; 1 of 3 is still refused
+with tempfile.TemporaryDirectory() as td:
+    td = Path(td)
+    r = subprocess.run([sys.executable, str(HERE / "tnwg.py"), "new", "--out", str(td / "one"), "--sections", "1", "--need", "1", "--dice", "3 1 4 1 5"],
+                       capture_output=True, text=True)
+    one_pub = load(td / "one" / "tnwg.public.json") if r.returncode == 0 else {}
+    check("CLI: 1 of 1 makes a public file and exactly one section", r.returncode == 0 and one_pub.get("need") == 1 and one_pub.get("total") == 1
+          and sorted(p.name for p in (td / "one").iterdir()) == ["tnwg.public.json", "tnwg.section-1.json"])
+    check("CLI: a 1-of-1 wallet rebuilds from its one section", r.returncode == 0 and
+          tnwg.rebuild(str(td / "one" / "tnwg.public.json"), [str(td / "one" / "tnwg.section-1.json")])[0]["ufvk"] == one_pub["ufvk"])
+    check("CLI: the public file names this version", one_pub.get("tool", "").startswith("chlohen-tnwg 0.4.0"))
+    refuses("CLI: 1 of 3 is refused (three full copies)", "bad-arg", lambda: tnwg.new(str(td / "x13"), total=3, need=1))
+
 # 0.3.0: a group ceremony from the command line (three people, three reveal files)
 with tempfile.TemporaryDirectory() as td:
     td = Path(td); codes = []

@@ -161,7 +161,7 @@ check(
     web({"op": "new", "system": system.hex(), "dice": "", "need": 2, "total": 3}).get("error") == "bad-dice",
 )
 check(
-    "need 1 is refused",
+    "need 1 of 3 is refused (it would make three full copies)",
     web({"op": "new", "system": system.hex(), "dice": "1", "need": 1, "total": 3}).get("error") == "bad-arg",
 )
 check(
@@ -292,6 +292,15 @@ check("fewer than 20 throws are not judged", web({"op": "throws_report", "values
 
 # ---------- networks (0.3.5) ----------
 ZP = "busy bleak couch dolphin pause brand another arrange craft actor judge core found issue skin zoo puzzle science employ say flag pond connect kidney"
+# 0.4.0: 1 of 1, no split (allowed, not recommended)
+w11 = web({"op": "new", "system": system.hex(), "dice": "3 1 4 1 5", "need": 1, "total": 1, "count": 2})
+check("1 of 1 (no split) makes one section and a public file saying 1 of 1",
+      "error" not in w11 and len(w11["sections"]) == 1 and w11["public"]["need"] == 1 and w11["public"]["total"] == 1)
+r11 = web({"op": "rebuild", "public": w11["public"], "sections": w11["sections"], "phrase": True, "count": 2})
+check("1 of 1 rebuilds from its one section, to the same keys and a 24-word phrase",
+      r11.get("ok") and r11["addresses"] == w11["public"]["addresses"] and len(r11.get("phrase", "").split()) == 24)
+check("1 of 1 rebuild with no section is refused", web({"op": "rebuild", "public": w11["public"], "sections": []}).get("error") == "not-enough")
+check("2 of 1 is refused", web({"op": "new", "system": system.hex(), "dice": "1", "need": 2, "total": 1}).get("error") == "bad-arg")
 base = {"op": "new", "phrase": ZP, "coef": "33" * 32, "need": 2, "total": 3, "count": 4}
 MNB = web(dict(base, network="mainnet", accept_unaudited=True)).get("error") != "testnet-only"
 print("core:", "MAINNET PREVIEW" if MNB else "released (Testnet only)")
