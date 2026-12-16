@@ -513,6 +513,29 @@ def _read_key(paths):
     return k
 
 
+def _checksig(a, data, raw, chain, trace):
+    """rba2 checksig: one signature, or K-of-N approval with --policy (CHLOHEN-PQ-SIGN-V2.md section 7)."""
+    if a.policy:
+        pol_text = Path(a.policy).read_bytes()
+        if len(raw) == 1 and chlohen_sign.parse_strict(raw[0]).get("format") in (chlohen_sign.BUNDLE_FMT, chlohen_sign.BUNDLE2_FMT):
+            b = raw[0]                                   # a ready-made bundle file
+        else:
+            b = chlohen_sign.bundle(chlohen_sign.parse_strict(pol_text), [chlohen_sign.parse_strict(r) for r in raw])
+        ok = chlohen_sign.verify_bundle(b, pol_text, trace=trace, content=data, network=a.network, chain=chain,
+                                        ledger=chlohen_sign.Ledger(a.ledger) if a.ledger else None, allow_v1=a.allow_v1,
+                                        max_lifetime=chlohen_sign.parse_duration(a.max_lifetime))
+        print(json.dumps({"valid": True, "approved_by": ok["signed_by"], "need": ok["need"], "statement": ok["statement"]}, indent=1)); return
+    if len(raw) != 1:
+        raise RBAError("give one signature, or several with --policy")
+    trusted = json.loads(Path(a.signer).read_text()) if a.signer else None
+    st = chlohen_sign.verify(raw[0], trusted=trusted, trace=trace, content=data, network=a.network, chain=chain)
+    signer = chlohen_sign.parse_strict(raw[0])["signer"]
+    note = chlohen_sign.made_for(st)
+    print(json.dumps({"valid": True, "signer": signer, "trusted_key_checked": bool(trusted), "statement": st,
+                      **({"made_for": note} if note else {}),
+                      **({} if trusted else {"warning": "no --signer given: this only proves the holder of key %s signed" % signer})}, indent=1)); return
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -539,9 +562,25 @@ def main():
     sg = sub.add_parser("sign", help="sign a file (writes FILE.sig)"); sg.add_argument("file")
     sg.add_argument("--key", nargs="+", required=True, metavar="FILE", help="the signing key's public file and enough sections")
     sg.add_argument("--label", default=None); sg.add_argument("--purpose", default="sign"); sg.add_argument("--out", default=None)
+    sg.add_argument("--policy", default=None, metavar="POLICY.json", help="sign an approval for this policy (binds its id)")
+    sg.add_argument("--expires", default=None, metavar="DURATION", help="e.g. 1h, 2d; required with --policy (default 1d)")
+    sg.add_argument("--network", default="none", help="network id, e.g. zcash:05a60a92d99d85997cce3b87616c089f (Testnet)")
+    sg.add_argument("--anchor", default=None, metavar="HEIGHT:HASH:WINDOW|auto",
+                    help="a block the verifier checks; 'auto' takes your node's tip - 10 (needs --chain-rpc)")
+    sg.add_argument("--window", type=int, default=144, help="blocks the anchor stays valid for (default 144, about 1 hour)")
+    sg.add_argument("--chain-rpc", default=None, metavar="URL", help="your own node, for --anchor auto")
+    sg.add_argument("--chain-cookie", default=None, metavar="FILE", help="your node's .cookie file")
+    sg.add_argument("--cosign", default=None, metavar="SIG.json", help="sign the exact statement of another approver's signature")
     cs = sub.add_parser("checksig", help="check one signature, or K-of-N approval with --policy"); cs.add_argument("file")
     cs.add_argument("sig", nargs="+"); cs.add_argument("--signer", default=None, metavar="KEY.public.json")
     cs.add_argument("--policy", default=None, metavar="POLICY.json")
+    cs.add_argument("--network", default="none", help="the network you act on (must equal the statement's)")
+    cs.add_argument("--chain-rpc", default=None, metavar="URL", help="your own node, to check an anchored statement")
+    cs.add_argument("--chain-cookie", default=None, metavar="FILE", help="your node's .cookie file")
+    cs.add_argument("--ledger", default=None, metavar="FILE", help="file of approvals already accepted (refuses replays)")
+    cs.add_argument("--allow-v1", action="store_true", help="accept a legacy v1 approval bundle")
+    cs.add_argument("--max-lifetime", default="30d", metavar="DURATION", help="longest approval you accept (default 30d)")
+    cs.add_argument("--explain", action="store_true", help="list every numbered check and its result (to stderr)")
     po = sub.add_parser("policy", help="make a K-of-N approval policy from signing-key public files")
     po.add_argument("signers", nargs="+"); po.add_argument("--need", type=int, required=True)
     po.add_argument("--name", default="approval"); po.add_argument("--out", required=True)
@@ -580,23 +619,45 @@ def main():
             answers = {s["x"]: getpass.getpass("Answer for section %d: " % s["x"]) for s in secs if s.get("locked")}
             seed = chlohen_sign.rebuild_seed(pubs[0], secs, answers)
             data = Path(a.file).read_bytes()
-            st = chlohen_sign.statement(data, label=a.label if a.label is not None else Path(a.file).name, purpose=a.purpose)
+            pol = chlohen_sign.check_policy(chlohen_sign.parse_strict(Path(a.policy).read_bytes())) if a.policy else ""
+            if a.cosign:
+                first = chlohen_sign.parse_strict(Path(a.cosign).read_bytes())
+                st = chlohen_sign.check_statement(first.get("statement"))
+                if hashlib.sha256(data).hexdigest() != st["sha256"]:
+                    raise RBAError("--cosign: that approval is for different content than %s" % a.file)
+                if pol and st.get("policy") != chlohen_sign.policy_hash(pol):
+                    raise RBAError("--cosign: that approval is for a different policy")
+                out = Path(a.out or (a.file + ".sig"))
+                out.write_text(json.dumps(chlohen_sign.sign(seed, st), indent=1) + "\n")
+                print(json.dumps({"signed": a.file, "sha256": st["sha256"], "signer": pubs[0]["key"], "signature": str(out), "cosigned": a.cosign}, indent=1)); return
+            anchor = None
+            if a.anchor == "auto":
+                if not a.chain_rpc:
+                    raise RBAError("--anchor auto needs --chain-rpc (your own node)")
+                node = chlohen_sign.RpcChain(a.chain_rpc, cookie=a.chain_cookie)
+                h = node.tip_height() - 10                      # at least 10 blocks below the tip (spec section 9)
+                anchor = {"height": h, "hash": node.hash_at(h), "window": a.window}
+            elif a.anchor:
+                h, hs, w = a.anchor.split(":")
+                anchor = {"height": int(h), "hash": hs, "window": int(w)}
+            if pol and a.network != "none" and anchor is None:
+                raise RBAError("an approval for a network must be anchored: add --anchor auto --chain-rpc URL")
+            st = chlohen_sign.statement(data, label=a.label if a.label is not None else Path(a.file).name, purpose=a.purpose,
+                                        policy=pol, network=a.network, anchor=anchor,
+                                        valid_for=(a.expires or "1d") if (pol or a.expires) else None)
             out = Path(a.out or (a.file + ".sig"))
             out.write_text(json.dumps(chlohen_sign.sign(seed, st), indent=1) + "\n")
             print(json.dumps({"signed": a.file, "sha256": st["sha256"], "signer": pubs[0]["key"], "signature": str(out)}, indent=1)); return
         if a.cmd == "checksig":
             data = Path(a.file).read_bytes()
-            sigs = [json.loads(Path(p).read_text()) for p in a.sig]
-            if a.policy:
-                pol = json.loads(Path(a.policy).read_text())
-                ok = chlohen_sign.verify_bundle(chlohen_sign.bundle(pol, sigs), pol, content=data)
-                print(json.dumps({"valid": True, "approved_by": ok["signed_by"], "need": ok["need"], "statement": ok["statement"]}, indent=1)); return
-            if len(sigs) != 1:
-                raise RBAError("give one signature, or several with --policy")
-            trusted = json.loads(Path(a.signer).read_text()) if a.signer else None
-            st = chlohen_sign.verify(sigs[0], trusted=trusted, content=data)
-            print(json.dumps({"valid": True, "signer": sigs[0]["signer"], "trusted_key_checked": bool(trusted), "statement": st,
-                              **({} if trusted else {"warning": "no --signer given: this only proves the holder of key %s signed" % sigs[0]["signer"]})}, indent=1)); return
+            raw = [Path(p).read_bytes() for p in a.sig]
+            chain = chlohen_sign.RpcChain(a.chain_rpc, cookie=a.chain_cookie) if a.chain_rpc else None
+            trace = [] if a.explain else None
+            try:
+                return _checksig(a, data, raw, chain, trace)
+            finally:
+                if trace:
+                    print("\n".join(chlohen_sign.explain(trace)), file=sys.stderr)
         if a.cmd == "policy":
             pol = chlohen_sign.new_policy(a.name, a.need, [json.loads(Path(p).read_text()) for p in a.signers])
             Path(a.out).write_text(json.dumps(pol, indent=1))
@@ -628,7 +689,9 @@ def main():
         else:
             r = listing(a.archive)
         print(json.dumps(r, indent=1))
-    except (RBAError, chlohen_key.KeyError_, chlohen_sign.SignError) as e:
+    except chlohen_sign.SignError as e:
+        print("error [%s]: %s" % (e.code, e), file=sys.stderr); sys.exit(1)
+    except (RBAError, chlohen_key.KeyError_) as e:
         raise SystemExit("rba2: " + str(e))
 
 

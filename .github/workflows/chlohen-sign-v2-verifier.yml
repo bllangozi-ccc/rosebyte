@@ -1,0 +1,39 @@
+name: ChloHen-PQ Sign v2 verifier
+on:
+  push:
+    paths: ['examples/rba2-archive/**', '.github/workflows/chlohen-sign-v2-verifier.yml']
+  pull_request:
+    paths: ['examples/rba2-archive/**', '.github/workflows/chlohen-sign-v2-verifier.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/rba2-archive
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Python environment
+        run: python3 -m venv /tmp/v && /tmp/v/bin/pip install -q "cryptography>=47" && echo /tmp/v/bin >> "$GITHUB_PATH" && /tmp/v/bin/python -c "import cryptography; print(cryptography.__version__)" && node --version
+      - name: Chain fixtures (recompute every hash and link)
+        run: /tmp/v/bin/python test-vectors/chlohen-pq/chain/check_chain.py
+      - name: All 111 v2 vectors, Python reference
+        run: /tmp/v/bin/python test-vectors/chlohen-pq/make_sign_v2_vectors.py
+      - name: All 111 v2 vectors, browser implementation
+        run: node browser/test_sign_v2_vectors.mjs
+      - name: ChloHen-PQ Sign suite (NIST vectors, refusals, ledger concurrency, CLI)
+        run: /tmp/v/bin/python test_chlohen_sign.py
+      - name: Browser signing suites
+        run: node browser/test_sign_browser.mjs && node browser/test_backup_sign_e2e.mjs
+      - name: Mutation testing, Python (every check must be caught by a vector)
+        run: /tmp/v/bin/python test-vectors/chlohen-pq/fuzz/mutation_test.py
+      - name: Mutation testing, browser
+        run: /tmp/v/bin/python test-vectors/chlohen-pq/fuzz/mutation_test_js.py
+      - name: Conformance reports, Python and browser, compared case by case
+        run: |
+          /tmp/v/bin/python test-vectors/chlohen-pq/conformance/conformance.py run --out /tmp/python.jsonl
+          node test-vectors/chlohen-pq/conformance/conformance.mjs --out /tmp/browser.jsonl
+          /tmp/v/bin/python test-vectors/chlohen-pq/conformance/conformance.py compare /tmp/python.jsonl /tmp/browser.jsonl
+      - name: Differential fuzzing, Python against browser (5,000 fresh cases per run)
+        run: /tmp/v/bin/python test-vectors/chlohen-pq/fuzz/differential_fuzz.py --cases 5000 --seed ${{ github.run_number }}
