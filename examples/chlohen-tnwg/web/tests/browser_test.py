@@ -181,7 +181,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
           sorted(saved) == ["tnwg.public.json", "tnwg.section-1.json", "tnwg.section-2.json", "tnwg.section-3.json"])
     pub = json.load(open(saved["tnwg.public.json"]))
     check("holder name and randomness recorded", pub["holders"].get("1") == "Alice" and pub["randomness"]["dice"] == "d6"
-          and pub["tool"].startswith("chlohen-tnwg-web 0.4.0"))
+          and pub["tool"].startswith("chlohen-tnwg-web 0.4.1"))
     r = tnwg("derive", saved["tnwg.public.json"], saved["tnwg.section-2.json"], saved["tnwg.section-3.json"], "--count", "2")
     check("tnwg.py rebuilds the browser wallet from sections 2+3",
           r.returncode == 0 and json.loads(r.stdout)["addresses"] == pub["addresses"])
@@ -588,7 +588,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
         check("reloading opens on Testnet again", mn.evaluate("TNWG.state().network") == "testnet" and mn.is_hidden("#mainband"))
         mn.close()
 
-    # ---------- 0.4.0: backup safety, 1 of 1 (no split), printable cards with QR codes ----------
+    # ---------- 0.4.0 / 0.4.1: backup safety, 1 of 1 (no split), printable cards with QR codes ----------
     import numpy as np, zxingcpp
     from PIL import Image
     import io
@@ -626,6 +626,9 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
           info["printed"] == 1 and "cards-print" in info["cls"] and info["n"] == 2 and json.loads(info["pre"][0]) == sec1
           and json.loads(info["pre"][1]) == pub1 and info["words"].split() == w1.split() and len(w1.split()) == 24)
     check("cards (1 of 1): the card says it alone controls the wallet", "alone controls the wallet" in info["secret"])
+    steps1 = cq.evaluate("document.querySelector('#cards .pcard ol').textContent")
+    check("0.4.1 cards (1 of 1, Testnet): import into 'a wallet app that supports Zcash Testnet', with the birthday height; never 'any Zcash wallet'",
+          "supports Zcash Testnet" in steps1 and "birthday height" in steps1 and "Any Zcash wallet" not in steps1 and "different addresses" in steps1)
     def decode_card(page, i):
         page.evaluate("document.body.classList.add('cards-print')"); page.emulate_media(media="print")
         png = page.locator("#cards .pcard >> nth=%d" % i).locator("svg.qr").screenshot()
@@ -648,11 +651,32 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
           made3["cards"] == 4 and [s["x"] for s in secs[:3]] == [1, 2, 3] and secs[0]["holder"] == "Alice" and secs[2]["holder"] == "Carol"
           and cq.evaluate("[...document.querySelectorAll('#cards .pcard .secret')].slice(0,3).every(e => e.textContent.includes('Any 2 sections rebuild'))"))
     dq = [decode_card(cq, i) for i in range(4)]
+    # 0.4.1: birthday height (release height, a typed height, refusals, existing phrases) and the public QR code's level
+    cardtxt = cq.inner_text("#cards"); publen = len(json.dumps(pub3, separators=(",", ":")).encode())
+    check("0.4.1 cards: every card prints the birthday height (the Testnet release height 4,750,000)",
+          made3["birthday"] == 4750000 and made3["birthdaySource"] == "release" and cardtxt.count("Birthday height 4,750,000") == 4)
+    check("0.4.1 cards: the public QR uses level M when the file fits (2,331 bytes), else L with a line saying why",
+          (made3["publicEcl"] == "M") if publen <= 2331 else (made3["publicEcl"] == "L" and "too large for a stronger level" in cardtxt))
+    cq.fill("#bday", "4812345"); t3 = cq.evaluate("TNWG.cards()")
+    check("0.4.1 birthday: a typed current height is printed 100 blocks lower", t3["birthday"] == 4812245 and t3["birthdaySource"] == "typed" and "Birthday height 4,812,245" in cq.inner_text("#cards"))
+    cq.fill("#bday", "48e5"); bad1 = cq.evaluate("TNWG.cards()"); cq.fill("#bday", "999999999"); bad2 = cq.evaluate("TNWG.cards()")
+    check("0.4.1 birthday: not a whole number, or far beyond the chain, is refused with a message", bad1.get("error") == "bad-birthday" and bad2.get("error") == "bad-birthday")
+    cq.fill("#bday", "")
     check("cards (2 of 3): every QR code decodes to exactly its card's text", all(q is not None and json.loads(q) == s for q, s in zip(dq, secs)))
     check("cards: hidden on screen; nothing left the computer", cq.is_hidden("#cards") and all(u.startswith("http://127.0.0.1:8765/") or u.startswith("blob:") or u.startswith("data:") for u in cq_reqs))
+    # a wallet split from an existing phrase may be older than this page: no height is guessed for it
+    cq.click("#m-phrase"); cq.evaluate("TNWG.setPhrase(%s)" % json.dumps(w1)); cq.click("#b-make"); wait(cq, "document.querySelectorAll('#files a').length > 0")
+    ph = cq.evaluate("TNWG.cards()")
+    check("0.4.1 birthday: a wallet from an existing phrase gets no guessed height; the cards say so",
+          ph.get("birthday") is None and ph.get("birthdaySource") == "unknown" and "Birthday height: unknown" in cq.inner_text("#cards")
+          and "first used" in cq.inner_text("#files"))
+    cq.fill("#bday", "3000000"); ph2 = cq.evaluate("TNWG.cards()")
+    check("0.4.1 birthday: for an existing phrase, a height the user knows is printed as typed", ph2["birthday"] == 3000000 and ph2["birthdaySource"] == "typed")
+    cq.fill("#bday", ""); cq.click("#m-dice")
     if MN:
         cq.evaluate("TNWG.setNetwork('mainnet', {acceptUnaudited: true})"); cq.click("#b-roll"); settle(cq); cq.click("#b-make"); wait(cq, "document.querySelectorAll('#files a').length > 0")
-        cq.evaluate("TNWG.cards()")
+        mnc = cq.evaluate("TNWG.cards()")
+        check("Mainnet preview: the cards print the Mainnet release height", mnc["birthday"] == 3428143 and "Birthday height 3,428,143" in cq.inner_text("#cards"))
         check("Mainnet preview: cards say MAINNET, real ZEC, and name the MAINNET files",
               cq.evaluate("[...document.querySelectorAll('#cards .pcard .net')].every(e => e.textContent.includes('MAINNET'))") and "tnwg-MAINNET.public.json" in cq.inner_text("#cards"))
     cq.close()

@@ -61,13 +61,26 @@ The served page's security policy allows only its own two hashed inline blocks a
     ./build.sh            # writes tnwg-offline.html and tnwg-offline.html.csp
 
 `build.sh` is reproducible: it builds in one fixed folder and removes folder paths, so the same source and the
-same Rust version (1.97.0) give the same page byte for byte, whoever builds it. Compare its SHA-256 with the
-page on our site and in the download.
+same toolchain give the same page byte for byte, whoever builds it. Compare its SHA-256 with the page on our site
+and in the download. The toolchain is pinned, and `build.sh` checks it before building:
+
+- **rustc 1.97.0**, with the `wasm32-unknown-unknown` target;
+- **Ubuntu clang 18.1.3** (Ubuntu 24.04 package `clang-18` 1:18.1.3-1ubuntu1). The page's bytes depend on the C
+  compiler too: secp256k1-sys builds libsecp256k1 for WebAssembly with clang. Apple's clang has no wasm32 target.
+
+On macOS or another system, build in Ubuntu 24.04 with Docker:
+
+    docker run --rm -it -v "$PWD/..":/src -w /src/web ubuntu:24.04 sh -c '
+      apt-get update && apt-get install -y curl python3 clang-18 && ln -sf /usr/bin/clang-18 /usr/local/bin/clang &&
+      curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.97.0 --target wasm32-unknown-unknown &&
+      . ~/.cargo/env && ./build.sh'
+
+`TNWG_ANY_TOOLCHAIN=1 ./build.sh` builds with other versions, but then the hash may differ.
 
 ## Tests
 
-    python3 tests/test_web.py target/wasm32-unknown-unknown/release/chlohen_tnwg_web.wasm ..    # needs node; 62 checks
-    python3 tests/browser_test.py tnwg-offline.html ..                                         # needs Playwright; 63 checks
+    python3 tests/test_web.py target/wasm32-unknown-unknown/release/chlohen_tnwg_web.wasm ..    # needs node; 72 checks
+    python3 tests/browser_test.py tnwg-offline.html ..                                         # needs Playwright; 151 checks
 
 `test_web.py` checks the browser build against the native tool (same fingerprint, viewing keys and addresses for
 25 random device+dice draws) and against `tnwg.py` (it rebuilds the browser's sections, and gives the same 24 words).
@@ -121,6 +134,16 @@ Testnet by default; Mainnet only after confirming. Not independently audited. Ap
   "main" (so a folder called "domain" failed) is gone.
 - Tests (released / preview): tests/browser_test.py 125 / 139, tests/test_web.py 68 / 76, test_tnwg.py 45 / 51, tests/edge_test.py 31 / 31.
   Each suite reports which build it tested; on the released build it checks Mainnet is refused at every layer.
+
+**0.4.1: birthday height, clearer import wording, pinned C compiler.** Every backup card prints a birthday height,
+where a wallet app should start scanning: the network's height when this version was released (no wallet made with it
+can be older), or a height you type (printed 100 blocks lower). A wallet split from an existing seed phrase gets no
+guessed height, because it may be older than the cards: they say so, and print a height only if you type its original
+one. The 1-of-1 Testnet card now says to import into a wallet app that supports Zcash Testnet (a Mainnet wallet shows
+different addresses from the same words). The public card's QR code uses error correction M when the public file fits
+in one code, else L with a line saying why (a typical public file is 2,446 bytes; M holds at most 2,331). `build.sh`
+now checks the whole pinned toolchain, rustc 1.97.0 and Ubuntu clang 18.1.3, because the C compiler that builds
+libsecp256k1 for WebAssembly shapes the page's bytes too. Thanks to the reviewer who rebuilt 0.4.0 and read the cards.
 
 **0.4.0: printable backup cards, and a no-split option.** After a wallet is made, "Print backup cards" prints
 one page per section (secret: the section text and a QR code holding exactly that text) and one public card (the

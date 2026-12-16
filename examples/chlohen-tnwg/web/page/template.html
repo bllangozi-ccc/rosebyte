@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://jacknrose.co.uk/tnwg/offline"><meta property="og:type" content="website">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://jacknrose.co.uk/tnwg/offline">
-<!--MN--><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ChloHen TNWG: offline Zcash wallet generator (Mainnet preview, for testing)", "alternateName": ["Zcash wallet generator", "ZEC Testnet wallet generator", "TNWG"], "url": "https://jacknrose.co.uk/tnwg/offline", "description": "Free, open-source offline Zcash Testnet wallet generator. Makes a 24-word seed phrase, viewing keys and Unified addresses from dice, coin flips or device randomness, or splits an existing phrase into ChloHen K-of-N backup sections. Runs in one HTML file with no network access.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "softwareVersion": "0.4.0-mainnet-preview", "downloadUrl": "https://jacknrose.co.uk/downloads/chlohen-tnwg-offline-0.4.0-mainnet-preview.html", "publisher": {"@type": "Organization", "name": "Jack n Rose", "url": "https://jacknrose.co.uk/"}}</script><!--/MN--><!--TN--><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ChloHen TNWG: offline Zcash wallet generator (Testnet)", "alternateName": ["Zcash wallet generator", "ZEC Testnet wallet generator", "TNWG"], "url": "https://jacknrose.co.uk/tnwg/offline", "description": "Free, open-source offline Zcash Testnet wallet generator. Makes a 24-word seed phrase, viewing keys and Unified addresses from dice, coin flips or device randomness, or splits an existing phrase into ChloHen K-of-N backup sections. Runs in one HTML file with no network access.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "softwareVersion": "0.4.0", "downloadUrl": "https://jacknrose.co.uk/downloads/chlohen-tnwg-offline-0.4.0.html", "publisher": {"@type": "Organization", "name": "Jack n Rose", "url": "https://jacknrose.co.uk/"}}</script><!--/TN-->
+<!--MN--><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ChloHen TNWG: offline Zcash wallet generator (Mainnet preview, for testing)", "alternateName": ["Zcash wallet generator", "ZEC Testnet wallet generator", "TNWG"], "url": "https://jacknrose.co.uk/tnwg/offline", "description": "Free, open-source offline Zcash Testnet wallet generator. Makes a 24-word seed phrase, viewing keys and Unified addresses from dice, coin flips or device randomness, or splits an existing phrase into ChloHen K-of-N backup sections. Runs in one HTML file with no network access.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "softwareVersion": "0.4.1-mainnet-preview", "downloadUrl": "https://jacknrose.co.uk/downloads/chlohen-tnwg-offline-0.4.1-mainnet-preview.html", "publisher": {"@type": "Organization", "name": "Jack n Rose", "url": "https://jacknrose.co.uk/"}}</script><!--/MN--><!--TN--><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ChloHen TNWG: offline Zcash wallet generator (Testnet)", "alternateName": ["Zcash wallet generator", "ZEC Testnet wallet generator", "TNWG"], "url": "https://jacknrose.co.uk/tnwg/offline", "description": "Free, open-source offline Zcash Testnet wallet generator. Makes a 24-word seed phrase, viewing keys and Unified addresses from dice, coin flips or device randomness, or splits an existing phrase into ChloHen K-of-N backup sections. Runs in one HTML file with no network access.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "softwareVersion": "0.4.1", "downloadUrl": "https://jacknrose.co.uk/downloads/chlohen-tnwg-offline-0.4.1.html", "publisher": {"@type": "Organization", "name": "Jack n Rose", "url": "https://jacknrose.co.uk/"}}</script><!--/TN-->
 <style>
 :root{--bg:#faf6f4;--panel:#ffffff;--panel2:#fdf4f6;--edge:#ecdfe2;--edge2:#e2d2d6;
 --txt:#231c1f;--mut:#5f5357;--dim:#7a6d71;--acc:#b83a57;--acc2:#962c45;--glow:rgba(184,58,87,.22);--warn:#a8641a;--bad:#b3261e;--good:#2f7d55;
@@ -153,6 +153,8 @@ background:radial-gradient(ellipse at 50% 0%,rgba(248,169,60,.16),transparent 60
 .kofn-safety{margin:-6px 0 10px;text-align:center;font-size:12px;font-weight:600;line-height:1.4}
 .kofn-safety.low{color:var(--bad)}.kofn-safety.fair{color:var(--warn)}.kofn-safety.good{color:var(--good)}
 .cards-note{flex-basis:100%;margin:2px 0 0}
+.bday{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:2px 0 0}
+.bday input{width:13ch}
 #cards{display:none}
 @media print{
   @page{size:A4;margin:12mm}
@@ -279,7 +281,7 @@ footer b{color:var(--mut)}
 @media(max-width:560px){.chips.g16{grid-template-columns:repeat(8,minmax(0,1fr))}.chips.grid .chip{padding:5px 0}.wrap{padding:12px 10px 28px}.pill{white-space:normal}.top>.pill:first-of-type{flex:1 1 100%}.tiles6{grid-template-columns:repeat(2,minmax(0,1fr))}#stage{height:180px}
 .mixrow{grid-template-columns:1fr;gap:5px}.mixrow .op{text-align:left}.top .tag{display:none}.brand h1{font-size:14.5px}.flagwrap{width:26px;height:26px}.big{font-size:28px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#out.flash::before{display:none}}
-/* Jack n Rose light theme (0.4.0): the colours of jacknrose.co.uk. Overrides the dark-theme literals above. */
+/* Jack n Rose light theme (0.4.1): the colours of jacknrose.co.uk. Overrides the dark-theme literals above. */
 body{background:radial-gradient(1100px 600px at 80% -10%,rgba(184,58,87,.07),transparent 60%),var(--bg)}
 body::before{display:none}
 .hex .r1{stroke:rgba(184,58,87,.35)}.hex .r2{stroke:rgba(184,58,87,.6)}
@@ -334,7 +336,7 @@ pre{background:var(--bg);color:#43393d}
 <header class="top">
   <div class="brand">
     <span class="flagwrap" id="flagwrap"><svg class="flag" id="flag" viewBox="0 0 60 60" role="img" aria-label="Rose, AI assistant: this page was made with AI assistance"><title>AI-assisted · Rose</title><defs><clipPath id="fc"><circle cx="30" cy="30" r="30"/></clipPath><radialGradient id="fg" cx="32%" cy="26%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#1b2445" stop-opacity=".18"/></radialGradient></defs><g clip-path="url(#fc)"><rect width="60" height="60" fill="#2d4275"/><path class="fp f-sa" d="M30 30L-4 -4" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sa" d="M30 30L64 -4" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sa" d="M30 30L64 64" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sa" d="M30 30L-4 64" stroke="#fbf8f8" stroke-width="12"/><path class="fp f-sp" d="M30 30L-4 -4" stroke="#d04a68" stroke-width="4"/><path class="fp f-sp" d="M30 30L64 -4" stroke="#d04a68" stroke-width="4"/><path class="fp f-sp" d="M30 30L64 64" stroke="#d04a68" stroke-width="4"/><path class="fp f-sp" d="M30 30L-4 64" stroke="#d04a68" stroke-width="4"/><path class="fp f-gw" d="M30 30L30 -4" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gw" d="M30 30L64 30" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gw" d="M30 30L30 64" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gw" d="M30 30L-4 30" stroke="#fbf8f8" stroke-width="18"/><path class="fp f-gr" d="M30 30L30 -4" stroke="#d04a68" stroke-width="10"/><path class="fp f-gr" d="M30 30L64 30" stroke="#d04a68" stroke-width="10"/><path class="fp f-gr" d="M30 30L30 64" stroke="#d04a68" stroke-width="10"/><path class="fp f-gr" d="M30 30L-4 30" stroke="#d04a68" stroke-width="10"/><circle cx="30" cy="30" r="30" fill="url(#fg)"/></g><circle cx="30" cy="30" r="29.4" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1.2"/></svg></span>
-    <div><h1>Zcash wallet generator · offline</h1><!--MN--><small>ChloHen TNWG v0.4.0 · <b class="preview">MAINNET PREVIEW · for testing only</b> · Zcash <span class="netname">Testnet</span> · runs only in this page</small><!--/MN--><!--TN--><small>ChloHen TNWG v0.4.0 · Zcash Testnet · runs only in this page</small><!--/TN--></div>
+    <div><h1>Zcash wallet generator · offline</h1><!--MN--><small>ChloHen TNWG v0.4.1 · <b class="preview">MAINNET PREVIEW · for testing only</b> · Zcash <span class="netname">Testnet</span> · runs only in this page</small><!--/MN--><!--TN--><small>ChloHen TNWG v0.4.1 · Zcash Testnet · runs only in this page</small><!--/TN--></div>
   </div>
   <span class="pill" id="status" role="status"><i class="dot"></i><span>Starting…</span></span>
   <!--MN--><div class="seg netsw" role="group" aria-label="Network"><button type="button" id="n-test" aria-pressed="true">Testnet</button><button type="button" id="n-main" aria-pressed="false">Mainnet</button></div><!--/MN--><!--TN--><span class="pill"><i class="dot acc"></i>Zcash Testnet</span><!--/TN-->
@@ -514,7 +516,7 @@ TNWG.call({op: "rebuild", public, sections})</pre>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <div id="cards" aria-hidden="true"></div>
 <footer>
-  <span><b>ChloHen TNWG 0.4.0</b> · keys from the official Zcash key library (zcash_keys), compiled into this page · no network, ever · <!--MN-->Testnet by default; Mainnet preview for testing, only after you confirm<!--/MN--><!--TN-->Testnet only<!--/TN--> · not independently audited · Apache-2.0 · <a href="https://jacknrose.co.uk/tnwg">jacknrose.co.uk/tnwg</a></span><span>To keep a copy, download the file from that page (or right-click its link and choose Save link as) and check its SHA-256. Don't use Save page as: browsers rewrite a page when they save it that way, so the hash will not match.</span>
+  <span><b>ChloHen TNWG 0.4.1</b> · keys from the official Zcash key library (zcash_keys), compiled into this page · no network, ever · <!--MN-->Testnet by default; Mainnet preview for testing, only after you confirm<!--/MN--><!--TN-->Testnet only<!--/TN--> · not independently audited · Apache-2.0 · <a href="https://jacknrose.co.uk/tnwg">jacknrose.co.uk/tnwg</a></span><span>To keep a copy, download the file from that page (or right-click its link and choose Save link as) and check its SHA-256. Don't use Save page as: browsers rewrite a page when they save it that way, so the hash will not match.</span>
 </footer>
 </div>
 <script>
@@ -687,6 +689,8 @@ const QR = (() => {
   };
   const W1 = () => WORD[kind()] || WORD.dice;
   const MAINNET_BUILD = /*MAINNET_BUILD*/false;   // the released build makes Testnet keys only
+  // Release heights (lowered a little): no wallet made with this version can hold funds from before them.
+  const BIRTH = { testnet: { height: 4750000 }, mainnet: { height: 3428143 } };
   let net = "testnet";   // the page always opens on Testnet; Mainnet only after the dialog (or setNetwork with acceptUnaudited)
   const NETW = () => (net === "mainnet" ? "Mainnet" : "Testnet");
   const HOLD = { dice: new Set(), coins: new Set(), spin: new Set() };   // held: kept when you roll (set by hand, or the lock)
@@ -1193,7 +1197,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
   function addrBody(rows, fp) {   // the text of a saved address file: every address in the block, nothing secret
     return `Zcash ${NETW()} wallet addresses (one wallet: they all reach the same funds)\n\n`
       + rows.map(([label, text]) => `${label}\n${text}\n`).join("\n")
-      + `\nSeed fingerprint (public): ${fp || "-"}\n${net === "mainnet" ? "MAINNET addresses: they receive real ZEC. Check them in your wallet before anyone sends to them." : "Testnet only: never send real ZEC to them."} No keys in this file.\nMade offline with ChloHen TNWG 0.4.0: ${TOOL}\n`;
+      + `\nSeed fingerprint (public): ${fp || "-"}\n${net === "mainnet" ? "MAINNET addresses: they receive real ZEC. Check them in your wallet before anyone sends to them." : "Testnet only: never send real ZEC to them."} No keys in this file.\nMade offline with ChloHen TNWG 0.4.1: ${TOOL}\n`;
   }
   function addrRow(box, label, text, file, fp) {
     const d = document.createElement("div"); d.className = "addr";
@@ -1202,7 +1206,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     const acts = document.createElement("div"); acts.className = "acts"; acts.append(copyBtn(text));
     if (!file) { d.append(t, acts); box.append(d); return; }   // in a block: the block's own Save button saves all its addresses
     const sv = document.createElement("button"); sv.type = "button"; sv.className = "btn"; sv.textContent = "Save"; sv.title = `Saves ${file}: this address only, nothing secret`;
-    const body = `Zcash ${NETW()}: ${label}\n${text}\n\nSeed fingerprint (public): ${fp || "-"}\n${net === "mainnet" ? "MAINNET address: it receives real ZEC. Check it in your wallet before anyone sends to it." : "Testnet only: never send real ZEC to it."} No keys in this file.\nMade offline with ChloHen TNWG 0.4.0: ${TOOL}\n`;
+    const body = `Zcash ${NETW()}: ${label}\n${text}\n\nSeed fingerprint (public): ${fp || "-"}\n${net === "mainnet" ? "MAINNET address: it receives real ZEC. Check it in your wallet before anyone sends to it." : "Testnet only: never send real ZEC to it."} No keys in this file.\nMade offline with ChloHen TNWG 0.4.1: ${TOOL}\n`;
     sv.onclick = () => saveText(file, body, sv); acts.append(sv);
     d.append(t, acts); box.append(d);
   }
@@ -1241,7 +1245,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     const r = call(Object.assign(base, src));
     const m = $("make-msg");
     if (r.error) { m.className = "msg bad"; m.textContent = r.message; document.body.dataset.state = "error"; return r; }
-    made = r; m.className = "msg ok"; m.textContent = "Made. Save every file below."; rose(4200);
+    made = r; r.fromPhrase = mode === "phrase"; m.className = "msg ok"; m.textContent = "Made. Save every file below."; rose(4200);
     const out = $("out"); out.hidden = false; out.classList.remove("flash"); void out.offsetWidth; out.classList.add("flash");
     $("out-msg").textContent = (total === 1 ? "No split: one section, as powerful as the 24 words" : `Any ${need} of the ${total} sections rebuild it`) + ` · fingerprint ${r.public.seed_fingerprint.slice(0, 16)}…`;
     $("sec-hint").textContent = total === 1 ? "No split: the one section (and the 24 words) alone controls this wallet. Keep it like cash, never send it in a message, and keep the public file too." : "The public file holds viewing keys and addresses only. Send each section to its own holder, one private message each, never a group chat: one section alone opens nothing. Section messages go straight to your apps; they never pass through a web link.";
@@ -1255,6 +1259,11 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     pr.title = "One page per section, plus a public card, each with a QR code. Nothing is sent anywhere.";
     pr.onclick = () => printCards(); files.append(pr);
     const pn = document.createElement("p"); pn.className = "hint cards-note"; pn.textContent = "Print backup cards: one page per section (secret) and one public page, each with a QR code. Use a printer connected to this device: a network or cloud printer, or a PDF saved to the cloud, can keep a copy."; files.append(pn);
+    const bd = document.createElement("p"); bd.className = "hint bday";
+    const bl = document.createElement("label"); bl.htmlFor = "bday";
+    bl.textContent = r.fromPhrase ? "Birthday height for the cards (optional: the height when this phrase was first used, if you know it):" : `Birthday height printed on the cards: ${BIRTH[net].height.toLocaleString("en-GB")}, the ${NETW()} height when this TNWG version was released. Optional: type today's block height for a faster import:`;
+    const bi = document.createElement("input"); bi.id = "bday"; bi.inputMode = "numeric"; bi.autocomplete = "off"; bi.maxLength = 9; bi.placeholder = r.fromPhrase ? "unknown" : "today's height";
+    bd.append(bl, bi); files.append(bd);
     let pick = r.sections[0];
     const secText = () => `ChloHen TNWG section ${pick.x} of ${total}${pick.holder ? " for " + pick.holder : ""} (Zcash ${NETW()}${net === "mainnet" ? ": real ZEC" : ""}). ${total === 1 ? "No split: this one section alone controls the wallet." : `Any ${need} sections rebuild the wallet; this one alone opens nothing.`}\nKeep it secret. Save the text below as ${net === "mainnet" ? "tnwg-MAINNET" : "tnwg"}.section-${pick.x}.json, or paste it into ${TOOL} to rebuild.\n\n${JSON.stringify(pick, null, 1)}`;
     const ss = $("send-sec"); secretBar(ss, "Send section", secText, () => `Your TNWG backup section ${pick.x} (secret)`);
@@ -1282,12 +1291,27 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     const path = document.createElementNS(NS, "path"); path.setAttribute("d", d); path.setAttribute("fill", "#000");
     svg.append(bg, path); return svg;
   }
+  // Birthday height: where a wallet app starts scanning. A new wallet can't hold funds from before this TNWG release,
+  // so the release height is always safe; a typed current height is lowered by 100 blocks as a margin. A wallet split
+  // from an existing phrase may be older than this page, so no height is guessed for it.
+  function birthday() {
+    const v = ($("bday") && $("bday").value.trim()) || "";
+    if (v && !/^\d{1,9}$/.test(v)) return { error: "bad-birthday", message: "The birthday height is a whole number of blocks, like 4750000." };
+    const n = v ? parseInt(v, 10) : null;
+    if (made.fromPhrase) return { height: n, source: n === null ? "unknown" : "typed" };
+    if (n === null) return { height: BIRTH[net].height, source: "release" };
+    if (n > BIRTH[net].height + 20000000) return { error: "bad-birthday", message: "That height is far beyond the chain. Type today's block height, or leave it empty." };
+    return { height: Math.max(0, n - 100), source: "typed" };
+  }
   function buildCards() {
     if (!made) return { error: "not-made", message: "Make a wallet first." };
+    const bday = birthday(); if (bday.error) { toast(bday.message); return bday; }
+    const bdText = bday.height === null ? "Birthday height: unknown (this phrase may be older than these cards; use its original birthday height, or scan from the start)"
+      : `Birthday height ${bday.height.toLocaleString("en-GB")}: when a wallet app asks, enter this or an earlier height`;
     const r = made, pub = r.public, main = net === "mainnet", box = $("cards"), fp = pub.seed_fingerprint, one = pub.total === 1;
     const fname = (part) => `${main ? "tnwg-MAINNET" : "tnwg"}.${part}.json`, when = new Date(pub.created * 1000).toISOString().slice(0, 10);
     const netLine = () => E("p", "net" + (main ? " main" : ""), main ? "Zcash MAINNET: real ZEC" : "Zcash Testnet: test coins only (TAZ), no value");
-    const meta = () => E("p", "meta", `Wallet fingerprint ${fp.slice(0, 16)} · made ${when} · ChloHen TNWG 0.4.0`);
+    const meta = () => { const m = E("p", "meta", `Wallet fingerprint ${fp.slice(0, 16)} · made ${when} · ChloHen TNWG 0.4.1`); m.append(E("br"), E("span", "bday-line", bdText)); return m; };
     if (box.parentElement !== document.body) document.body.append(box);   // printing shows only the body's #cards
     box.replaceChildren();
     let words = null;
@@ -1302,7 +1326,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
       if (words) { const g = E("div", "w24"); for (const w of words) g.append(E("span", "", w)); c.append(E("h3", "", "The 24 words (no extra passphrase)"), g); }
       c.append(E("h3", "", "Section text (the QR code holds exactly this)"), E("pre", "", JSON.stringify(s)));
       const ol = E("ol"), steps = one
-        ? ["Any Zcash wallet: import the 24 words, with no extra passphrase.", `Or ChloHen TNWG (${TOOL}): save the section text as ${fname("section-1")}, then use “Check or rebuild a wallet” with the public file from the public card.`]
+        ? [main ? "A Zcash wallet app: import the 24 words, with no extra passphrase, and enter the birthday height above." : "A wallet app that supports Zcash Testnet: import the 24 words, with no extra passphrase, and enter the birthday height above. (A Mainnet wallet would show different addresses from the same words.)", `Or ChloHen TNWG (${TOOL}): save the section text as ${fname("section-1")}, then use “Check or rebuild a wallet” with the public file from the public card.`]
         : [`Gather any ${pub.need} section cards and the public card.`, `Scan each QR code (or type the text) and save it as a file: ${fname("section-N")} for each section and ${fname("public")} for the public card.`, `Open ChloHen TNWG offline (${TOOL}), choose “Check or rebuild a wallet” and pick the files. Every section is checked against the public file.`];
       for (const st of steps) ol.append(E("li", "", st));
       c.append(E("h3", "", "To rebuild the wallet"), ol);
@@ -1313,12 +1337,13 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
       E("p", "", "Not secret, but private: it holds viewing keys and addresses, so anyone with it can see the balance and payments, but cannot spend. It is needed, together with the sections, to rebuild the wallet."), meta(),
       E("h3", "", `Receiving address (unified, index ${a0.index})`), E("p", "addr1", a0.unified));
     if (a0.transparent) pc.append(E("h3", "", `Transparent address, index ${a0.index}`), E("p", "addr1", a0.transparent));
-    const pq = qrSvg(json, "L");
-    if (pq) pc.append(E("h3", "", `The public file (scan and save as ${fname("public")})`), pq);
+    const pq = qrSvg(json, "M") || qrSvg(json, "L");   // the stronger level when it fits
+    if (pq) pc.append(E("h3", "", `The public file (scan and save as ${fname("public")}; error correction ${pq.dataset.ecl})`), pq);
+    if (pq && pq.dataset.ecl === "L") pc.append(E("p", "hint", "Error correction L: the public file is too large for a stronger level in one QR code. If the code is damaged, type the text below instead."));
     else pc.append(E("p", "secret", `The public file is too large for one QR code: keep ${fname("public")} as a file, or type the text below.`));
     pc.append(E("pre", "small", json));
     box.append(pc);
-    return { cards: box.children.length, sections: r.sections.length, publicQr: !!pq };
+    return { cards: box.children.length, sections: r.sections.length, publicQr: !!pq, publicEcl: pq ? pq.dataset.ecl : null, birthday: bday.height, birthdaySource: bday.source };
   }
   function printCards() {
     const r = buildCards(); if (r.error) return r;
@@ -1414,7 +1439,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     const s = { mode, ready: !!ready(), throws: mode === "phrase" ? null : values().slice(), record: mode === "phrase" || !thrown() ? null : lastRec,
       network: net, sides: mode === "phrase" ? null : sidesOf(kind()),
       held: mode === "phrase" || typed ? [] : [...HOLD[kind()]].sort((a, b) => a - b),
-      fingerprint: lastFp, sections: { total, need }, made: !!made, version: "0.4.0",
+      fingerprint: lastFp, sections: { total, need }, made: !!made, version: "0.4.1",
       check: lastReport ? { tests: lastReport.tests, warnings: lastReport.warnings } : null,
       group: mode === "group" ? { throwing: gkind, my_commit_code: myPart ? myPart.commit : null, codes_ok: !!(cer && cer.ok), people: cer ? cer.people : 0 } : null };
     if (document.body.dataset.state !== "made" && document.body.dataset.state !== "error") document.body.dataset.state = W ? "ready" : "loading";
@@ -1463,7 +1488,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
         + w.map((x, i) => `${String(i + 1).padStart(2, " ")}. ${x}`).join("\n") + `\n\n${w.join(" ")}\n\n`
         + `Seed fingerprint (public): ${fp}\nNo extra BIP 39 passphrase (25th word): leave that empty when you import.\n`
         + `${net === "mainnet" ? "MAINNET." : "Testnet only."} Keep this file offline, then delete it once the words are written down; the ChloHen sections are the backup.\n`
-        + `Made offline with ChloHen TNWG 0.4.0: ${TOOL}\n`);
+        + `Made offline with ChloHen TNWG 0.4.1: ${TOOL}\n`);
       toast("Saved. The file holds the secret words: keep it offline and delete it when you are done.");
     };
     $("b-reveal").onclick = () => { const b = $("b-reveal"); b.setAttribute("aria-checked", String(b.getAttribute("aria-checked") !== "true")); setReveal(); };
@@ -1505,7 +1530,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     });
     cv.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); roll(); } });
     addEventListener("resize", () => paint());
-    window.TNWG = Object.freeze({ version: "0.4.0", mainnetBuild: MAINNET_BUILD, call: (req) => call(req), state, setMode, setNetwork, setSides, setThrows, roll, reset, hold, setCount, setPhrase: (p) => { setMode("phrase"); $("phrase").value = String(p || ""); return checkPhrase(); },
+    window.TNWG = Object.freeze({ version: "0.4.1", mainnetBuild: MAINNET_BUILD, call: (req) => call(req), state, setMode, setNetwork, setSides, setThrows, roll, reset, hold, setCount, setPhrase: (p) => { setMode("phrase"); $("phrase").value = String(p || ""); return checkPhrase(); },
       check: () => (mode === "phrase" ? checkPhrase() : mode === "group" ? checkCodes() : state()), setSections, make, cards: () => buildCards(), printCards: () => printCards(),
       group: Object.freeze({ throwWith: (k) => { if (!["dice", "coins", "spin"].includes(k)) throw new Error("dice, coins or spin"); setMode("group"); groupKind(k); return state(); },
         myCodes: (name) => makePart(name),
