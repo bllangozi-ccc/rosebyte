@@ -129,5 +129,21 @@ try:
 finally:
     shutil.rmtree(T)
 
+# ---- regression (16 Dec 2026): without the ML-DSA library, say so; never report a forged signature
+_real = S._mldsa
+def _no_lib():
+    raise S.LibraryMissing('Quantum-safe signatures need a newer cryptography library: pip install "cryptography>=47"')
+S._mldsa = _no_lib
+try:
+    try:
+        S.verify(sig0, key0, content); _e = None
+    except S.SignError as e:
+        _e = e
+    check("missing ML-DSA library: verify says so (no-mldsa), not 'INVALID signature'",
+          isinstance(_e, S.LibraryMissing) and _e.code == "no-mldsa" and "INVALID" not in str(_e))
+finally:
+    S._mldsa = _real
+check("with the library back, the same signature verifies", S.verify(sig0, key0, content) == v["statement"])
+
 print("\n%d of %d checks pass" % (sum(res), len(res)))
 sys.exit(0 if all(res) else 1)

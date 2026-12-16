@@ -27,7 +27,12 @@ MLDSA65_PK, MLDSA65_SIG = 1952, 3309
 
 
 class SignError(ValueError):
-    pass
+    code = "invalid"
+
+
+class LibraryMissing(SignError):
+    """This computer cannot check ML-DSA at all: never a verdict on a signature (code no-mldsa)."""
+    code = "no-mldsa"
 
 
 def canon(obj):
@@ -39,7 +44,7 @@ def _mldsa():
         from cryptography.hazmat.primitives.asymmetric import mldsa
         return mldsa
     except ImportError:
-        raise SignError('Quantum-safe signatures need a newer cryptography library: pip install "cryptography>=47"')
+        raise LibraryMissing('Quantum-safe signatures need a newer cryptography library: pip install "cryptography>=47"') from None
 
 
 # ---------------------------------------------------------------- keys
@@ -171,8 +176,9 @@ def verify(sig, trusted=None, content=None):
     if not isinstance(st, dict) or st.get("v") != 1:
         raise SignError("damaged statement")
     statement(sha256=st.get("sha256"), label=st.get("label", ""), purpose=st.get("purpose", ""), when=st.get("time"))
+    mldsa = _mldsa()   # outside the try: a missing library must not read as a forged signature
     try:
-        _mldsa().MLDSA65PublicKey.from_public_bytes(pk).verify(raw, _msg(st, sig["suite"], fp))
+        mldsa.MLDSA65PublicKey.from_public_bytes(pk).verify(raw, _msg(st, sig["suite"], fp))
     except Exception:
         raise SignError("INVALID signature: the content or the statement was changed, or the signature is forged")
     if content is not None and hashlib.sha256(bytes(content)).hexdigest() != st["sha256"]:
