@@ -28,8 +28,9 @@ Then one line per case, in any order:
 `signed_by` lists the policy signers counted, in the order they were accepted. A lone signature (`kind` is
 `signature`) that passes is just `{"ok": true}`, with no `signed_by`. Write `code` exactly as the spec's §11
 names it. Each case's `inputs` give the exact file text (`policy_text`, `bundle_text` or `signature_text`), the
-verifier's `network`, `now`, optional `expect_sha256`, `trusted` (lone signatures only: the one public key the
-verifier trusts, as a hex string), `chain` (`{fixture, tip}`, a file in `../chain/`), `allow_v1`
+verifier's `network`, `now`, optional `expect_sha256`, `trusted` (lone signatures only: the
+fingerprint of the one key the verifier trusts, 32 lower-case hex, the same value as a signature's `signer`; not the
+1,952-byte public key), `chain` (`{fixture, tip}`, a file in `../chain/`), `allow_v1`
 and `max_lifetime`.
 
 ## Running
