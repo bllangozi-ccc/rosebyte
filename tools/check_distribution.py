@@ -2,7 +2,7 @@
 import base64,hashlib,json
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
-allowed_roots={'.gitignore','README.md','SECURITY.md','COPYRIGHT.md','AGENTS.md'}
+allowed_roots={'.gitattributes','.gitignore','README.md','SECURITY.md','COPYRIGHT.md','AGENTS.md'}
 allowed_dirs={'docs','examples','spec','benchmarks','sdk','tools','releases','.github'}
 for item in root.rglob('*'):
  rel=item.relative_to(root)
