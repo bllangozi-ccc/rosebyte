@@ -31,7 +31,8 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "rba2-archive"))
+# chlohen_key.py: lib/ in the standalone repository, ../rba2-archive/ in the download zip and the RoseByte repository
+sys.path.insert(0, str(next((d for d in (HERE / "lib", HERE.parent / "rba2-archive") if (d / "chlohen_key.py").exists()), HERE / "lib")))
 from chlohen_key import split, combine  # noqa: E402  (GF(256) Shamir, as used by every ChloHen key)
 
 PUBLIC_FMT, SECTION_FMT = "chlohen-tnwg-public-1", "chlohen-tnwg-section-1"

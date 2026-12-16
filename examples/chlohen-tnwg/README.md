@@ -1,8 +1,10 @@
 # ChloHen TNWG — Zcash Testnet wallet generator
 
+**TNWG now has its own repository: https://github.com/bllangozi-ccc/chlohen-tnwg.** This copy is kept in step for the download zip.
+
 ChloHen TNWG makes Zcash **Testnet** wallet keys whose seed only ever exists as ChloHen sections. Any `need` of the sections rebuild the seed in memory. The whole seed is never written to disk or shown, unless you ask for the 24 words to import into a Testnet wallet.
 
-The keys and addresses come from the official Zcash key library (`zcash_keys` 0.17.0): unified addresses with Orchard-type (paid into the Ironwood pool since NU6.3, ZIP 229), Sapling and transparent receivers, plus the unified full and incoming viewing keys, using ZIP 32 / BIP 44 coin type 1. ChloHen only splits the 32-byte seed (Shamir over GF(2⁸), the same code as every ChloHen key). There is no Mainnet mode, and the command-line tool refuses any argument that asks for one.
+The keys and addresses come from the official Zcash key library (`zcash_keys` 0.17.0): unified addresses with Orchard-type (paid into the Ironwood pool since NU6.3, ZIP 229), Sapling and transparent receivers, plus the unified full and incoming viewing keys, using ZIP 32 / BIP 44 coin type 1. ChloHen only splits the 32-byte seed (Shamir over GF(2⁸), the same code as every ChloHen key). The released build has no Mainnet mode, and the command-line tool refuses any argument that asks for one (see Networks below for the separate preview build).
 
 ```
 cargo build --release
@@ -15,7 +17,7 @@ python3 tnwg.py phrase WALLET/tnwg.public.json SECTION SECTION      # only on a 
 
 **With RoseByte.** Each section can be sent to its holder sealed to their quantum-safe ChloHen-PQ key (`rba2 pack DIR out.rba2 --seal-to KEY.public.json`). The public file can be signed with a ChloHen-PQ signing key (`rba2 sign`), so a holder who runs `rba2 checksig` can tell that no address in it has been swapped.
 
-**Checks.** `cargo test --release` compares the derivation with the official zcash-test-vectors: all 60 unified-address rows, 36 viewing-key parts and 6 complete address strings match. The vectors are Mainnet, so the test runs the same code with Mainnet parameters. `python3 test_tnwg.py` runs 45 checks on the ChloHen side (51 on the Mainnet preview build). The generated Testnet addresses were validated by a Zebra 8.0.0-rc.1 Testnet node (`validateaddress` / `z_validateaddress`), which also rejected a Mainnet address and a unified address with one character changed.
+**Checks.** `cargo test --release` compares the derivation with the official zcash-test-vectors: all 60 unified-address rows, 36 viewing-key parts and 6 complete address strings match. The vectors are Mainnet, so the test runs the same code with Mainnet parameters. `python3 test_tnwg.py` runs 49 checks on the ChloHen side. The generated Testnet addresses were validated by a Zebra 8.0.0-rc.1 Testnet node (`validateaddress` / `z_validateaddress`), which also rejected a Mainnet address and a unified address with one character changed.
 
 **Your own dice.** `python3 tnwg.py new --out DIR --dice "3 6 1 4"` mixes your dice throws into the system randomness (SHA-256 of each, XORed), so the seed is random if either source is. **Coins** work the same way: `--coins "H T H"` (or bits `"1 0 1"`), recorded as a two-sided die. **An existing phrase** can be split as it is: `echo "24 words" | python3 tnwg.py new --out DIR --phrase-stdin --sections 5 --need 3`. **A group ceremony** lets several people add randomness, each on their own machine: `python3 tnwg.py ceremony part --dice "..." --out reveal.txt` prints a commit code; when every commit code is in, put all commit and reveal codes in one file and run `python3 tnwg.py ceremony new --out DIR --codes FILE`. The seed is unpredictable if any one person is honest. The **offline browser edition** in `web/` does all of this in one HTML file with the network off: https://jacknrose.co.uk/tnwg/offline
 

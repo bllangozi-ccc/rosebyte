@@ -13,7 +13,7 @@ import tempfile
 WASM = sys.argv[1]
 TN = sys.argv[2]  # examples/chlohen-tnwg
 NATIVE = os.path.join(TN, "target", "release", "chlohen-tnwg")
-sys.path.insert(0, os.path.join(TN, "..", "rba2-archive"))
+sys.path.insert(0, next((d for d in (os.path.join(TN, "lib"), os.path.join(TN, "..", "rba2-archive")) if os.path.exists(os.path.join(d, "chlohen_key.py"))), os.path.join(TN, "lib")))
 from chlohen_key import combine  # noqa: E402
 
 ok = bad = 0
