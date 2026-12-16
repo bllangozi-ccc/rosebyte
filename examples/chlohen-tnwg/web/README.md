@@ -122,6 +122,12 @@ Testnet by default; Mainnet only after confirming. Not independently audited. Ap
 - Tests (released / preview): tests/browser_test.py 125 / 139, tests/test_web.py 68 / 76, test_tnwg.py 45 / 51, tests/edge_test.py 31 / 31.
   Each suite reports which build it tested; on the released build it checks Mainnet is refused at every layer.
 
+**0.3.7: a Get Testnet TAZ button.** Beside the randomness tabs, a small button opens a panel with a link to
+our faucet (https://jacknrose.co.uk/faucet: 1 TAZ per address every 24 hours, with its live balance and
+stats) and our reserve address to send unused TAZ back to, with Copy. It is only a link: the page still makes
+no connection of its own (the policy keeps `connect-src 'none'`), so it cannot show a balance. In the Mainnet
+preview the button hides on Mainnet, because TAZ is Testnet money.
+
 **0.3.6: one wallet reads as one wallet.**
 - The 24-word passphrase switch is at the top of "Your wallet".
 - Each receiving address is its own warm-coloured block (address 1 amber, address 2 coral), with a heading saying it is
