@@ -45,7 +45,9 @@ def _mldsa():
         from cryptography.hazmat.primitives.asymmetric import mldsa
         return mldsa
     except ImportError:
-        raise SignError('Quantum-safe signatures need a newer cryptography library: pip install "cryptography>=47"') from None
+        # An error about this computer, never a verdict on a signature: its own code, raised before any check.
+        raise SignError('Quantum-safe signatures need a newer cryptography library: pip install "cryptography>=47"',
+                        "no-mldsa") from None
 
 
 # ---------------------------------------------------------------- keys
@@ -464,8 +466,9 @@ def _sig_shape(sig):
 def _mldsa_ok(st, suite, signer, pk, raw):
     from cryptography.exceptions import InvalidSignature
     msg = _msg(st, suite, signer)
+    mldsa = _mldsa()   # outside the try: a missing library must not read as a bad signature
     try:
-        key = _mldsa().MLDSA65PublicKey.from_public_bytes(pk)
+        key = mldsa.MLDSA65PublicKey.from_public_bytes(pk)
         key.verify(raw, msg) if st["v"] == 1 else key.verify(raw, msg, CTX2)
     except (InvalidSignature, ValueError):
         raise SignError("INVALID signature: the statement was changed or the signature is forged", "bad-signature") from None

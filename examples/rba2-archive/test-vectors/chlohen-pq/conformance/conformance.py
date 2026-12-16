@@ -46,6 +46,10 @@ def show(results):
 def cmd_run(a):
     sys.path.insert(0, str(HERE.parent))
     import make_sign_v2_vectors as M
+    try:
+        M.S._mldsa()
+    except Exception as e:   # no report at all: a report without ML-DSA would look like 'bad-signature' everywhere
+        sys.exit("cannot write a report on this computer: %s" % e)
     doc = json.loads(VECTORS.read_text())
     out = [json.dumps({"format": FORMAT, "implementation": "chlohen_sign.py (Python reference)", "version": "v2 revision 2",
                        "vectors_sha256": vectors_sha256(), "cases": len(doc["cases"])})]

@@ -231,5 +231,20 @@ try:
 finally:
     shutil.rmtree(T)
 
+# Regression (16 Dec 2026): without the ML-DSA library, verifying must say so, not report a bad signature.
+_real = S._mldsa
+def _no_lib():
+    raise S.SignError("need cryptography>=47", "no-mldsa")
+S._mldsa = _no_lib
+try:
+    try:
+        S._mldsa_ok({"v": 2}, S.SUITE if hasattr(S, "SUITE") else "ML-DSA-65", "00" * 16, b"", b"")
+        _code = None
+    except S.SignError as e:
+        _code = e.code
+    check("a missing ML-DSA library is reported as no-mldsa, never as bad-signature", _code == "no-mldsa")
+finally:
+    S._mldsa = _real
+
 print("\n%d of %d checks pass" % (sum(res), len(res)))
 sys.exit(0 if all(res) else 1)
