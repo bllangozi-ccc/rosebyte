@@ -122,6 +122,9 @@ Testnet by default; Mainnet only after confirming. Not independently audited. Ap
 - Tests (released / preview): tests/browser_test.py 125 / 139, tests/test_web.py 68 / 76, test_tnwg.py 45 / 51, tests/edge_test.py 31 / 31.
   Each suite reports which build it tested; on the released build it checks Mainnet is refused at every layer.
 
+**0.3.9: the TAZ link points at the faucet's new address**, https://jacknrose.co.uk/faucet-taz (the old
+/faucet address still redirects). Nothing else changed.
+
 **0.3.8: the Jack n Rose colours, a tidier tray, and fixes from an audit.** The page uses the light colours of
 jacknrose.co.uk (warm off-white, white cards, rose buttons); each address block is a solid light colour. Every
 visible text passes WCAG AA contrast (checked by script). The Get Testnet TAZ button sits right after Group,
