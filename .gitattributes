@@ -1,0 +1,4 @@
+# Test vectors and reports are hashed byte for byte: keep LF line endings on every checkout (Windows included).
+*.json text eol=lf
+*.jsonl text eol=lf
+*.md text eol=lf
