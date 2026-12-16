@@ -65,9 +65,11 @@ def wait(pg, js, timeout=20.0):
     raise TimeoutError(js)
 
 
-def ready(pg):
+def ready(pg, grid=True):
     pg.goto("http://127.0.0.1:8765/tnwg/offline")
     wait(pg, "document.body.dataset.state === 'ready'")
+    if grid:   # 0.3.8: the grid starts closed; most checks tap its cells
+        pg.click("#b-grid")
 
 
 def settle(pg):
@@ -179,7 +181,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
           sorted(saved) == ["tnwg.public.json", "tnwg.section-1.json", "tnwg.section-2.json", "tnwg.section-3.json"])
     pub = json.load(open(saved["tnwg.public.json"]))
     check("holder name and randomness recorded", pub["holders"].get("1") == "Alice" and pub["randomness"]["dice"] == "d6"
-          and pub["tool"].startswith("chlohen-tnwg-web 0.3.7"))
+          and pub["tool"].startswith("chlohen-tnwg-web 0.3.8"))
     r = tnwg("derive", saved["tnwg.public.json"], saved["tnwg.section-2.json"], saved["tnwg.section-3.json"], "--count", "2")
     check("tnwg.py rebuilds the browser wallet from sections 2+3",
           r.returncode == 0 and json.loads(r.stdout)["addresses"] == pub["addresses"])
@@ -585,6 +587,25 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
         mn.reload(); wait(mn, "document.body.dataset.state === 'ready'")
         check("reloading opens on Testnet again", mn.evaluate("TNWG.state().network") == "testnet" and mn.is_hidden("#mainband"))
         mn.close()
+
+    # ---------- 0.3.8: the grid starts closed behind a small toggle; the TAZ button sits after Group ----------
+    gq = b.new_page(); gq.on("pageerror", lambda e: errors.append(str(e))); ready(gq, grid=False)
+    check("grid: closed at the start, behind a small toggle that names it",
+          gq.is_hidden("#chips") and " ".join(gq.inner_text("#b-grid").split()) == "▸ All 100 dice in a grid" and gq.get_attribute("#b-grid", "aria-expanded") == "false"
+          and "open it below" in gq.inner_text("#more"))
+    gq.click("#b-grid")
+    check("grid: the toggle opens it (100 dice) and says so", gq.is_visible("#chips") and gq.locator("#chips .chip").count() == 100
+          and gq.get_attribute("#b-grid", "aria-expanded") == "true" and "in the grid below" in gq.inner_text("#more"))
+    gq.click("#m-coins")
+    check("grid: the label follows the mode", " ".join(gq.inner_text("#b-grid").split()) == "▸ All 256 coins in a grid" and gq.is_visible("#chips"))
+    gq.click("#m-phrase")
+    check("grid: no toggle in seed-phrase mode", gq.is_hidden("#b-grid"))
+    gq.click("#m-dice"); gq.click("#b-grid")
+    check("grid: closes again", gq.is_hidden("#chips") and gq.get_attribute("#b-grid", "aria-expanded") == "false")
+    pos = gq.evaluate("""(() => { const g = document.getElementById('m-group').getBoundingClientRect(), t = document.querySelector('#tazbox summary').getBoundingClientRect();
+        return [Math.round(t.left - g.right), Math.round(Math.abs((t.top + t.bottom) / 2 - (g.top + g.bottom) / 2)), document.getElementById('tazbox').previousElementSibling.className] })()""")
+    check("TAZ button: right after Group, on the same line", pos[0] > 0 and pos[0] < 20 and pos[1] <= 2 and pos[2] == "seg")
+    gq.close()
 
     # ---------- 0.3.7: the TAZ box (a link out; the page itself sends nothing) ----------
     tz = b.new_page(); tz.on("pageerror", lambda e: errors.append(str(e))); tz_reqs = []

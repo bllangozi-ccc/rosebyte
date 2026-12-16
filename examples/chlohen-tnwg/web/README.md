@@ -122,6 +122,13 @@ Testnet by default; Mainnet only after confirming. Not independently audited. Ap
 - Tests (released / preview): tests/browser_test.py 125 / 139, tests/test_web.py 68 / 76, test_tnwg.py 45 / 51, tests/edge_test.py 31 / 31.
   Each suite reports which build it tested; on the released build it checks Mainnet is refused at every layer.
 
+**0.3.8: the Jack n Rose colours, a tidier tray, and fixes from an audit.** The page uses the light colours of
+jacknrose.co.uk (warm off-white, white cards, rose buttons); each address block is a solid light colour. Every
+visible text passes WCAG AA contrast (checked by script). The Get Testnet TAZ button sits right after Group,
+and its panel stays inside the window at any width, closes with Esc or a click outside, and is never printed.
+The grid of every die, coin or spinner starts closed behind a small "▸ All 100 dice in a grid" toggle. On
+very narrow phones (320 px) the mode tabs now wrap instead of pushing the page sideways (since 0.3.6).
+
 **0.3.7: a Get Testnet TAZ button.** Beside the randomness tabs, a small button opens a panel with a link to
 our faucet (https://jacknrose.co.uk/faucet: 1 TAZ per address every 24 hours, with its live balance and
 stats) and our reserve address to send unused TAZ back to, with Copy. It is only a link: the page still makes

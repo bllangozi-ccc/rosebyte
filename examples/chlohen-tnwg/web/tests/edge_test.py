@@ -42,6 +42,7 @@ with sync_playwright() as p:
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append(str(e)))
         pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
         pg.goto("http://127.0.0.1:8766/"); wait(pg, "document.body.dataset.state === 'ready'")
+        pg.click("#b-grid")   # 0.3.8: the grid starts closed
         tag = f"[{vp[0]}px, motion {motion}] "
 
         # typed more than the grid holds -> typed mode; quick counts do nothing, tray says how many are typed
