@@ -187,8 +187,8 @@ fn finish_new(r: &Value, ent: zeroize::Zeroizing<[u8; ENTROPY_LEN]>, rec: String
     let public = json!({"format": PUBLIC_FMT, "network": "testnet", "coin_type": info["coin_type"],
         "seed_fingerprint": fp, "need": need, "total": total, "sections": checks,
         "holders": holders, "account": 0, "ufvk": info["ufvk"], "uivk": info["uivk"],
-        "addresses": info["addresses"], "created": r["created"].as_u64().unwrap_or(0),
-        "tool": "chlohen-tnwg-web 0.3.2 (zcash_keys 0.17.0, offline browser)",
+        "addresses": info["addresses"], "transparent_index0": info["transparent_index0"], "created": r["created"].as_u64().unwrap_or(0),
+        "tool": "chlohen-tnwg-web 0.3.3 (zcash_keys 0.17.0, offline browser)",
         "randomness": rnd});
     Ok(json!({"public": public, "sections": secs, "dice_record": rec}))
 }
@@ -241,7 +241,7 @@ fn op_rebuild(r: &Value) -> Result<Value, Value> {
             "the rebuilt seed does not give this public file's keys",
         ));
     }
-    let mut out = json!({"ok": true, "addresses": got["addresses"], "seed_fingerprint": fp});
+    let mut out = json!({"ok": true, "addresses": got["addresses"], "transparent_index0": got["transparent_index0"], "seed_fingerprint": fp});
     if r["phrase"].as_bool() == Some(true) {
         out["phrase"] = json!(seed.phrase().as_str());
     }

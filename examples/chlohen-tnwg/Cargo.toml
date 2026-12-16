@@ -1,6 +1,6 @@
 [package]
 name = "chlohen-tnwg"
-version = "0.3.0"
+version = "0.3.3"
 edition = "2021"
 description = "ChloHen TNWG: Testnet-only Zcash wallet key and address generator with ChloHen seed handling"
 license = "Apache-2.0"

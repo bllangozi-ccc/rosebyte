@@ -2,7 +2,7 @@
 
 ChloHen TNWG makes Zcash **Testnet** wallet keys whose seed only ever exists as ChloHen sections. Any `need` of the sections rebuild the seed in memory. The whole seed is never written to disk or shown, unless you ask for the 24 words to import into a Testnet wallet.
 
-The keys and addresses come from the official Zcash key library (`zcash_keys` 0.17.0): unified addresses with Orchard, Sapling and transparent receivers, plus the unified full and incoming viewing keys, using ZIP 32 / BIP 44 coin type 1. ChloHen only splits the 32-byte seed (Shamir over GF(2⁸), the same code as every ChloHen key). There is no Mainnet mode, and the command-line tool refuses any argument that asks for one.
+The keys and addresses come from the official Zcash key library (`zcash_keys` 0.17.0): unified addresses with Orchard-type (paid into the Ironwood pool since NU6.3, ZIP 229), Sapling and transparent receivers, plus the unified full and incoming viewing keys, using ZIP 32 / BIP 44 coin type 1. ChloHen only splits the 32-byte seed (Shamir over GF(2⁸), the same code as every ChloHen key). There is no Mainnet mode, and the command-line tool refuses any argument that asks for one.
 
 ```
 cargo build --release

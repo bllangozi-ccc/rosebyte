@@ -438,9 +438,24 @@ pub fn derive<P: Parameters>(
         }));
         j = DiversifierIndex::from(i + 1);
     }
+    // The transparent address at index 0. Some wallets show this one first; the unified
+    // address above starts at the first index that has a Sapling receiver (often not 0).
+    let t0 = ufvk
+        .transparent()
+        .map(|k| {
+            k.derive_external_ivk()
+                .and_then(|ivk| {
+                    use zcash_transparent::keys::IncomingViewingKey;
+                    ivk.derive_address(zcash_transparent::keys::NonHardenedChildIndex::ZERO)
+                })
+                .map(|a| encode_transparent_address_p(params, &a))
+                .map_err(|e| err("address", format!("{:?}", e)))
+        })
+        .transpose()?;
     Ok(json!({
         "account": account,
         "coin_type": params.network_type().coin_type(),
+        "transparent_index0": t0,
         "seed_fingerprint": seed_fingerprint(seed),
         "ufvk": ufvk.encode(params).map_err(|e| err("encode", format!("{:?}", e)))?,
         "uivk": uivk.encode(params).map_err(|e| err("encode", format!("{:?}", e)))?,

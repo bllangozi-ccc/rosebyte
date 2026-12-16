@@ -75,3 +75,19 @@ page on our site and in the download.
 and checks that the page makes no network request.
 
 Testnet only. Not independently audited. Apache-2.0 (see `../LICENSE`).
+
+**0.3.3: full counts, old results cleared, both address conventions.** From forum feedback (zeckzodel):
+- Coins start as a 16 x 16 grid of 256, all tails: flip real coins and tap each one that lands heads. Dice start at
+  100, unthrown. Both are about 256 bits. − and + change the count by one; All, ½ and ⅓ set it quickly. The 3D tray
+  shows as many as fit (24 on a wide screen); the grid holds them all. All tails claims no bits from you and says so:
+  left like that, the seed comes from the device alone.
+- Any change to the input (a die or coin, a roll, typed throws, the phrase, new device bytes, the mode, the sections
+  or a holder's name) clears the wallet shown before, its files and its words, at once.
+- The transparent address at index 0 is shown and recorded (`transparent_index0` in the public file), as well as the
+  one at the unified address's index (the first index with a Sapling receiver). Both match BIP 44
+  m/44'/1'/0'/0/i (Testnet, coin type 1); a Mainnet wallet (coin type 133) gives different addresses.
+- The unified address is labelled Ironwood, Sapling and transparent: its shielded receiver is the Orchard type, and
+  since NU6.3 payments to it go into the Ironwood pool (ZIP 229). No Bonsai keys are made.
+- The footer says how to keep an exact copy: download the file (or Save link as) and check its SHA-256, not Save
+  page as, which rewrites the page.
+- Tests: tests/browser_test.py (92 checks) and tests/edge_test.py (31 checks, wide screen and phone with reduced motion).
