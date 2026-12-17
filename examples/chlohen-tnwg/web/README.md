@@ -135,6 +135,10 @@ Testnet by default; Mainnet only after confirming. Not independently audited. Ap
 - Tests (released / preview): tests/browser_test.py 125 / 139, tests/test_web.py 68 / 76, test_tnwg.py 45 / 51, tests/edge_test.py 31 / 31.
   Each suite reports which build it tested; on the released build it checks Mainnet is refused at every layer.
 
+**0.4.3: dice that look like dice, a visible resize handle.** Dice not thrown yet are drawn as real dice showing 1
+(slightly faded) on the Dice and Group tabs, instead of plain blocks. The handle under the grid shows an up/down
+arrow so it reads as something to drag.
+
 **0.4.2: the grid in view, Reset restores the count, clearer dropdowns.** The grid of every die, coin or spin is now
 always shown, a few rows tall, with a handle under it: drag it (or use the arrow keys, or Show all rows) to see every
 row. Reset now also puts the count back to All (about 256 bits). Dropdown sections show a chevron and an Open / Close
