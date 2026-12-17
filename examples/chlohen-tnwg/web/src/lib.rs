@@ -201,7 +201,7 @@ fn finish_new(r: &Value, ent: zeroize::Zeroizing<[u8; ENTROPY_LEN]>, rec: String
         "seed_fingerprint": fp, "need": need, "total": total, "sections": checks,
         "holders": holders, "account": 0, "ufvk": info["ufvk"], "uivk": info["uivk"],
         "addresses": info["addresses"], "transparent_index0": info["transparent_index0"], "created": r["created"].as_u64().unwrap_or(0),
-        "tool": "chlohen-tnwg-web 0.4.1 (zcash_keys 0.17.0, offline browser)",
+        "tool": "chlohen-tnwg-web 0.4.2 (zcash_keys 0.17.0, offline browser)",
         "randomness": rnd});
     Ok(json!({"public": public, "sections": secs, "dice_record": rec}))
 }

@@ -80,7 +80,7 @@ On macOS or another system, build in Ubuntu 24.04 with Docker:
 ## Tests
 
     python3 tests/test_web.py target/wasm32-unknown-unknown/release/chlohen_tnwg_web.wasm ..    # needs node; 72 checks
-    python3 tests/browser_test.py tnwg-offline.html ..                                         # needs Playwright; 151 checks
+    python3 tests/browser_test.py tnwg-offline.html ..                                         # needs Playwright; 164 checks
 
 `test_web.py` checks the browser build against the native tool (same fingerprint, viewing keys and addresses for
 25 random device+dice draws) and against `tnwg.py` (it rebuilds the browser's sections, and gives the same 24 words).
@@ -134,6 +134,12 @@ Testnet by default; Mainnet only after confirming. Not independently audited. Ap
   "main" (so a folder called "domain" failed) is gone.
 - Tests (released / preview): tests/browser_test.py 125 / 139, tests/test_web.py 68 / 76, test_tnwg.py 45 / 51, tests/edge_test.py 31 / 31.
   Each suite reports which build it tested; on the released build it checks Mainnet is refused at every layer.
+
+**0.4.2: the grid in view, Reset restores the count, clearer dropdowns.** The grid of every die, coin or spin is now
+always shown, a few rows tall, with a handle under it: drag it (or use the arrow keys, or Show all rows) to see every
+row. Reset now also puts the count back to All (about 256 bits). Dropdown sections show a chevron and an Open / Close
+label. Prompted by user feedback on the Zcash forum. Tests: tests/browser_test.py 164 checks, tests/edge_test.py 31,
+tests/test_web.py 72, ../test_tnwg.py 49.
 
 **0.4.1: birthday height, clearer import wording, pinned C compiler.** Every backup card prints a birthday height,
 where a wallet app should start scanning: the network's height when this version was released (no wallet made with it

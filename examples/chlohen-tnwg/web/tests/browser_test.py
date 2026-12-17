@@ -68,7 +68,7 @@ def wait(pg, js, timeout=20.0):
 def ready(pg, grid=True):
     pg.goto("http://127.0.0.1:8765/tnwg/offline")
     wait(pg, "document.body.dataset.state === 'ready'")
-    if grid:   # 0.3.8: the grid starts closed; most checks tap its cells
+    if grid:   # 0.4.2: the grid shows a few rows; most checks tap cells anywhere in it, so show them all
         pg.click("#b-grid")
 
 
@@ -181,7 +181,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
           sorted(saved) == ["tnwg.public.json", "tnwg.section-1.json", "tnwg.section-2.json", "tnwg.section-3.json"])
     pub = json.load(open(saved["tnwg.public.json"]))
     check("holder name and randomness recorded", pub["holders"].get("1") == "Alice" and pub["randomness"]["dice"] == "d6"
-          and pub["tool"].startswith("chlohen-tnwg-web 0.4.1"))
+          and pub["tool"].startswith("chlohen-tnwg-web 0.4.2"))
     r = tnwg("derive", saved["tnwg.public.json"], saved["tnwg.section-2.json"], saved["tnwg.section-3.json"], "--count", "2")
     check("tnwg.py rebuilds the browser wallet from sections 2+3",
           r.returncode == 0 and json.loads(r.stdout)["addresses"] == pub["addresses"])
@@ -467,8 +467,8 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     check("fewer dice drop holds past the end", h.evaluate("TNWG.state()")["held"] == [7])
     h.click("#b-reset")
     st = h.evaluate("TNWG.state()")
-    check("Reset: every die unthrown, nothing held, count kept, make disabled", set(st["throws"]) == {0} and st["held"] == []
-          and len(st["throws"]) == 50 and h.is_disabled("#b-make"))
+    check("Reset (0.4.2): every die unthrown, nothing held, the count back to All (100), make disabled", set(st["throws"]) == {0} and st["held"] == []
+          and len(st["throws"]) == 100 and h.get_attribute("#b-all", "aria-pressed") == "true" and h.is_disabled("#b-make"))
     h.click("#m-coins"); h.click("#chips .chip >> nth=3"); h.click("#b-roll"); settle(h)
     st = h.evaluate("TNWG.state()")
     check("coins: a coin tapped to heads is held through a flip", st["throws"][3] == 1 and st["held"] == [3])
@@ -681,20 +681,37 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
               cq.evaluate("[...document.querySelectorAll('#cards .pcard .net')].every(e => e.textContent.includes('MAINNET'))") and "tnwg-MAINNET.public.json" in cq.inner_text("#cards"))
     cq.close()
 
-    # ---------- 0.3.8: the grid starts closed behind a small toggle; the TAZ button sits after Group ----------
+    # ---------- 0.4.2: the grid shows a few rows at the start; a handle drags it taller; the TAZ button sits after Group ----------
     gq = b.new_page(); gq.on("pageerror", lambda e: errors.append(str(e))); ready(gq, grid=False)
-    check("grid: closed at the start, behind a small toggle that names it",
-          gq.is_hidden("#chips") and " ".join(gq.inner_text("#b-grid").split()) == "▸ All 100 dice in a grid" and gq.get_attribute("#b-grid", "aria-expanded") == "false"
-          and "open it below" in gq.inner_text("#more"))
+    gh = lambda: gq.evaluate("document.getElementById('chips').getBoundingClientRect().height")
+    gs = lambda: gq.evaluate("document.getElementById('chips').scrollHeight")
+    h0 = gh()
+    check("grid: visible at the start, a few rows tall, named, with a Show all rows button and a drag handle",
+          gq.is_visible("#chips") and gq.locator("#chips .chip").count() == 100 and 40 < h0 < gs() - 20
+          and gq.inner_text("#gridlab") == "All 100 dice in a grid" and gq.inner_text("#b-grid") == "Show all rows"
+          and gq.get_attribute("#b-grid", "aria-expanded") == "false" and gq.is_visible("#gridgrip") and "in the grid below" in gq.inner_text("#more"))
+    bb = gq.locator("#gridgrip").bounding_box(); gq.mouse.move(bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2); gq.mouse.down()
+    gq.mouse.move(bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2 + 60, steps=5); gq.mouse.up()
+    check("grid: dragging the handle down makes it taller", gh() > h0 + 40)
+    gq.mouse.move(bb["x"] + bb["width"] / 2, bb["y"] + 70); gq.mouse.down(); gq.mouse.move(bb["x"] + bb["width"] / 2, bb["y"] + 2000, steps=5); gq.mouse.up()
+    check("grid: dragged past the last row it shows every row and says so", abs(gh() - gs()) <= 2 and gq.get_attribute("#b-grid", "aria-expanded") == "true"
+          and gq.inner_text("#b-grid") == "Show fewer rows")
     gq.click("#b-grid")
-    check("grid: the toggle opens it (100 dice) and says so", gq.is_visible("#chips") and gq.locator("#chips .chip").count() == 100
-          and gq.get_attribute("#b-grid", "aria-expanded") == "true" and "in the grid below" in gq.inner_text("#more"))
+    check("grid: Show fewer rows goes back to a few rows", abs(gh() - h0) <= 2 and gq.get_attribute("#b-grid", "aria-expanded") == "false")
+    gq.focus("#gridgrip"); gq.keyboard.press("ArrowDown"); gq.keyboard.press("ArrowDown")
+    check("grid: the handle works from the keyboard (arrow keys)", gh() > h0 + 40)
+    gq.click("#b-grid")
+    check("grid: Show all rows shows every row", abs(gh() - gs()) <= 2)
     gq.click("#m-coins")
-    check("grid: the label follows the mode", " ".join(gq.inner_text("#b-grid").split()) == "▸ All 256 coins in a grid" and gq.is_visible("#chips"))
+    check("grid: the label follows the mode", gq.inner_text("#gridlab") == "All 256 coins in a grid" and gq.is_visible("#chips"))
+    check("dropdown sections show an Open label (0.4.2)", gq.evaluate("getComputedStyle(document.querySelector('#manybox summary'), '::after').content") == '"Open"')
+    gq.click("#manybox summary")
+    check("an open section says Close", gq.evaluate("getComputedStyle(document.querySelector('#manybox summary'), '::after').content") == '"Close"')
+    gq.click("#manybox summary")
     gq.click("#m-phrase")
     check("grid: no toggle in seed-phrase mode", gq.is_hidden("#b-grid"))
     gq.click("#m-dice"); gq.click("#b-grid")
-    check("grid: closes again", gq.is_hidden("#chips") and gq.get_attribute("#b-grid", "aria-expanded") == "false")
+    check("grid: back to a few rows (still visible)", gq.is_visible("#chips") and gq.get_attribute("#b-grid", "aria-expanded") == "false")
     pos = gq.evaluate("""(() => { const g = document.getElementById('m-group').getBoundingClientRect(), t = document.querySelector('#tazbox summary').getBoundingClientRect();
         return [Math.round(t.left - g.right), Math.round(Math.abs((t.top + t.bottom) / 2 - (g.top + g.bottom) / 2)), document.getElementById('tazbox').previousElementSibling.className] })()""")
     check("TAZ button: right after Group, on the same line", pos[0] > 0 and pos[0] < 20 and pos[1] <= 2 and pos[2] == "seg")
