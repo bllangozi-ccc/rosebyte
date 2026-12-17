@@ -181,7 +181,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
           sorted(saved) == ["tnwg.public.json", "tnwg.section-1.json", "tnwg.section-2.json", "tnwg.section-3.json"])
     pub = json.load(open(saved["tnwg.public.json"]))
     check("holder name and randomness recorded", pub["holders"].get("1") == "Alice" and pub["randomness"]["dice"] == "d6"
-          and pub["tool"].startswith("chlohen-tnwg-web 0.4.3"))
+          and pub["tool"].startswith("chlohen-tnwg-web 0.4.4"))
     r = tnwg("derive", saved["tnwg.public.json"], saved["tnwg.section-2.json"], saved["tnwg.section-3.json"], "--count", "2")
     check("tnwg.py rebuilds the browser wallet from sections 2+3",
           r.returncode == 0 and json.loads(r.stdout)["addresses"] == pub["addresses"])
@@ -686,6 +686,8 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     gh = lambda: gq.evaluate("document.getElementById('chips').getBoundingClientRect().height")
     gs = lambda: gq.evaluate("document.getElementById('chips').scrollHeight")
     h0 = gh()
+    check("grid (0.4.4): dice not thrown yet show 1, marked as not thrown", set(gq.eval_on_selector_all("#chips .chip", "c => c.map(x => x.textContent)")) == {"1"}
+          and gq.locator("#chips .chip.unset").count() == 100)
     check("grid: visible at the start, a few rows tall, named, with a Show all rows button and a drag handle",
           gq.is_visible("#chips") and gq.locator("#chips .chip").count() == 100 and 40 < h0 < gs() - 20
           and gq.inner_text("#gridlab") == "All 100 dice in a grid" and gq.inner_text("#b-grid") == "Show all rows"

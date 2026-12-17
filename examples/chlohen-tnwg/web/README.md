@@ -135,6 +135,9 @@ Testnet by default; Mainnet only after confirming. Not independently audited. Ap
 - Tests (released / preview): tests/browser_test.py 125 / 139, tests/test_web.py 68 / 76, test_tnwg.py 45 / 51, tests/edge_test.py 31 / 31.
   Each suite reports which build it tested; on the released build it checks Mainnet is refused at every layer.
 
+**0.4.4: the grid shows 1 for dice not thrown yet,** matching the dice on the tray; the dashed outline still marks
+them as not thrown. Spinners not spun yet are drawn like the dice: clearly visible, pointing at 1, slightly faded.
+
 **0.4.3: dice that look like dice, a visible resize handle.** Dice not thrown yet are drawn as real dice showing 1
 (slightly faded) on the Dice and Group tabs, instead of plain blocks. The handle under the grid shows an up/down
 arrow so it reads as something to drag.

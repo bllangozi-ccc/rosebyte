@@ -196,7 +196,7 @@ def new(out, total=3, need=2, holders=None, dice=None, sides=6, coins=None, phra
            "sections": {str(x): commitment(fp, x, y) for x, y in shares},
            "holders": {str(k): v for k, v in holders.items()},
            "account": 0, "ufvk": info["ufvk"], "uivk": info["uivk"], "addresses": info["addresses"], "transparent_index0": info.get("transparent_index0"),
-           "created": int(time.time()), "tool": "chlohen-tnwg 0.4.3 (zcash_keys 0.17.0)"}
+           "created": int(time.time()), "tool": "chlohen-tnwg 0.4.4 (zcash_keys 0.17.0)"}
     if dice or coins:
         pub["randomness"] = {"mix": "chlohen-tnwg-mix-1", "dice": info.get("dice", "")}
     elif ceremony is not None:
