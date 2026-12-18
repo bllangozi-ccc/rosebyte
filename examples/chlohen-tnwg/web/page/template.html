@@ -387,7 +387,7 @@ pre{background:var(--bg);color:#43393d}
     <div id="throwbox">
       <div class="stagebox">
         <canvas id="stage" tabindex="0" aria-label="Dice tray. Press Enter or Space to roll."></canvas>
-        <div class="readout" aria-hidden="true"><b id="tally">–</b><span class="rs"><span id="stagehint">Roll, or tap a die to match a real throw</span><span id="more"></span></span></div>
+        <div class="readout" aria-hidden="true"><b id="tally">–</b><span class="rs"><span id="stagehint">Press Roll, or tap a die to copy what your real die shows</span><span id="more"></span></span></div>
       </div>
       <div class="gridhead" id="gridhead"><span id="gridlab">Every die</span><button type="button" class="gridtog" id="b-grid" aria-expanded="false" aria-controls="chips">Show all rows</button></div>
       <div class="chips" id="chips" aria-label="Each throw: click to change it"></div>
@@ -402,7 +402,7 @@ pre{background:var(--bg);color:#43393d}
         </div>
 
         <label class="sidesel" id="sidesel" hidden>Sides <select id="spin-sides" aria-label="Sides on each spinner"></select></label>
-        <span class="hint tip" id="tip">Real dice mean you need not trust this device alone.</span>
+        <span class="hint tip" id="tip">Rolling real dice? Then you don't have to trust this computer on its own.</span>
         <svg class="hex spinner" id="spinner" viewBox="0 0 100 100" aria-hidden="true"><circle class="r1" cx="50" cy="50" r="46"/><circle class="r2" cx="50" cy="50" r="38"/><path class="core" d="M50 22 74 36v28L50 78 26 64V36z"/></svg>
       </div>
       <details id="manybox">
@@ -699,12 +699,12 @@ const QR = (() => {
   const START = { dice: 0, coins: 0, spin: 0 };   // 0.4.5: dice, coins and spinners all start unthrown (0), shown as ?
   const S = { dice: Array(maxN("dice")).fill(0), coins: Array(maxN("coins")).fill(0), spin: Array(maxN("spin")).fill(0) };   // coins: 1 heads, 2 tails
   const WORD = {   // what each kind is called
-    dice: { one: "Die", many: "dice", act: "Roll the dice", acting: "rolling…", tray: "Dice tray. Press Enter or Space to roll.", hint: "Roll, or tap a die to match a real throw",
-      sum: "Throwing many real dice? Type them all", ph: "3 6 1 4 2 5 …", rec: "Throws record", tip: "Real dice mean you need not trust this device alone.", tile: "Throws", src: "dev ⊕ dice", first: "throw every die first", in: "throws" },
-    coins: { one: "Coin", many: "coins", act: "Flip the coins", acting: "flipping…", tray: "Coin tray. Press Enter or Space to flip.", hint: "Flip, or tap a coin to match a real flip",
-      sum: "Flipping many real coins? Type them all", ph: "H T T H … or bits 1 0 0 1 …", rec: "Flips record", tip: "Each coin adds 1 bit; heads is recorded as 1, tails as 2.", tile: "Flips", src: "dev ⊕ coins", first: "flip every coin first", in: "flips" },
-    spin: { one: "Spinner", many: "spinners", act: "Spin the spinners", acting: "spinning…", tray: "Spinner tray. Press Enter or Space to spin.", hint: "Spin, or tap a spinner to match a real spin",
-      sum: "Spinning a real spinner? Type the results", ph: "3 B 0 F 7 1 …", rec: "Spins record", tip: "", tile: "Spins", src: "dev ⊕ spins", first: "spin every spinner first", in: "spins" },
+    dice: { one: "Die", many: "dice", act: "Roll the dice", acting: "rolling…", tray: "Dice tray. Press Enter or Space to roll.", hint: "Press Roll, or tap a die to copy what your real die shows",
+      sum: "Throwing many real dice? Type them all", ph: "3 6 1 4 2 5 …", rec: "Throws record", tip: "Rolling real dice? Then you don't have to trust this computer on its own.", tile: "Throws", src: "dev ⊕ dice", first: "roll or tap at least one die first", in: "throws" },
+    coins: { one: "Coin", many: "coins", act: "Flip the coins", acting: "flipping…", tray: "Coin tray. Press Enter or Space to flip.", hint: "Press Flip, or tap a coin to copy your real coin",
+      sum: "Flipping many real coins? Type them all", ph: "H T T H … or bits 1 0 0 1 …", rec: "Flips record", tip: "Flipping real coins? Tap each one to copy how it landed. Every coin adds a little randomness.", tile: "Flips", src: "dev ⊕ coins", first: "flip or tap at least one coin first", in: "flips" },
+    spin: { one: "Spinner", many: "spinners", act: "Spin the spinners", acting: "spinning…", tray: "Spinner tray. Press Enter or Space to spin.", hint: "Press Spin, or tap a top to copy what your real one landed on",
+      sum: "Spinning a real spinner? Type the results", ph: "3 B 0 F 7 1 …", rec: "Spins record", tip: "", tile: "Spins", src: "dev ⊕ spins", first: "spin or tap at least one top first", in: "spins" },
   };
   const W1 = () => WORD[kind()] || WORD.dice;
   const MAINNET_BUILD = /*MAINNET_BUILD*/false;   // the released build makes Testnet keys only
@@ -789,7 +789,8 @@ const QR = (() => {
       const n = app(R, f.n); if (n[2] <= 0.001) continue;
       const lit = 0.35 + 0.65 * Math.max(0, V3.dot(n, L));
       c.save(); faceXf(c, R, f, x, y, s);
-      const g = c.createLinearGradient(-1, 1, 1, -1); g.addColorStop(0, hi); g.addColorStop(1, lo);
+      const [fh, fl] = DCOL[f.d - 1];   // 0.4.5: each number has its own colour (1 yellow, 2 white, 3 blue, 4 green, 5 red, 6 purple)
+      const g = c.createLinearGradient(-1, 1, 1, -1); g.addColorStop(0, fh); g.addColorStop(1, fl);
       rrect(c, 0.18); c.fillStyle = g; c.fill(); c.fillStyle = `rgba(0,0,0,${(1 - lit) * 0.55})`; c.fill();
       c.lineWidth = 0.05; c.strokeStyle = "rgba(0,0,0,.35)"; c.stroke();
       if (n[2] > 0.18 && ghost) {
@@ -896,33 +897,56 @@ const QR = (() => {
     view.tilts = vals.map(() => (Math.random() - 0.5) * 0.6);
     // 0.4.5: dice and coins come in from both sides and knock into each other; each one settles at its own moment.
     // This is only how the throw is drawn: every face was already chosen by the device's secure random generator.
-    const held = (i) => !typed && HOLD[kind()].has(i);
-    const side = vals.map(() => Math.random() < 0.5);
-    const D = vals.map((v, i) => ({ x0: held(i) || kind() === "spin" ? pts[i][0] : side[i] ? -s * 2 - Math.random() * s * 6 : Wd + s * 2 + Math.random() * s * 6, x1: pts[i][0], y1: pts[i][1],
-      delay: held(i) ? 0 : i * Math.min(40, dur * 0.03), dur: held(i) ? dur : dur * (1 + (Math.random() < 0.35 ? 0.65 + Math.random() * 0.6 : Math.random() * 0.3)), kick: 0, kspin: 0,
-      axis: kind() === "coins" ? [1, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.2] : kind() === "spin" ? [0, 0, 1] : [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5],
-      spin: (kind() === "coins" ? 5 + Math.random() * 3 : 3 + Math.random() * 2.5) * Math.PI * 2, hop: Ht * (0.35 + Math.random() * 0.3),
-      bounces: 2 + Math.floor(Math.random() * 2), rest: rest(v, view.tilts[i]) }));
-    D.forEach((d, i) => { if (held(i)) { d.spin = 0; d.hop = 0; } else if (kind() === "spin") d.hop = 0; });
-    const t0 = performance.now(), maxDelay = D.length ? Math.max(...D.map((d) => d.delay + d.dur - dur)) : 0;
+    const held = (i) => !typed && HOLD[kind()].has(i), coin = kind() === "coins", spinK = kind() === "spin";
+    // 0.4.5: a small physics model. Each piece is thrown in an arc from the left or right, falls under gravity, bounces
+    // lower each time, rolls or slides on the felt, knocks into the others, and tips onto its face when it stops.
+    // Only the drawing: every face was already chosen by the device's secure random generator.
+    const G = Ht * 5.2, rnd01 = Math.random;
+    const D = vals.map((v, i) => {
+      const fromL = rnd01() < 0.5, x1 = pts[i][0], y1 = pts[i][1], still = held(i) || spinK || !dur;
+      const x0 = still ? x1 : fromL ? -s * 1.5 - rnd01() * s * 4 : Wd + s * 1.5 + rnd01() * s * 4, flight = 0.55 + rnd01() * 0.35;
+      return { x: x0, h: still ? 0 : Ht * (0.15 + rnd01() * 0.35), x1, y1, vx: still ? 0 : (x1 - x0) / flight * (0.75 + rnd01() * 0.35),
+        vh: still ? 0 : Ht * (0.6 + rnd01() * 0.9), rest_e: 0.3 + rnd01() * 0.25, start: still ? 0 : i * 35 + rnd01() * 220,
+        axis: coin ? [1, (rnd01() - 0.5) * 0.5, (rnd01() - 0.5) * 0.3] : spinK ? [0, 0, 1] : V3.nz([rnd01() - 0.5, rnd01() - 0.5, rnd01() - 0.5]),
+        A: still && !spinK ? 0 : (coin ? 6 + rnd01() * 6 : spinK ? 3 + rnd01() * 3 : 2.5 + rnd01() * 3.5) * Math.PI * 2 * (rnd01() < 0.35 ? 1.6 : 1),
+        w: 0, done: !!(still && !spinK) || !dur, rest: rest(v, view.tilts[i]) };
+    });
+    D.forEach((d) => { d.w = d.A / (spinK ? 2.2 : 1.4); });
+    const t0 = performance.now(); let last = t0;
     await new Promise((res) => {
       const step = (now) => {
-        const { c } = canvasCtx(); c.clearRect(0, 0, Wd, Ht); let done = true;
-        const X = D.map((d) => { const k = d.dur ? Math.max(0, Math.min(1, (now - t0 - d.delay) / d.dur)) : 1; return { k, x: d.x0 + (d.x1 - d.x0) * (1 - Math.pow(1 - k, 3)) }; });
-        for (let a = 0; a < D.length; a++) for (let b2 = a + 1; b2 < D.length; b2++) {   // knocks: two moving pieces that meet push apart and tumble a little more
-          if (X[a].k >= 1 || X[b2].k >= 1 || Math.abs(D[a].y1 - D[b2].y1) > s) continue;
-          const dx = (X[a].x + D[a].kick) - (X[b2].x + D[b2].kick);
-          if (Math.abs(dx) < s * 1.8) { const p = (s * 1.8 - Math.abs(dx)) * 0.5 * (dx < 0 ? -1 : 1); D[a].kick += p; D[b2].kick -= p; D[a].kspin += 0.6; D[b2].kspin += 0.6; }
+        const dt = Math.min(0.033, (now - last) / 1000); last = now;
+        const { c } = canvasCtx(); c.clearRect(0, 0, Wd, Ht); let all = true;
+        for (const d of D) {
+          if (d.done || now - t0 < d.start) { if (!d.done) all = false; continue; }
+          all = false;
+          if (!spinK) {
+            d.vh -= G * dt; d.h += d.vh * dt;
+            if (d.h <= 0) {                                   // hits the felt: bounce lower, lose speed, spin slows
+              d.h = 0; if (Math.abs(d.vh) > Ht * 0.25) { d.vh = -d.vh * d.rest_e; d.vx *= 0.78; d.w *= 0.72; } else d.vh = 0;
+            }
+            if (d.h === 0 && d.vh === 0) {                    // rolling/sliding: friction plus a soft pull to its place
+              d.vx += ((d.x1 - d.x) * 26 - d.vx * 9) * dt;
+              d.w = Math.max(d.w * Math.pow(0.12, dt), Math.abs(d.vx) / s * (coin ? 0.4 : 1.1));
+            }
+            d.x += d.vx * dt;
+          } else d.w *= Math.pow(0.45, dt);
+          d.A = Math.max(0, d.A - d.w * dt);
+          if (!spinK && d.h === 0 && d.vh === 0 && Math.abs(d.x - d.x1) < s * 0.25 && Math.abs(d.vx) < s * 0.6) d.A = Math.max(0, d.A - 9 * dt);   // tips onto its face
+          if (spinK && d.w < 1.2) d.A = Math.max(0, d.A - 6 * dt);
+          if (d.A === 0 && d.h === 0 && d.vh === 0 && Math.abs(d.x - d.x1) < 1.5) { d.done = true; d.x = d.x1; }
         }
-        D.forEach((d, i) => {
-          const k = X[i].k; if (k < 1) done = false;
-          d.kick *= 0.9; const x = X[i].x + d.kick * (1 - k);
-          const b = Math.abs(Math.sin(k * Math.PI * (d.bounces + 0.5))) * d.hop * Math.pow(1 - k, 1.7);
-          const R = mul(axisRot(d.axis, (d.spin + d.kspin) * Math.pow(1 - k, 2.2)), d.rest);
-          shadow(c, x, d.y1, s, b); drawOne(c, i, R, x, d.y1 - b, s, false);
-        });
-        $("tally").textContent = done ? tallyText() : W1().acting;
-        if (done || now - t0 > dur + maxDelay + 400) res(); else requestAnimationFrame(step);
+        for (let a = 0; a < D.length; a++) for (let b2 = a + 1; b2 < D.length; b2++) {   // knocks between pieces on the same row
+          const p = D[a], q = D[b2]; if (p.done || q.done || now - t0 > 2200) continue; if (Math.abs(p.y1 - q.y1) > s || Math.abs(p.h - q.h) > s * 1.5) continue;
+          const dx = p.x - q.x, md = s * 1.9;
+          if (Math.abs(dx) < md && (q.vx - p.vx) * Math.sign(dx || 1) > 0) {   /* only when moving towards each other */ const push = (md - Math.abs(dx)) / 2 * Math.sign(dx || 1);
+            if (!p.done) p.x += push; if (!q.done) q.x -= push;
+            const t = p.vx; if (!p.done) p.vx = q.vx * 0.8; if (!q.done) q.vx = t * 0.8;
+            if (!p.done) { p.w += 3; p.A += 0.6; } if (!q.done) { q.w += 3; q.A += 0.6; } }
+        }
+        D.forEach((d, i) => { const R = mul(axisRot(d.axis, d.A), d.rest); shadow(c, d.x, d.y1, s, d.h); drawOne(c, i, R, d.x, d.y1 - d.h, s, false); });
+        $("tally").textContent = all ? tallyText() : W1().acting;
+        if (all || now - t0 > 7000) res(); else requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
     });
@@ -1440,7 +1464,7 @@ python3 -c "a,b='${r.system_hash}','${r.dice_hash}'; print(bytes(x^y for x,y in 
     const w = WORD[m] || WORD.dice;
     $("b-roll").textContent = w.act; $("stage").setAttribute("aria-label", w.tray); $("stagehint").textContent = w.hint;
     $("many-sum").textContent = w.sum; $("many").placeholder = w.ph; $("rec-l").textContent = w.rec;
-    $("tip").textContent = m === "spin" && spinSides === 16 ? "Each spin of the 16-sided top is one hex digit (0 to F, 4 bits); 64 spins make the full 256 bits." : m === "spin" ? `Each ${spinSides}-sided spin adds ${Math.log2(spinSides).toFixed(2).replace(/\.?0+$/, "")} bits; ${maxN("spin")} spins make about 256.` : w.tip;
+    $("tip").textContent = m === "spin" && spinSides === 16 ? "Spinning a real 16-sided top? Tap in what it lands on. 64 spins give the full amount of randomness." : m === "spin" ? `Each ${spinSides}-sided spin adds ${Math.log2(spinSides).toFixed(2).replace(/\.?0+$/, "")} bits; ${maxN("spin")} spins make about 256.` : w.tip;
     $("sidesel").hidden = true;   // 0.4.5: spinners are 16-sided tops, faces 0-F (TNWG.setSides still works for tests)
     view.tilts = []; update(); if (mode === "phrase") $("phrase").focus(); return state();
   }
