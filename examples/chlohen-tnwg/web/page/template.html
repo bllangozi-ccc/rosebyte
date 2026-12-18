@@ -346,6 +346,11 @@ pre{background:var(--bg);color:#43393d}
 .share.sec .btn,.secretrow .btn,.secretta{border-color:rgba(179,38,30,.45)}
 .secpick button[aria-pressed=true]{color:var(--txt);border-color:rgba(179,38,30,.6);background:#fdecea}
 #toast{background:#231c1f;color:#fff;border-color:#231c1f;box-shadow:0 12px 30px -12px rgba(35,28,31,.5)}
+/* 0.4.5: the throw button on the right, in its own gradient (Make my wallet keeps the plain rose); a little less space */
+.go.roll{margin-left:auto;background:linear-gradient(120deg,#c2456a 0%,#9a3a7d 55%,#6e3f95 100%);box-shadow:0 4px 14px rgba(110,63,149,.25)}
+.tiles6{margin-top:8px;gap:8px}.tile{padding:7px 10px}.tile .v{font-size:17px;margin-top:2px}.tile .s{margin-top:2px}
+.gridgrip{height:18px;margin-top:3px}.gridhead{margin-top:6px}#throwbox .row.mt{margin-top:8px}.tip{font-size:12px;flex:1 1 180px;min-width:0}#throwbox .row.mt{flex-wrap:nowrap}@media(max-width:700px){#throwbox .row.mt{flex-wrap:wrap}}
+details:not(.tazbox)>summary{padding:7px 12px}
 </style>
 </head>
 <body data-state="loading">
@@ -393,8 +398,7 @@ pre{background:var(--bg);color:#43393d}
       <div class="chips" id="chips" aria-label="Each throw: click to change it"></div>
       <div class="gridgrip" id="gridgrip" role="separator" aria-orientation="horizontal" aria-controls="chips" tabindex="0" aria-label="Drag to show more or fewer rows" title="Drag up or down to see more or fewer rows. Double-click to show them all."><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg></div>
       <div class="row mt">
-        <button class="go roll" type="button" id="b-roll">Roll the dice</button>
-        <button class="btn reset" type="button" id="b-reset" title="Back to the start: every die unthrown (every coin tails), nothing held, the count back to All">Reset</button>
+        <button class="btn reset" type="button" id="b-reset" title="Back to the start: every die unthrown (every coin unflipped), nothing held, the count back to the full amount">Reset</button>
         <div class="seg" role="group" aria-label="How many">
           <button type="button" id="b-remove" aria-label="One fewer">−</button>
           <button type="button" id="count" aria-pressed="true" tabindex="-1">100</button>
@@ -404,6 +408,7 @@ pre{background:var(--bg);color:#43393d}
         <label class="sidesel" id="sidesel" hidden>Sides <select id="spin-sides" aria-label="Sides on each spinner"></select></label>
         <span class="hint tip" id="tip">Rolling real dice? Then you don't have to trust this computer on its own.</span>
         <svg class="hex spinner" id="spinner" viewBox="0 0 100 100" aria-hidden="true"><circle class="r1" cx="50" cy="50" r="46"/><circle class="r2" cx="50" cy="50" r="38"/><path class="core" d="M50 22 74 36v28L50 78 26 64V36z"/></svg>
+        <button class="go roll" type="button" id="b-roll">Roll the dice</button>
       </div>
       <details id="manybox">
         <summary id="many-sum">Throwing many real dice? Type them all</summary>

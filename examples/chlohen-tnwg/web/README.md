@@ -135,6 +135,8 @@ Testnet by default; Mainnet only after confirming. Not independently audited. Ap
 - Tests (released / preview): tests/browser_test.py 125 / 139, tests/test_web.py 68 / 76, test_tnwg.py 45 / 51, tests/edge_test.py 31 / 31.
   Each suite reports which build it tested; on the released build it checks Mainnet is refused at every layer.
 
+**0.4.5: spinners first, real tosses, and a ? until something is thrown.** The page now opens on 16-sided spinners (faces 0-F). Dice, coins and spinners show ? until they are rolled, flipped or spun, so nothing unthrown looks like a result; the first tap sets a 1 (or 0 on a spinner). One throw is enough to make a wallet. Dice and coins roll in from both sides, knock into each other and settle at different times; each die number has its own colour. Typing hex (0-F) works for spinners. The quick-count buttons are gone; the Roll button sits on the right in its own colour and pulses when pieces are held. "Check the mix by hand" shows the device bytes and the throw record that go into SHA-256, and checks the result a second time with the browser's own SHA-256. A "Check this file" button links to the download checks. The mix itself is unchanged, so the same throws still make the same wallet.
+
 **0.4.4: the grid shows 1 for dice not thrown yet,** matching the dice on the tray; the dashed outline still marks
 them as not thrown. Spinners not spun yet are drawn like the dice: clearly visible, pointing at 1, slightly faded.
 
