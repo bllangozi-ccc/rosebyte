@@ -51,8 +51,8 @@ with sync_playwright() as p:
         st = pg.evaluate("TNWG.state()")
         check(tag + "300 typed coins: all used, grid hidden, tray says typed in", len(st["throws"]) == 300 and pg.inner_text("#chips") == ""
               and "typed in" in pg.inner_text("#more"), (len(st["throws"]), pg.inner_text("#more")))
-        pg.click("#b-half")
-        check(tag + "quick count is ignored while typed throws are in use", len(pg.evaluate("TNWG.state()")["throws"]) == 300)
+        pg.evaluate("TNWG.setCount(128)")
+        check(tag + "a count change is ignored while typed throws are in use", len(pg.evaluate("TNWG.state()")["throws"]) == 300)
         pg.click("#b-many-clear")
         st = pg.evaluate("TNWG.state()")
         check(tag + "back to the tray restores the grid", len(st["throws"]) in (256,) and pg.inner_text("#more") != "", len(st["throws"]))
@@ -72,14 +72,14 @@ with sync_playwright() as p:
         pg.click("#m-group"); pg.click("#g-coins")
         st = pg.evaluate("TNWG.state()")
         check(tag + "group coins: grid present, count shown", pg.inner_text("#count") == str(len(st["throws"])))
-        pg.click("#b-third")
-        check(tag + "group: third works", len(pg.evaluate("TNWG.state()")["throws"]) == 85)
+        pg.evaluate("TNWG.setCount(85)")
+        check(tag + "group: a count of 85 works", len(pg.evaluate("TNWG.state()")["throws"]) == 85)
         r = pg.evaluate("TNWG.group.myCodes('Ann')")
         check(tag + "group codes from untouched tails still work (device randomness)", r.get("commit_code", "").startswith("TNWG-C1:"), r)
 
         # phrase mode: count buttons hidden with the tray; no crash on update
         pg.click("#m-phrase")
-        check(tag + "phrase mode hides the throw controls", pg.is_hidden("#b-all"))
+        check(tag + "phrase mode hides the throw controls", pg.is_hidden("#b-roll"))
 
         # API: setCount bounds
         pg.click("#m-dice")
