@@ -41,7 +41,7 @@ with sync_playwright() as p:
         ctx = b.new_context(viewport={"width": vp[0], "height": vp[1]}, reduced_motion=motion)
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append(str(e)))
         pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
-        pg.goto("http://127.0.0.1:8766/"); wait(pg, "document.body.dataset.state === 'ready'")
+        pg.goto("http://127.0.0.1:8766/"); wait(pg, "document.body.dataset.state === 'ready'"); pg.click("#m-dice")
         pg.click("#b-grid")   # 0.3.8: the grid starts closed
         tag = f"[{vp[0]}px, motion {motion}] "
 

@@ -68,6 +68,7 @@ def wait(pg, js, timeout=20.0):
 def ready(pg, grid=True):
     pg.goto("http://127.0.0.1:8765/tnwg/offline")
     wait(pg, "document.body.dataset.state === 'ready'")
+    pg.click("#m-dice")   # 0.4.5: the page opens on spinners; most checks start from dice
     if grid:   # 0.4.2: the grid shows a few rows; most checks tap cells anywhere in it, so show them all
         pg.click("#b-grid")
 
@@ -368,14 +369,13 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     check("dice start at 100, unthrown, make disabled", len(st["throws"]) == 100 and set(st["throws"]) == {0} and z.is_disabled("#b-make"))
     z.click("#m-coins")
     st = z.evaluate("TNWG.state()")
-    check("coins start as 256 tails in a 16 x 16 grid", len(st["throws"]) == 256 and set(st["throws"]) == {2}
+    check("coins start as 256 unflipped (?) in a 16 x 16 grid (0.4.5)", len(st["throws"]) == 256 and set(st["throws"]) == {0}
           and z.evaluate("getComputedStyle(document.getElementById('chips')).gridTemplateColumns.split(' ').length") == 16)
-    check("all tails: the tray says 0 bits", z.inner_text("#tally") == "0 H · 256 T · 0 bits")
-    check("all tails: no bits claimed, and the page says so", z.inner_text("#t-bits").startswith("0") and "show tails" in z.inner_text("#rcheck")
-          and "made up" not in z.inner_text("#rcheck"))
+    check("unflipped: the tray says 0 bits, 256 to flip", z.inner_text("#tally") == "0 H · 0 T · 256 to flip · 0 bits")
+    check("unflipped: no bits claimed, make is off", z.inner_text("#t-bits").startswith("0") and z.is_disabled("#b-make"))
     z.click("#chips .chip >> nth=5")
     st = z.evaluate("TNWG.state()")
-    check("tapping a coin turns it to heads", st["throws"][5] == 1 and st["throws"].count(1) == 1 and z.inner_text("#t-bits").startswith("256"))
+    check("tapping a coin turns it to heads (1 bit, make is on)", st["throws"][5] == 1 and st["throws"].count(1) == 1 and z.inner_text("#t-bits").startswith("1") and not z.is_disabled("#b-make"))
     check("0.4.5: no All / half / third buttons", z.locator("#b-all, #b-half, #b-third").count() == 0)
     z.evaluate("TNWG.setCount(128)"); n_half = len(z.evaluate("TNWG.state()")["throws"])
     z.evaluate("TNWG.setCount(85)"); n_third = len(z.evaluate("TNWG.state()")["throws"])
@@ -441,8 +441,8 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     h = b.new_context(accept_downloads=True, viewport={"width": 1300, "height": 1000}).new_page()
     h.on("pageerror", lambda e: errors.append(str(e)))
     ready(h)
-    for _ in range(2):
-        h.click("#chips .chip >> nth=40")          # a die set by hand, from a real throw: shows 3 (0.4.5: the first tap goes 1 -> 2)
+    for _ in range(3):
+        h.click("#chips .chip >> nth=40")          # a die set by hand, from a real throw: ? -> 1 -> 2 -> 3
     st = h.evaluate("TNWG.state()")
     check("a die set by hand shows its value and is held", st["throws"][40] == 3 and st["held"] == [40]
           and "held" in h.get_attribute("#chips .cell >> nth=40", "class"))
@@ -474,7 +474,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     check("coins: a coin tapped to heads is held through a flip", st["throws"][3] == 1 and st["held"] == [3])
     h.click("#b-reset")
     st = h.evaluate("TNWG.state()")
-    check("Reset coins: all tails, nothing held", set(st["throws"]) == {2} and st["held"] == [])
+    check("Reset coins: all unflipped, nothing held", set(st["throws"]) == {0} and st["held"] == [])
     h.click("#manybox summary"); h.fill("#many", "3 " * 30); h.click("#m-dice"); h.click("#chips .chip >> nth=0")
     h.fill("#many", " ".join(str(i % 6 + 1) for i in range(60))); h.click("#b-many")
     check("typed throws replace everything, holds included", h.evaluate("TNWG.state()")["held"] == [])
@@ -686,7 +686,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     gh = lambda: gq.evaluate("document.getElementById('chips').getBoundingClientRect().height")
     gs = lambda: gq.evaluate("document.getElementById('chips').scrollHeight")
     h0 = gh()
-    check("grid (0.4.4): dice not thrown yet show 1, marked as not thrown", set(gq.eval_on_selector_all("#chips .chip", "c => c.map(x => x.textContent)")) == {"1"}
+    check("grid (0.4.5): dice not thrown yet show ?, marked as not thrown", set(gq.eval_on_selector_all("#chips .chip", "c => c.map(x => x.textContent)")) == {"?"}
           and gq.locator("#chips .chip.unset").count() == 100)
     check("grid: visible at the start, a few rows tall, named, with a Show all rows button and a drag handle",
           gq.is_visible("#chips") and gq.locator("#chips .chip").count() == 100 and 40 < h0 < gs() - 20
@@ -707,25 +707,29 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
     gq.click("#m-coins")
     check("grid: the label follows the mode", gq.inner_text("#gridlab") == "All 256 coins in a grid" and gq.is_visible("#chips"))
     # ---------- 0.4.5: one die is enough, first tap moves on, roll pulses while held, hex spinners, mix check, check-file link ----------
+    op = b.new_page(); op.goto("http://127.0.0.1:8765/tnwg/offline"); wait(op, "document.body.dataset.state === 'ready'")
+    check("0.4.5: the page opens on the 16-sided spinners, all ?", op.get_attribute("#m-spin", "aria-pressed") == "true" and op.evaluate("TNWG.state().throws.every(v => v === 0)")
+          and op.inner_text("#b-roll") == "Spin the spinners")
+    op.close()
     f5 = b.new_page(); f5.on("pageerror", lambda e: errors.append(str(e))); ready(f5, grid=False)
     check("0.4.5: make is off before any die is set", f5.is_disabled("#b-make") and "pulse" not in (f5.get_attribute("#b-roll", "class") or ""))
     f5.click("#chips .chip >> nth=0")
     st = f5.evaluate("TNWG.state()")
-    check("0.4.5: the first tap on a die showing 1 sets it to 2 and holds it", st["throws"][0] == 2 and st["held"] == [0] and f5.inner_text("#chips .chip >> nth=0") == "2")
-    check("0.4.5: one die set is enough to make a wallet (device bytes always mixed in)", not f5.is_disabled("#b-make") and st["record"] == "d6:2")
+    check("0.4.5: the first tap on a ? die sets it to 1 and holds it", st["throws"][0] == 1 and st["held"] == [0] and f5.inner_text("#chips .chip >> nth=0") == "1")
+    check("0.4.5: one die set is enough to make a wallet (device bytes always mixed in)", not f5.is_disabled("#b-make") and st["record"] == "d6:1")
     check("0.4.5: the roll button pulses while a die is held", "pulse" in (f5.get_attribute("#b-roll", "class") or ""))
     f5.click("#b-reveal")
     wait(f5, "document.getElementById('h-twice').textContent.length > 0")
     check("0.4.5: check by hand works in dice mode: device hex, the exact record, both hashes, and a second SHA-256 from the browser",
-          len(f5.inner_text("#h-sys")) == 64 and f5.inner_text("#h-rec") == "d6:2" and len(f5.inner_text("#h-b")) == 64
+          len(f5.inner_text("#h-sys")) == 64 and f5.inner_text("#h-rec") == "d6:1" and len(f5.inner_text("#h-b")) == 64
           and "Checked twice" in f5.inner_text("#h-twice") and "heads 1, tails 2" in f5.inner_text("#h-what"))
     f5.click("#b-reveal")
     f5.click("#b-make"); wait(f5, "!document.getElementById('out').hidden")
     check("0.4.5: a wallet from one set die", "utest1" in f5.inner_text("#addrs"))
     f5.click("#m-spin")
-    check("0.4.5: spinner grid shows face 0 for not spun yet, 64 tops", f5.inner_text("#chips .chip >> nth=0") == "0" and len(f5.evaluate("TNWG.state()")["throws"]) == 64)
+    check("0.4.5: spinner grid shows ? for not spun yet, 64 tops", f5.inner_text("#chips .chip >> nth=0") == "?" and len(f5.evaluate("TNWG.state()")["throws"]) == 64)
     f5.click("#chips .chip >> nth=0")
-    check("0.4.5: first tap on a top goes to face 1", f5.inner_text("#chips .chip >> nth=0") == "1" and f5.evaluate("TNWG.state()")["throws"][0] == 2)
+    check("0.4.5: first tap on a top goes to face 0", f5.inner_text("#chips .chip >> nth=0") == "0" and f5.evaluate("TNWG.state()")["throws"][0] == 1)
     f5.click("#manybox summary"); f5.fill("#many", "3 B 0 F"); f5.click("#b-many")
     check("0.4.5: spins typed as hex digits 3 B 0 F become faces 4 12 1 16", f5.evaluate("TNWG.state()")["throws"] == [4, 12, 1, 16])
     check("0.4.5: Check this file links to the signed checksum list", f5.get_attribute("#b-checkfile", "href") == "https://jacknrose.co.uk/downloads#check")
